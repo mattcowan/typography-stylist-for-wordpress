@@ -184,6 +184,7 @@ msgid "Allow fake small caps when the font has none"
 msgstr ""
 
 #: includes/admin-tab.php:238
+#: assets/js/editor.js:490
 msgid "OpenType features"
 msgstr ""
 
@@ -227,6 +228,23 @@ msgstr ""
 
 #: paragraph-styles.php:1065
 msgid "Opens a browser that shows every saved paragraph style in its own typeface, so you can see a style before you apply it. The button shows in Typography Stylist blocks, and next to the “Typography Stylist Features” button in other blocks. The Paragraph Style controls in the sidebar and the editor panels do not change."
+msgstr ""
+
+#: paragraph-styles.php:2855
+msgid "Paragraph Style Changes"
+msgstr ""
+
+#: paragraph-styles.php:2868
+#: paragraph-styles.php:2907
+msgid "Only administrators can change paragraph styles"
+msgstr ""
+
+#: paragraph-styles.php:2871
+msgid "When this is on, other users can apply and detach paragraph styles, but they cannot create, update or delete them. Administrators can still change styles in the editor and on the Paragraph Styles tab."
+msgstr ""
+
+#: paragraph-styles.php:3005
+msgid "Only administrators can change paragraph styles on this site."
 msgstr ""
 
 #: paragraph-styles.php:1157
@@ -492,12 +510,55 @@ msgstr ""
 msgid "Failed to delete style. Please try again."
 msgstr ""
 
+#. translators: %s: paragraph style name.
+#: assets/js/editor.js:323
+#, js-format
+msgid "“%s” is updated. All text that uses this style changed."
+msgstr ""
+
+#. translators: 1: paragraph style name, 2: the reason from the server, a full sentence.
+#: assets/js/editor.js:356
+#, js-format
+msgid "“%1$s” did not change. %2$s Your changes stay."
+msgstr ""
+
+#: assets/js/editor.js:358
+msgid "The server did not answer."
+msgstr ""
+
+#: assets/js/editor.js:384
+#, js-format
+msgid "Update “%s” on all pages? The style changes to match this block. All text and blocks that use the style change. You cannot undo this."
+msgstr ""
+
+#: assets/js/editor.js:386
+#, js-format
+msgid "Update “%s” on all pages? The style changes to match this text. All text and blocks that use the style change. You cannot undo this."
+msgstr ""
+
+#: assets/js/editor.js:407
+msgid "Yes, Update Style"
+msgstr ""
+
 #: assets/js/editor.js:440
 msgid "Select a style…"
 msgstr ""
 
-#: assets/js/editor.js:630
-msgid "(modified)"
+#: assets/js/editor.js:1138
+msgid "This block is different from the style."
+msgstr ""
+
+#: assets/js/editor.js:1139
+msgid "This text is different from the style."
+msgstr ""
+
+#: assets/js/editor.js:1145
+#: assets/js/editor.js:2167
+msgid "To change this style on all pages, change this block. Then click “Update Style”."
+msgstr ""
+
+#: assets/js/editor.js:1146
+msgid "To change this style on all pages, change the text. Then click “Update Style”."
 msgstr ""
 
 #: assets/js/editor.js:636
@@ -507,18 +568,24 @@ msgstr ""
 msgid "Paragraph Style"
 msgstr ""
 
+#: assets/js/editor.js:1162
+#: assets/js/editor.js:2162
+msgid "Only an administrator can change this style."
+msgstr ""
+
 #: assets/js/editor.js:651
 #: assets/js/editor.js:715
 #: assets/js/editor.js:1379
 msgid "Browse styles…"
 msgstr ""
 
-#: assets/js/editor.js:658
-msgid "Update Style"
+#: assets/js/editor.js:1178
+#: assets/js/editor.js:2208
+msgid "Update Style…"
 msgstr ""
 
-#: assets/js/editor.js:663
-msgid "Save as New"
+#: assets/js/editor.js:1183
+msgid "Save as New Style…"
 msgstr ""
 
 #: assets/js/editor.js:669
@@ -605,6 +672,18 @@ msgid "Show %d more style"
 msgid_plural "Show %d more styles"
 msgstr[0] ""
 msgstr[1] ""
+
+#. translators: %s: comma-separated list of block settings, for example "font weight, line height".
+#: assets/js/editor.js:2158
+#, js-format
+msgid "This block has its own settings: %s."
+msgstr ""
+
+#. translators: %s: comma-separated list of block settings, for example "font, font size".
+#: assets/js/editor.js:2172
+#, js-format
+msgid "“Update Style” does not copy these settings: %s. They stay on the block."
+msgstr ""
 
 #: assets/js/editor.js:1368
 msgid "Missing style"
@@ -1109,6 +1188,7 @@ msgstr ""
 msgid "Enter a value up to 1000px or 50em."
 
 #: paragraph-styles.php:2291
+#: assets/js/editor.js:473
 msgid "text color"
 msgstr ""
 
@@ -1383,6 +1463,12 @@ msgstr ""
 
 #: assets/js/editor.js:229
 msgid "Some indents or spacing now follow the text size as it changes with the screen width. The block’s sidebar shows them as empty: type a value there to replace one."
+msgstr ""
+
+#. translators: %s: paragraph style name.
+#: assets/js/editor.js:897
+#, js-format
+msgid "This text is different from the style “%s”. To change the style, use “Update Style” at the top of this dialog."
 msgstr ""
 
 #: assets/js/editor.js:208

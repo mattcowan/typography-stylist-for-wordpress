@@ -3127,7 +3127,7 @@ msgid "All Small Caps"
 msgstr ""
 
 #: assets/js/block-editor.js:3928
-msgid "The paragraph style sets the case. To change the case of this text only, click Detach Style first."
+msgid "The paragraph style sets the case. A case that you choose here changes only this text. Default makes the text follow the style again."
 msgstr ""
 
 #: assets/js/block-editor.js:3930
@@ -3195,7 +3195,7 @@ msgid "This paragraph style fits text to the block width. Inline text uses the s
 msgstr ""
 
 #: assets/js/block-editor.js:3982
-msgid "The paragraph style sets this size. To change the size of this text only, click Detach Style first."
+msgid "The paragraph style sets this size. To change the size of this text only, choose a responsive size. Inherit makes the text follow the style again."
 msgstr ""
 
 #: assets/js/block-editor.js:3983
@@ -3286,6 +3286,30 @@ msgstr ""
 msgid "This size does not double when a reader zooms to 500%%. Set Large to %1$spx or less, or Intermediate to at least %2$spx."
 msgstr ""
 
+#. translators: %s: the label of a setting's empty option in the block sidebar, for example "Theme default"
+#: blocks/typography-stylist/build/index.js:4
+#, js-format
+msgid "With a paragraph style, “%s” shows the style’s value. To use the theme’s value, detach the style."
+msgstr ""
+
+#: blocks/typography-stylist/build/index.js:4
+msgid "This block has its own value for this setting. The paragraph style does not change it."
+msgstr ""
+
+#. translators: %s: the name of a setting in the block sidebar, for example "Font Weight"
+#: blocks/typography-stylist/build/index.js:5
+#, js-format
+msgid "Reset to style: %s"
+msgstr ""
+
+#: blocks/typography-stylist/build/index.js:5
+msgid "Reset to style"
+msgstr ""
+
+#: blocks/typography-stylist/build/index.js:5
+msgid "Font variation axes"
+msgstr ""
+
 #. translators: %d: maximum number of nested styled spans
 #: blocks/typography-stylist/build/index.js:5
 #, js-format
@@ -3294,6 +3318,10 @@ msgstr ""
 
 #: blocks/typography-stylist/build/index.js:5
 msgid "The styling could not be applied to this selection."
+msgstr ""
+
+#: blocks/typography-stylist/build/index.js:6
+msgid "No inline features to remove."
 msgstr ""
 
 #: blocks/typography-stylist/build/index.js:4
@@ -3344,8 +3372,8 @@ msgstr ""
 msgid "Case (for selected text)"
 msgstr ""
 
-#: blocks/typography-stylist/build/index.js:5
-msgid "The paragraph style sets this case. To change it for the selected text, choose another case. To make it the text’s own case, click “Detach Style” first."
+#: blocks/typography-stylist/build/index.js:6
+msgid "The paragraph style sets this case. A case that you choose here changes only the selected text."
 msgstr ""
 
 #: blocks/typography-stylist/build/index.js:5

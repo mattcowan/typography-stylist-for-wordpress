@@ -110,6 +110,8 @@ Always use `--no-purge`. Without it, the command removes the JavaScript strings 
 
 This command is correct only for the core catalog. In a module catalog, the file references are relative to the module folder (`assets/js/admin.js`). WordPress looks for the md5 hash of the path from the plugin root (`variable-fonts/assets/js/admin.js`). So, after you run `make-json` in a module, rename each file to the hash of the full path. To get the hash, run `php -r "echo md5('variable-fonts/assets/js/admin.js');"`.
 
+WP-CLI 2.12 has a fault in the pattern that removes `.min` from a file name: it also changes `admin.js` to `a.js`. Thus the file for `assets/js/admin.js` has the hash of `assets/js/a.js`, and its `source` value is `assets/js/a.js`. Give that file the hash of the full path of `admin.js`. A later version of the i18n command corrects the pattern.
+
 ### Add a translatable string
 
 - **PHP:** Use `__()`, `_e()`, `_n()`, `_x()`, `esc_html__()`, `esc_attr__()`, or `esc_html_e()`.
