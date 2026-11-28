@@ -198,6 +198,23 @@ msgstr "Ajouter un bouton Styles de paragraphe à la barre d’outils du bloc"
 msgid "Opens a browser that shows every saved paragraph style in its own typeface, so you can see a style before you apply it. The button shows in Typography Stylist blocks, and next to the “Typography Stylist Features” button in other blocks. The Paragraph Style controls in the sidebar and the editor panels do not change."
 msgstr "Ouvre un navigateur qui affiche chaque style de paragraphe enregistré dans sa propre police, afin de voir un style avant de l’appliquer. Le bouton s’affiche dans les blocs Typography Stylist, et à côté du bouton « Fonctionnalités de Typography Stylist » dans les autres blocs. Les réglages Style de paragraphe de la colonne latérale et des panneaux de l’éditeur ne changent pas."
 
+#: paragraph-styles.php:2855
+msgid "Paragraph Style Changes"
+msgstr "Modifications des styles de paragraphe"
+
+#: paragraph-styles.php:2868
+#: paragraph-styles.php:2907
+msgid "Only administrators can change paragraph styles"
+msgstr "Seuls les administrateurs peuvent modifier les styles de paragraphe"
+
+#: paragraph-styles.php:2871
+msgid "When this is on, other users can apply and detach paragraph styles, but they cannot create, update or delete them. Administrators can still change styles in the editor and on the Paragraph Styles tab."
+msgstr "Quand ce réglage est activé, les autres utilisateurs peuvent appliquer et détacher les styles de paragraphe, mais ne peuvent ni les créer, ni les mettre à jour, ni les supprimer. Les administrateurs peuvent toujours modifier les styles dans l’éditeur et dans l’onglet Styles de paragraphe."
+
+#: paragraph-styles.php:3005
+msgid "Only administrators can change paragraph styles on this site."
+msgstr "Seuls les administrateurs peuvent modifier les styles de paragraphe sur ce site."
+
 #: paragraph-styles.php:1141
 msgid "Style name is required."
 msgstr "Le nom du style est requis."
@@ -238,13 +255,56 @@ msgstr "Style « %s » supprimé."
 msgid "Failed to delete style. Please try again."
 msgstr "Échec de la suppression du style. Veuillez réessayer."
 
+#. translators: %s: paragraph style name.
+#: assets/js/editor.js:323
+#, js-format
+msgid "“%s” is updated. All text that uses this style changed."
+msgstr "« %s » est mis à jour. Tout le texte qui utilise ce style a changé."
+
+#. translators: 1: paragraph style name, 2: the reason from the server, a full sentence.
+#: assets/js/editor.js:356
+#, js-format
+msgid "“%1$s” did not change. %2$s Your changes stay."
+msgstr "« %1$s » n’a pas changé. %2$s Vos modifications sont conservées."
+
+#: assets/js/editor.js:358
+msgid "The server did not answer."
+msgstr "Le serveur n’a pas répondu."
+
+#: assets/js/editor.js:384
+#, js-format
+msgid "Update “%s” on all pages? The style changes to match this block. All text and blocks that use the style change. You cannot undo this."
+msgstr "Mettre à jour « %s » sur toutes les pages ? Le style change pour correspondre à ce bloc. Tous les textes et blocs qui utilisent ce style changent. Cette action est irréversible."
+
+#: assets/js/editor.js:386
+#, js-format
+msgid "Update “%s” on all pages? The style changes to match this text. All text and blocks that use the style change. You cannot undo this."
+msgstr "Mettre à jour « %s » sur toutes les pages ? Le style change pour correspondre à ce texte. Tous les textes et blocs qui utilisent ce style changent. Cette action est irréversible."
+
+#: assets/js/editor.js:407
+msgid "Yes, Update Style"
+msgstr "Oui, mettre à jour le style"
+
 #: assets/js/editor.js:370
 msgid "Select a style…"
 msgstr "Sélectionner un style…"
 
-#: assets/js/editor.js:523
-msgid "(modified)"
-msgstr "(modifié)"
+#: assets/js/editor.js:1138
+msgid "This block is different from the style."
+msgstr "Ce bloc diffère du style."
+
+#: assets/js/editor.js:1139
+msgid "This text is different from the style."
+msgstr "Ce texte diffère du style."
+
+#: assets/js/editor.js:1145
+#: assets/js/editor.js:2167
+msgid "To change this style on all pages, change this block. Then click “Update Style”."
+msgstr "Pour modifier ce style sur toutes les pages, modifiez ce bloc. Cliquez ensuite sur « Mettre à jour le style »."
+
+#: assets/js/editor.js:1146
+msgid "To change this style on all pages, change the text. Then click “Update Style”."
+msgstr "Pour modifier ce style sur toutes les pages, modifiez le texte. Cliquez ensuite sur « Mettre à jour le style »."
 
 #: assets/js/editor.js:529
 #: assets/js/editor.js:596
@@ -253,19 +313,25 @@ msgstr "(modifié)"
 msgid "Paragraph Style"
 msgstr "Style de paragraphe"
 
+#: assets/js/editor.js:1162
+#: assets/js/editor.js:2162
+msgid "Only an administrator can change this style."
+msgstr "Seul un administrateur peut modifier ce style."
+
 #: assets/js/editor.js:542
 #: assets/js/editor.js:605
 #: assets/js/editor.js:1264
 msgid "Browse styles…"
 msgstr "Parcourir les styles…"
 
-#: assets/js/editor.js:549
-msgid "Update Style"
-msgstr "Mettre à jour le style"
+#: assets/js/editor.js:1178
+#: assets/js/editor.js:2208
+msgid "Update Style…"
+msgstr "Mettre à jour le style…"
 
-#: assets/js/editor.js:554
-msgid "Save as New"
-msgstr "Enregistrer comme nouveau"
+#: assets/js/editor.js:1183
+msgid "Save as New Style…"
+msgstr "Enregistrer comme nouveau style…"
 
 #: assets/js/editor.js:560
 #: assets/js/editor.js:1088
@@ -358,6 +424,18 @@ msgid "Show %d more style"
 msgid_plural "Show %d more styles"
 msgstr[0] "Afficher %d style de plus"
 msgstr[1] "Afficher %d styles de plus"
+
+#. translators: %s: comma-separated list of block settings, for example "font weight, line height".
+#: assets/js/editor.js:2158
+#, js-format
+msgid "This block has its own settings: %s."
+msgstr "Ce bloc a ses propres réglages : %s."
+
+#. translators: %s: comma-separated list of block settings, for example "font, font size".
+#: assets/js/editor.js:2172
+#, js-format
+msgid "“Update Style” does not copy these settings: %s. They stay on the block."
+msgstr "« Mettre à jour le style » ne copie pas ces réglages : %s. Ils restent sur le bloc."
 
 #. translators: 1: smallest font size, 2: largest font size.
 #: assets/js/lib/ps-utils.js:892
@@ -532,6 +610,7 @@ msgid "Allow fake small caps when the font has none"
 msgstr "Autoriser les fausses petites capitales quand la police n'en a pas"
 
 #: includes/admin-tab.php:229
+#: assets/js/editor.js:490
 msgid "OpenType features"
 msgstr "Fonctionnalités OpenType"
 
@@ -1109,6 +1188,7 @@ msgid "Enter a value up to 1000px or 50em."
 msgstr "Saisissez une valeur jusqu’à 1000px ou 50em."
 
 #: paragraph-styles.php:2291
+#: assets/js/editor.js:473
 msgid "text color"
 msgstr "couleur du texte"
 
@@ -1384,6 +1464,12 @@ msgstr "Certaines valeurs définies en em sont maintenant en px, à la taille de
 #: assets/js/editor.js:229
 msgid "Some indents or spacing now follow the text size as it changes with the screen width. The block’s sidebar shows them as empty: type a value there to replace one."
 msgstr "Certains retraits ou espacements suivent maintenant la taille du texte, qui change avec la largeur de l’écran. La barre latérale du bloc les affiche vides : saisissez-y une valeur pour en remplacer un."
+
+#. translators: %s: paragraph style name.
+#: assets/js/editor.js:897
+#, js-format
+msgid "This text is different from the style “%s”. To change the style, use “Update Style” at the top of this dialog."
+msgstr "Ce texte diffère du style « %s ». Pour modifier le style, utilisez « Mettre à jour le style » en haut de cette fenêtre."
 
 #: assets/js/editor.js:208
 msgid "first letter hang"

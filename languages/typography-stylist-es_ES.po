@@ -2441,8 +2441,8 @@ msgid "Fixed (%spx)"
 msgstr "Fijo (%spx)"
 
 #: assets/js/block-editor.js:3982
-msgid "The paragraph style sets this size. To change the size of this text only, click Detach Style first."
-msgstr "El estilo de párrafo define este tamaño. Para cambiar el tamaño solo de este texto, haga clic primero en Desvincular estilo."
+msgid "The paragraph style sets this size. To change the size of this text only, choose a responsive size. Inherit makes the text follow the style again."
+msgstr "El estilo de párrafo define este tamaño. Para cambiar el tamaño solo de este texto, elige un tamaño responsivo. Con Heredar, el texto vuelve a seguir el estilo."
 
 #: assets/js/block-editor.js:3983
 #: blocks/typography-stylist/build/index.js:7
@@ -2545,6 +2545,10 @@ msgstr "Se alcanzó la profundidad máxima de anidamiento (%d). Seleccione todo 
 msgid "The styling could not be applied to this selection."
 msgstr "El estilo no se pudo aplicar a esta selección."
 
+#: blocks/typography-stylist/build/index.js:6
+msgid "No inline features to remove."
+msgstr "No hay funciones en línea que quitar."
+
 #: blocks/typography-stylist/build/index.js:4
 msgid "Inline features removed from the block."
 msgstr "Se han quitado las funciones en línea del bloque."
@@ -2597,9 +2601,9 @@ msgstr "Mayúsculas y minúsculas (para el texto seleccionado)"
 msgid "Reset Case"
 msgstr "Restablecer mayúsculas y minúsculas"
 
-#: blocks/typography-stylist/build/index.js:5
-msgid "The paragraph style sets this case. To change it for the selected text, choose another case. To make it the text’s own case, click “Detach Style” first."
-msgstr "El estilo de párrafo define estas mayúsculas y minúsculas. Para cambiarlas en el texto seleccionado, elija otra opción. Para que sean propias del texto, haga clic primero en «Desvincular estilo»."
+#: blocks/typography-stylist/build/index.js:6
+msgid "The paragraph style sets this case. A case that you choose here changes only the selected text."
+msgstr "El estilo de párrafo define estas mayúsculas y minúsculas. Lo que elijas aquí cambia solo el texto seleccionado."
 
 #: blocks/typography-stylist/build/index.js:5
 msgid "Font Size (for selected text)"
@@ -2987,6 +2991,30 @@ msgstr "Para seguir siendo legible cuando un lector amplía la página, este tam
 msgid "This size does not double when a reader zooms to 500%%. Set Large to %1$spx or less, or Intermediate to at least %2$spx."
 msgstr "Este tamaño no se duplica cuando un lector amplía la página al 500%%. Ajusta Grande a %1$spx como máximo, o Intermedio a %2$spx como mínimo."
 
+#. translators: %s: the label of a setting's empty option in the block sidebar, for example "Theme default"
+#: blocks/typography-stylist/build/index.js:4
+#, js-format
+msgid "With a paragraph style, “%s” shows the style’s value. To use the theme’s value, detach the style."
+msgstr "Con un estilo de párrafo, «%s» muestra el valor del estilo. Para usar el valor del tema, desvincula el estilo."
+
+#: blocks/typography-stylist/build/index.js:4
+msgid "This block has its own value for this setting. The paragraph style does not change it."
+msgstr "Este bloque tiene su propio valor para este ajuste. El estilo de párrafo no lo cambia."
+
+#. translators: %s: the name of a setting in the block sidebar, for example "Font Weight"
+#: blocks/typography-stylist/build/index.js:5
+#, js-format
+msgid "Reset to style: %s"
+msgstr "Restablecer al estilo: %s"
+
+#: blocks/typography-stylist/build/index.js:5
+msgid "Reset to style"
+msgstr "Restablecer al estilo"
+
+#: blocks/typography-stylist/build/index.js:5
+msgid "Font variation axes"
+msgstr "Ejes de variación de la fuente"
+
 #: blocks/typography-stylist/build/index.js:7
 msgid "Each line is sized to span the full block width, live while you edit. When a reader zooms in, lines grow and wrap so the text stays readable. The block controls the size, so inline font sizes on selections are ignored."
 msgstr "Cada línea se ajusta para ocupar todo el ancho del bloque, en directo mientras editas. Cuando un lector amplía la página, las líneas crecen y se dividen para que el texto siga siendo legible. El bloque controla el tamaño, así que se ignoran los tamaños de fuente en línea de las selecciones."
@@ -3084,8 +3112,8 @@ msgid "When the font has no small caps, the text stays in normal case."
 msgstr "Si la fuente no tiene versalitas, el texto se queda en mayúsculas y minúsculas normales."
 
 #: assets/js/block-editor.js:3928
-msgid "The paragraph style sets the case. To change the case of this text only, click Detach Style first."
-msgstr "El estilo de párrafo define las mayúsculas y minúsculas. Para cambiarlas solo en este texto, haga clic primero en Desvincular estilo."
+msgid "The paragraph style sets the case. A case that you choose here changes only this text. Default makes the text follow the style again."
+msgstr "El estilo de párrafo define las mayúsculas y minúsculas. Lo que elijas aquí cambia solo este texto. Con Predeterminado, el texto vuelve a seguir el estilo."
 
 #: assets/js/block-editor.js:3933
 msgid "All caps are harder to read in long text, so keep them for short labels. Some screen readers spell out short all-caps words letter by letter, as abbreviations."
