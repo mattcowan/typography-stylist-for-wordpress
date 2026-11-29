@@ -130,6 +130,16 @@ $wpdb->query(
 
 // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 
+// Under a persistent object cache the transients above are not rows, and
+// the object cache cannot delete keys by prefix. Delete the generation of
+// each key family, so a value cached before the uninstall is never read
+// again (#486, #505). Without one, the row deletes above are enough.
+if (wp_using_ext_object_cache()) {
+    wp_cache_delete('last_changed', 'typost_font_detection');
+    wp_cache_delete('last_changed', 'typost_font_css');
+    wp_cache_delete('last_changed', 'typost_editor_data');
+}
+
 // Delete uploaded font files
 $typost_upload_dir = wp_upload_dir();
 $typost_font_dir = $typost_upload_dir['basedir'] . '/typography-stylist';
