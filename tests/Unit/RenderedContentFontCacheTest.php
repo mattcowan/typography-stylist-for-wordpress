@@ -479,8 +479,9 @@ class RenderedContentFontCacheTest extends TestCase {
             ['save', 21, 'page', 'private', 1],
             ['save', 31, 'wp_block', 'publish', 1],
             ['save', 32, 'wp_template_part', 'publish', 1],
-            // A post leaves the lists that showed it, and another can come in
-            ['save', 21, 'post', 'trash', 1],
+            // The save itself sees only the new status: leaving publish is
+            // on_post_status_transition() (next test)
+            ['save', 21, 'post', 'trash', 0],
             ['delete', 21, 'post', 'publish', 1],
             ['delete', 32, 'wp_template_part', 'publish', 1],
             ['save', 21, 'post', 'draft', 0],
@@ -505,6 +506,54 @@ class RenderedContentFontCacheTest extends TestCase {
                 $this->assertFalse($this->contentVersionWrites()[0][2], "$label: not autoloaded");
             }
         }
+    }
+
+    /**
+     * A post or synced pattern that leaves publish or private leaves the
+     * lists that showed it: unpublish, pending, schedule, trash. A change
+     * between two other statuses changes nothing (review of #506).
+     */
+    public function test_leaving_publish_or_private_changes_the_content_version() {
+        $cases = [
+            ['publish', 'draft', 'post', 1],
+            ['publish', 'pending', 'page', 1],
+            ['publish', 'future', 'post', 1],
+            ['private', 'draft', 'post', 1],
+            ['publish', 'trash', 'post', 1],
+            ['publish', 'draft', 'wp_block', 1],
+            ['draft', 'trash', 'post', 0],
+            ['draft', 'pending', 'post', 0],
+            ['publish', 'publish', 'post', 0],
+            ['private', 'publish', 'post', 0],
+            ['draft', 'publish', 'post', 0],
+            ['publish', 'draft', 'nav_menu_item', 0],
+            ['publish', 'draft', 'wp_template', 0],
+        ];
+        foreach ($cases as $case) {
+            list($old, $new, $type, $expected) = $case;
+            $this->optionWrites = [];
+            $this->plugin()->on_post_status_transition($new, $old, (object) ['ID' => 21, 'post_type' => $type]);
+            $this->assertCount($expected, $this->contentVersionWrites(), "$type $old -> $new");
+        }
+        $this->plugin()->on_post_status_transition('draft', 'publish', null);
+        $this->assertCount(0, $this->contentVersionWrites(), 'No post object');
+    }
+
+    /**
+     * End to end: a Query Loop page scans again after a post it showed is
+     * unpublished, so a post that takes its place brings its fonts.
+     */
+    public function test_a_query_loop_page_scans_again_after_a_listed_post_is_unpublished() {
+        $this->view($this->queryLoop(), 20);
+        $this->renderedBlocks = ['core/query'];
+        $this->assertSame([], $this->fonts($this->plugin()));
+
+        $this->status = 'draft';
+        $this->plugin()->on_post_status_transition('draft', 'publish', (object) ['ID' => 21, 'post_type' => 'post']);
+        $this->save(21, 'post', 'draft');
+
+        $this->shown = $this->span(37);
+        $this->assertSame(['id:37'], $this->fonts($this->plugin()));
     }
 
     public function test_a_revision_changes_nothing() {
@@ -630,5 +679,57 @@ class RenderedContentFontCacheTest extends TestCase {
         $this->assertSame('gen-2', $this->generation);
         $this->shown = $this->span(40);
         $this->assertSame(['id:40'], $this->fonts($this->plugin()));
+    }
+
+    // ── #515: one detection render per request ──────────────────────────────
+
+    /**
+     * On a cache miss, has_styled_content() and get_used_fonts_in_content()
+     * read one render of the post's content, not one each (#515).
+     */
+    public function test_a_singular_cache_miss_renders_the_content_once() {
+        $this->view('<p>Plain</p>', 50);
+        $this->shown = $this->span(37);
+        $plugin = $this->plugin();
+
+        $this->assertTrue($this->invokePrivate($plugin, 'has_styled_content'));
+        $this->assertSame(['id:37'], $this->fonts($plugin));
+        $this->assertSame(1, $this->renders, 'Both readers share one render');
+    }
+
+    /**
+     * The shared render keeps the #506 report: both answers of a Query Loop
+     * page go under the key for content from elsewhere.
+     */
+    public function test_the_shared_render_keeps_the_report_of_content_from_elsewhere() {
+        $this->view($this->queryLoop(), 20);
+        $this->renderedBlocks = ['core/query'];
+        $this->shown = $this->span(37);
+        $plugin = $this->plugin();
+
+        $this->assertTrue($this->invokePrivate($plugin, 'has_styled_content'));
+        $this->assertSame(['id:37'], $this->fonts($plugin));
+        $this->assertSame(1, $this->renders);
+        $this->assertArrayHasKey('typost_has_styled_elsewhere_20', $this->transients);
+        $this->assertArrayHasKey('typost_used_fonts_elsewhere_20', $this->transients);
+    }
+
+    /**
+     * A save in the same request empties the memo, so a later scan renders
+     * the saved content of the posts the page shows.
+     */
+    public function test_a_save_in_the_same_request_renders_again() {
+        $this->view($this->queryLoop(), 20);
+        $this->renderedBlocks = ['core/query'];
+        $plugin = $this->plugin();
+        $this->assertSame([], array_values($this->invokePrivate($plugin, 'get_used_fonts_in_content')));
+        $this->assertSame(1, $this->renders);
+
+        $this->shown = $this->span(37);
+        $this->status = 'publish';
+        $plugin->on_post_save(21, (object) ['ID' => 21, 'post_type' => 'post', 'post_status' => 'publish'], true);
+
+        $this->assertSame(['id:37'], $this->fonts($plugin));
+        $this->assertSame(2, $this->renders);
     }
 }
