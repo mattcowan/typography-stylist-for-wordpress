@@ -58,6 +58,10 @@ class PostCacheFlushTest extends TestCase {
         $this->cacheDeletes = [];
         $this->persistent = false;
 
+        // The content version (#506, RenderedContentFontCacheTest)
+        Functions\when('update_option')->justReturn(true);
+        Functions\when('wp_generate_uuid4')->justReturn('uuid');
+
         Functions\when('delete_transient')->alias(function ($key) {
             $this->deletes[] = $key;
             return true;

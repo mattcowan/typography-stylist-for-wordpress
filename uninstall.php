@@ -58,6 +58,7 @@ delete_option('typost_allow_variable_weights');
 delete_option('typost_archive_full_content_check');
 delete_option('typost_block_enter_line_break');
 delete_option('typost_new_font_sizes_px');
+delete_option('typost_content_version');
 
 // Delete transients
 // Direct database calls are required during uninstall for bulk deletion with wildcard patterns.

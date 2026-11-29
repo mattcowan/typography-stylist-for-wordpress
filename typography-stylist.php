@@ -543,18 +543,208 @@ class Typost {
      * To enable (not recommended unless absolutely necessary):
      * add_filter('typost_use_full_content_filter', '__return_true');
      *
-     * @param string $content Raw post content to render
+     * While it renders, it watches whether the render reads content from
+     * elsewhere (#506): a Query Loop (core/query, core/post-template), a
+     * Latest Posts, a template part or a registered pattern (core/pattern)
+     * block, at any depth (also inside a synced pattern), or the loop of a
+     * query other than the main query (core/post-template and third-party
+     * loops start one). The singular per-post caches then store the answer
+     * with the content version (write_post_font_cache()). The filter and
+     * the action are added for this render only and removed after it.
+     *
+     * @since 2.4.0 Reports whether the render read content from elsewhere.
+     *
+     * @param string    $content         Raw post content to render
+     * @param bool|null $reads_elsewhere Set to true when the render read
+     *                                   content from elsewhere, else false.
      * @return string Rendered content
      */
-    private function render_content_for_detection($content) {
+    private function render_content_for_detection($content, &$reads_elsewhere = null) {
+        $reads_elsewhere = false;
+        $found = false;
+        // The blocks that render other posts or content stored elsewhere.
+        // content_names_content_from_elsewhere() matches the same names.
+        $names = array('core/query', 'core/post-template', 'core/latest-posts', 'core/template-part', 'core/pattern');
+        $on_block = static function ($block_content, $block = null) use (&$found, $names) {
+            if (is_array($block) && isset($block['blockName']) && in_array($block['blockName'], $names, true)) {
+                $found = true;
+            }
+            return $block_content;
+        };
+        $on_loop = static function ($query = null) use (&$found) {
+            if (is_object($query) && method_exists($query, 'is_main_query') && !$query->is_main_query()) {
+                $found = true;
+            }
+        };
+        add_filter('render_block', $on_block, 10, 2);
+        add_action('loop_start', $on_loop);
+
         $use_full_content_filter = apply_filters('typost_use_full_content_filter', false);
 
         if ($use_full_content_filter) {
             // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WordPress core hook
-            return apply_filters('the_content', $content);
+            $rendered = apply_filters('the_content', $content);
+        } else {
+            $rendered = function_exists('do_blocks') ? do_blocks($content) : $content;
         }
 
-        return function_exists('do_blocks') ? do_blocks($content) : $content;
+        remove_filter('render_block', $on_block, 10);
+        remove_action('loop_start', $on_loop);
+        $reads_elsewhere = $found;
+
+        return $rendered;
+    }
+
+    /**
+     * Whether saved post content names a block that renders content from
+     * elsewhere (#506)
+     *
+     * Reads the block comments only: `<!-- wp:query ` or `<!-- wp:query /`
+     * and the same for latest-posts, template-part and pattern, at any depth
+     * of the markup (core/post-template is always inside a query, so it
+     * needs no check of its own). An answer in the post's own key, stored
+     * before 2.4.0, is a miss for such a post (read_post_font_cache()). The
+     * check is joined with the render's own report
+     * (render_content_for_detection()), so such a post always stores its
+     * answer under the key for content from elsewhere and is not scanned on
+     * every view. `wp:query-title` and other names that only start the same
+     * do not match. A block inside a synced pattern is not in the post's
+     * markup: the render finds it.
+     *
+     * @since 2.4.0
+     *
+     * @param mixed $content Raw post content.
+     * @return bool
+     */
+    private function content_names_content_from_elsewhere($content) {
+        if (!is_string($content) || '' === $content) {
+            return false;
+        }
+        return (bool) preg_match('#<!--\s+wp:(?:core/)?(?:query|latest-posts|template-part|pattern)[\s/]#', $content);
+    }
+
+    /**
+     * Content version: changes when content that posts render from elsewhere
+     * changes (#506)
+     *
+     * The stored answer of a post whose scan read content from elsewhere (a
+     * Query Loop, a template part, ...) is valid only while this version is
+     * the one it was stored with. An option, not the object cache's
+     * `last_changed`, because without a persistent object cache that lasts
+     * one request. Not autoloaded: only the views of such posts read it, and
+     * every published save writes it. '' until the first change.
+     *
+     * @since 2.4.0
+     *
+     * @return string
+     */
+    private function get_content_version() {
+        $version = get_option('typost_content_version', '');
+        return is_string($version) ? $version : '';
+    }
+
+    /**
+     * Give the content version a new value (#506)
+     *
+     * One option write. Called for a published or private save or delete of
+     * a content post or a synced pattern (clear_font_caches_for_status()), a
+     * save that trashes a post, and a save or delete of a template part
+     * (on_post_save(), on_post_delete()). A UUID, so two saves in the same
+     * instant give two values.
+     *
+     * @since 2.4.0
+     */
+    private function bump_content_version() {
+        update_option('typost_content_version', wp_generate_uuid4(), false);
+    }
+
+    /**
+     * Cache key of a singular answer that read content from elsewhere (#506)
+     *
+     * `typost_has_styled_elsewhere_<ID>` and `typost_used_fonts_elsewhere_<ID>`
+     * (with the #486 generation under a persistent object cache,
+     * get_post_font_cache_key()). A key of its own, not a new shape of the
+     * value under the post's own key: a version before 2.4.0 (after a
+     * downgrade, or another copy of the plugin on the same database) reads
+     * the own key as a list of font strings or 'yes'/'no', and an array in
+     * that list stops the page on PHP 8 (strpos() of an array). Still under
+     * the `typost_has_styled_` / `typost_used_fonts_` prefixes, so the
+     * wildcard deletes of clear_font_detection_cache() find it.
+     *
+     * @since 2.4.0
+     *
+     * @param string $prefix  Key prefix: `typost_has_styled_` or `typost_used_fonts_`.
+     * @param int    $post_id Post ID.
+     * @return string Transient name.
+     */
+    private function get_elsewhere_font_cache_key($prefix, $post_id) {
+        return $this->get_post_font_cache_key($prefix . 'elsewhere_', $post_id);
+    }
+
+    /**
+     * Read a singular post's cached font detection answer (#506)
+     *
+     * First the post's own key (get_post_font_cache_key()), which holds the
+     * answer of a post whose scan read nothing from elsewhere, as before
+     * 2.4.0. Its answer stays valid, except when the post's markup names a
+     * block that renders content from elsewhere
+     * (content_names_content_from_elsewhere()): that answer was stored
+     * before 2.4.0 and is a miss once. Then the key for content from
+     * elsewhere (get_elsewhere_font_cache_key()), whose answer is valid only
+     * while the content version is the one it was stored with
+     * (get_content_version()).
+     *
+     * Cost: a post that reads nothing from elsewhere reads one key, as
+     * before; a post that does reads two (its own key is empty).
+     *
+     * @since 2.4.0
+     *
+     * @param string  $prefix Key prefix: `typost_has_styled_` or `typost_used_fonts_`.
+     * @param WP_Post $post   The queried post.
+     * @return mixed The answer, or false on a miss.
+     */
+    private function read_post_font_cache($prefix, $post) {
+        $cached = get_transient($this->get_post_font_cache_key($prefix, $post->ID));
+        if (false !== $cached
+            && !$this->content_names_content_from_elsewhere(isset($post->post_content) ? $post->post_content : '')) {
+            return $cached;
+        }
+
+        $cached = get_transient($this->get_elsewhere_font_cache_key($prefix, $post->ID));
+        if (!is_array($cached) || !array_key_exists('value', $cached) || !isset($cached['content_version'])
+            || (string) $cached['content_version'] !== $this->get_content_version()) {
+            return false;
+        }
+        return $cached['value'];
+    }
+
+    /**
+     * Cache a singular post's font detection answer for 12 hours (#506)
+     *
+     * An answer that read nothing from elsewhere goes into the post's own
+     * key, as before 2.4.0. An answer that read content from elsewhere goes
+     * into the key for such answers, with the content version read before
+     * the scan, and the post's own key is deleted (an answer stored there
+     * before 2.4.0, or by a version before 2.4.0, would be read first).
+     *
+     * @since 2.4.0
+     *
+     * @param string $prefix          Key prefix: `typost_has_styled_` or `typost_used_fonts_`.
+     * @param int    $post_id         Post ID.
+     * @param mixed  $value           The answer: 'yes'/'no', or the list of fonts.
+     * @param bool   $reads_elsewhere Whether the scan read content from elsewhere.
+     * @param string $version         Content version read before the scan.
+     */
+    private function write_post_font_cache($prefix, $post_id, $value, $reads_elsewhere, $version) {
+        if (!$reads_elsewhere) {
+            set_transient($this->get_post_font_cache_key($prefix, $post_id), $value, 12 * HOUR_IN_SECONDS);
+            return;
+        }
+        set_transient($this->get_elsewhere_font_cache_key($prefix, $post_id), array(
+            'content_version' => (string) $version,
+            'value' => $value,
+        ), 12 * HOUR_IN_SECONDS);
+        delete_transient($this->get_post_font_cache_key($prefix, $post_id));
     }
 
     /**
@@ -629,8 +819,9 @@ class Typost {
      *
      * Without a persistent object cache the key is the name it had before
      * 2.4.0, `$prefix . $post_id`: there `last_changed` lives for one request
-     * only. Such a page keeps the fonts of the posts it shows until its own
-     * save or the 12-hour expiry.
+     * only. A page that shows content from elsewhere stores its answer under
+     * its own key for such answers (get_elsewhere_font_cache_key()) with the
+     * content version, which the saves of that content change (#506).
      *
      * The generation goes after the ID as the first 8 characters of its
      * md5 (core's value holds a space, which some object cache back ends
@@ -667,17 +858,23 @@ class Typost {
                 return false;
             }
 
-            // Cache the result per post, except in a real preview (#480)
-            $cache_key = $this->get_post_font_cache_key('typost_has_styled_', $post->ID);
+            // Cache the result per post, except in a real preview (#480).
+            // An answer for content from elsewhere is checked against the
+            // content version (#506).
             $use_cache = $this->use_post_font_cache($post);
-            $has_styled = $use_cache ? get_transient($cache_key) : false;
+            $has_styled = $use_cache ? $this->read_post_font_cache('typost_has_styled_', $post) : false;
 
             if (false === $has_styled) {
+                // Before the render: a save during the scan leaves an answer
+                // that the next view does not trust
+                $content_version = $use_cache ? $this->get_content_version() : '';
+
                 // Check both raw content and rendered content (for Gutenberg blocks)
                 $raw_content = $post->post_content;
 
                 // Apply content filters to render Gutenberg blocks
-                $rendered_content = $this->render_content_for_detection($raw_content);
+                $rendered_content = $this->render_content_for_detection($raw_content, $reads_elsewhere);
+                $reads_elsewhere = $reads_elsewhere || $this->content_names_content_from_elsewhere($raw_content);
 
                 // Check if typost-styled class exists in either raw or rendered content
                 $has_styled_class = (strpos($raw_content, 'typost-styled') !== false ||
@@ -695,7 +892,7 @@ class Typost {
                 $has_styled = ($has_styled_class || $has_typost_block || $has_extension_fonts) ? 'yes' : 'no';
 
                 if ($use_cache) {
-                    set_transient($cache_key, $has_styled, 12 * HOUR_IN_SECONDS);
+                    $this->write_post_font_cache('typost_has_styled_', $post->ID, $has_styled, $reads_elsewhere, $content_version);
                 }
             }
 
@@ -766,13 +963,18 @@ class Typost {
                 return array();
             }
 
-            // Cache the result per post, except in a real preview (#480)
-            $cache_key = $this->get_post_font_cache_key('typost_used_fonts_', $post->ID);
+            // Cache the result per post, except in a real preview (#480).
+            // An answer for content from elsewhere is checked against the
+            // content version (#506).
             $use_cache = $this->use_post_font_cache($post);
-            $used_fonts = $use_cache ? get_transient($cache_key) : false;
+            $used_fonts = $use_cache ? $this->read_post_font_cache('typost_used_fonts_', $post) : false;
 
             if (false === $used_fonts) {
                 $used_fonts = array();
+
+                // Before the render: a save during the scan leaves an answer
+                // that the next view does not trust
+                $content_version = $use_cache ? $this->get_content_version() : '';
 
                 // Method 1: Parse block attributes directly (most reliable)
                 $blocks = parse_blocks($post->post_content);
@@ -780,7 +982,8 @@ class Typost {
 
                 // Method 2: Look for data-font attributes in HTML (for inline formats and backward compatibility)
                 $raw_content = $post->post_content;
-                $rendered_content = $this->render_content_for_detection($raw_content);
+                $rendered_content = $this->render_content_for_detection($raw_content, $reads_elsewhere);
+                $reads_elsewhere = $reads_elsewhere || $this->content_names_content_from_elsewhere($raw_content);
                 $content_to_check = $raw_content . ' ' . $rendered_content;
 
                 if (preg_match_all('/data-font=["\']([^"\']+)["\']/', $content_to_check, $matches)) {
@@ -809,7 +1012,7 @@ class Typost {
                 $used_fonts = array_filter(array_unique($used_fonts));
 
                 if ($use_cache) {
-                    set_transient($cache_key, $used_fonts, 12 * HOUR_IN_SECONDS);
+                    $this->write_post_font_cache('typost_used_fonts_', $post->ID, $used_fonts, $reads_elsewhere, $content_version);
                 }
             }
 
@@ -2956,9 +3159,20 @@ class Typost {
      * object cache flush. A block theme reads the fonts of its templates and
      * template parts as they render, with no cache (#481).
      *
+     * Posts can render content from elsewhere (a Query Loop, a template
+     * part, a registered pattern), and a save of that content does not name
+     * them (#506). Such a post checks its cached answer against the content
+     * version (read_post_font_cache()), which these saves change: a
+     * published or private save of a content type or a synced pattern
+     * (clear_font_caches_for_status()), a save that trashes one (it leaves
+     * the lists that showed it), and any save of a template part but an
+     * auto-draft. A template part save changes only the version: it still
+     * clears no cache and runs no wildcard delete.
+     *
      * @since 1.1.9
      * @since 2.4.0 Clears the post's own caches for every status, and only
-     *              for content post types.
+     *              for content post types. Changes the content version
+     *              (#506).
      *
      * @param int          $post_id Post ID.
      * @param WP_Post|null $post    Post object. Its post type is read;
@@ -2975,11 +3189,28 @@ class Typost {
         }
 
         $post_type = (is_object($post) && isset($post->post_type)) ? $post->post_type : get_post_type($post_id);
+
+        // A template part keeps no cache and clears none (#483), but it
+        // renders in the posts that hold a template-part block (#506)
+        if ('wp_template_part' === $post_type) {
+            if ('auto-draft' !== get_post_status($post_id)) {
+                $this->bump_content_version();
+            }
+            return;
+        }
+
         if (!$this->is_font_cache_post_type($post_type)) {
             return;
         }
 
         $this->clear_font_caches_for_status($post_id, $post_type);
+
+        // A trashed post leaves the lists that showed it, and another post
+        // can take its place (#506). The delete that empties the trash later
+        // changes nothing more (on_post_delete()).
+        if ('trash' === get_post_status($post_id)) {
+            $this->bump_content_version();
+        }
     }
 
     /**
@@ -2988,10 +3219,14 @@ class Typost {
      * A published or private post: its own two caches and the archive
      * caches (clear_post_content_caches()); for a synced pattern, also the
      * caches of the posts that use it (clear_synced_pattern_user_caches(),
-     * #487). Any other status (draft, pending, future, auto-draft, trash):
-     * only its own two caches, by exact key, because archives list no other
-     * status (#480), and WordPress renders a synced pattern only while it is
-     * published.
+     * #487); and a new content version, so the posts that show it from
+     * elsewhere (a Query Loop, a template part) scan again (#506). Any other
+     * status (draft, pending, future, auto-draft, trash): only its own two
+     * caches (its own key and its key for content from elsewhere,
+     * get_elsewhere_font_cache_key()), by exact key, because archives list
+     * no other status (#480), and WordPress renders a synced pattern only
+     * while it is published (a save that trashes a post also changes the
+     * content version: on_post_save()).
      *
      * @since 2.4.0
      *
@@ -3004,6 +3239,9 @@ class Typost {
             if ('wp_block' === $post_type) {
                 $this->clear_synced_pattern_user_caches($post_id);
             }
+            // The posts that show this one from elsewhere (a Query Loop, a
+            // template part that holds this pattern) scan again (#506)
+            $this->bump_content_version();
             return;
         }
 
@@ -3013,7 +3251,9 @@ class Typost {
         $post_id = absint($post_id);
         if ($post_id) {
             delete_transient($this->get_post_font_cache_key('typost_has_styled_', $post_id));
+            delete_transient($this->get_elsewhere_font_cache_key('typost_has_styled_', $post_id));
             delete_transient($this->get_post_font_cache_key('typost_used_fonts_', $post_id));
+            delete_transient($this->get_elsewhere_font_cache_key('typost_used_fonts_', $post_id));
         }
     }
 
@@ -3066,6 +3306,10 @@ class Typost {
      * patterns. The search runs for an unsynced pattern too: core renders a
      * "ref" whatever the pattern's sync status, and the status can change
      * after posts reference the pattern.
+     *
+     * A post that shows the pattern through a template part or a registered
+     * pattern does not name it and is not found here; the same save changes
+     * the content version, which such a post checks (#506).
      *
      * A synced pattern has no view, so it keeps no cache of its own here.
      * Revisions are not searched. Posts of types without a frontend view
@@ -3189,9 +3433,15 @@ class Typost {
      * get_post_type() and get_post_status() read it; a missing post clears
      * nothing.
      *
+     * The content version (#506) changes for a published or private delete,
+     * as for a save, and for the delete of a template part's post (the
+     * theme's own file renders again). A trashed post's delete does not
+     * change it: the save that trashed the post did.
+     *
      * @since 1.1.9
      * @since 2.4.0 Only for content post types, and the archive caches only
-     *              for a published or private post.
+     *              for a published or private post. Changes the content
+     *              version (#506).
      *
      * @param int $post_id Post ID being deleted.
      */
@@ -3201,6 +3451,14 @@ class Typost {
         }
 
         $post_type = get_post_type($post_id);
+
+        // Deleting a template part's post (clearing its customizations)
+        // brings back the theme's file, which posts render (#506)
+        if ('wp_template_part' === $post_type) {
+            $this->bump_content_version();
+            return;
+        }
+
         if (!$this->is_font_cache_post_type($post_type)) {
             return;
         }
