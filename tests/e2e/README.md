@@ -282,6 +282,18 @@ sidebar's container, and a later `render()` there would empty it. Each
 test works on its own draft and paragraph style ("ZZ #456 …"). It runs in
 Chromium only.
 
+### `glyphs-button-hook-container.spec.js` — #508
+
+A test extension renders into `typost_inline_before_features` and
+`typost_qft_before_features`, before the Glyphs button's action (priority 5)
+and after it (20): once with `render()` into the container, and once as the
+React example in `HOOKS.md` does. In the inline dialog and the Quick Feature
+Toggles, the button and the extension both show and stay. React logs nothing
+about two roots on one element (with `SCRIPT_DEBUG`), no error reaches the
+page, and every Glyphs root is unmounted when its dialog closes. Hook actions
+of other extensions on the site are left out. Each test works on its own
+draft. It runs in Chromium only.
+
 ### `helpers.js`
 
 Shared helpers (open the editor, select text with the keyboard, REST
