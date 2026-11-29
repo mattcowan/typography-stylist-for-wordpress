@@ -30,6 +30,8 @@ export default function renderLineHeightPanel(props) {
 				{__('This control applies line height to the entire block. To change the line height of selected text, select it and click “Typography Stylist Features” in the block toolbar.', 'typography-stylist')}
 			</p>
 			<RangeControl
+				label={__('Line Height', 'typography-stylist')}
+				hideLabelFromVision
 				value={lineHeight === 0 ? 1.5 : lineHeight}
 				onChange={(value) => setAttributes({ lineHeight: value })}
 				min={0.5}
