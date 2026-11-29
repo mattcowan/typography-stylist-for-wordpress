@@ -301,6 +301,9 @@ class Typost {
         // Clear per-post and archive caches when posts are saved or deleted
         add_action('save_post', array($this, 'on_post_save'), 10, 3);
         add_action('before_delete_post', array($this, 'on_post_delete'));
+        // A post that leaves publish or private leaves the lists that showed
+        // it; save_post sees only the new status (#506)
+        add_action('transition_post_status', array($this, 'on_post_status_transition'), 10, 3);
 
         // Silent rollback when a plugin-registered wp_font_family post is
         // deleted (e.g. through the Appearance > Font Library UI)
@@ -694,8 +697,10 @@ class Typost {
      * while the content version is the one it was stored with
      * (get_content_version()).
      *
-     * Cost: a post that reads nothing from elsewhere reads one key, as
-     * before; a post that does reads two (its own key is empty).
+     * Cost: on a hit, a post that reads nothing from elsewhere reads one
+     * key, as before. A post that does, and any post on a miss, also reads
+     * the key for content from elsewhere and the content version option
+     * (not autoloaded, so one query the first time in a request).
      *
      * @since 2.4.0
      *
@@ -3164,10 +3169,11 @@ class Typost {
      * them (#506). Such a post checks its cached answer against the content
      * version (read_post_font_cache()), which these saves change: a
      * published or private save of a content type or a synced pattern
-     * (clear_font_caches_for_status()), a save that trashes one (it leaves
-     * the lists that showed it), and any save of a template part but an
-     * auto-draft. A template part save changes only the version: it still
-     * clears no cache and runs no wildcard delete.
+     * (clear_font_caches_for_status()), a change from publish or private to
+     * another status (on_post_status_transition(): it leaves the lists that
+     * showed it), and any save of a template part but an auto-draft. A
+     * template part save changes only the version: it still clears no cache
+     * and runs no wildcard delete.
      *
      * @since 1.1.9
      * @since 2.4.0 Clears the post's own caches for every status, and only
@@ -3204,13 +3210,35 @@ class Typost {
         }
 
         $this->clear_font_caches_for_status($post_id, $post_type);
+    }
 
-        // A trashed post leaves the lists that showed it, and another post
-        // can take its place (#506). The delete that empties the trash later
-        // changes nothing more (on_post_delete()).
-        if ('trash' === get_post_status($post_id)) {
-            $this->bump_content_version();
+    /**
+     * Change the content version when a post leaves publish or private (#506)
+     *
+     * A post that is unpublished, made pending or scheduled, or trashed
+     * leaves the Query Loops and Latest Posts lists that showed it, and
+     * another post can take its place. save_post sees only the new status,
+     * so on_post_save() cannot tell such a save from a save of a draft. A
+     * synced pattern counts too: WordPress renders it only while it is
+     * published. A change between two other statuses (draft to trash, for
+     * example) changes nothing: no list showed the post. The delete that
+     * empties the trash later changes nothing more (on_post_delete()).
+     *
+     * @since 2.4.0
+     *
+     * @param string       $new_status New post status.
+     * @param string       $old_status Old post status.
+     * @param WP_Post|null $post       Post object.
+     */
+    public function on_post_status_transition($new_status, $old_status, $post) {
+        $listed = array('publish', 'private');
+        if (!in_array($old_status, $listed, true) || in_array($new_status, $listed, true)) {
+            return;
         }
+        if (!is_object($post) || !isset($post->post_type) || !$this->is_font_cache_post_type($post->post_type)) {
+            return;
+        }
+        $this->bump_content_version();
     }
 
     /**
@@ -3225,8 +3253,8 @@ class Typost {
      * caches (its own key and its key for content from elsewhere,
      * get_elsewhere_font_cache_key()), by exact key, because archives list
      * no other status (#480), and WordPress renders a synced pattern only
-     * while it is published (a save that trashes a post also changes the
-     * content version: on_post_save()).
+     * while it is published (a post that leaves publish or private also
+     * changes the content version: on_post_status_transition()).
      *
      * @since 2.4.0
      *

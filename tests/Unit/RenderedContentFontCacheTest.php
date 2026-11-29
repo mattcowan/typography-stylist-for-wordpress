@@ -479,8 +479,9 @@ class RenderedContentFontCacheTest extends TestCase {
             ['save', 21, 'page', 'private', 1],
             ['save', 31, 'wp_block', 'publish', 1],
             ['save', 32, 'wp_template_part', 'publish', 1],
-            // A post leaves the lists that showed it, and another can come in
-            ['save', 21, 'post', 'trash', 1],
+            // The save itself sees only the new status: leaving publish is
+            // on_post_status_transition() (next test)
+            ['save', 21, 'post', 'trash', 0],
             ['delete', 21, 'post', 'publish', 1],
             ['delete', 32, 'wp_template_part', 'publish', 1],
             ['save', 21, 'post', 'draft', 0],
@@ -505,6 +506,54 @@ class RenderedContentFontCacheTest extends TestCase {
                 $this->assertFalse($this->contentVersionWrites()[0][2], "$label: not autoloaded");
             }
         }
+    }
+
+    /**
+     * A post or synced pattern that leaves publish or private leaves the
+     * lists that showed it: unpublish, pending, schedule, trash. A change
+     * between two other statuses changes nothing (review of #506).
+     */
+    public function test_leaving_publish_or_private_changes_the_content_version() {
+        $cases = [
+            ['publish', 'draft', 'post', 1],
+            ['publish', 'pending', 'page', 1],
+            ['publish', 'future', 'post', 1],
+            ['private', 'draft', 'post', 1],
+            ['publish', 'trash', 'post', 1],
+            ['publish', 'draft', 'wp_block', 1],
+            ['draft', 'trash', 'post', 0],
+            ['draft', 'pending', 'post', 0],
+            ['publish', 'publish', 'post', 0],
+            ['private', 'publish', 'post', 0],
+            ['draft', 'publish', 'post', 0],
+            ['publish', 'draft', 'nav_menu_item', 0],
+            ['publish', 'draft', 'wp_template', 0],
+        ];
+        foreach ($cases as $case) {
+            list($old, $new, $type, $expected) = $case;
+            $this->optionWrites = [];
+            $this->plugin()->on_post_status_transition($new, $old, (object) ['ID' => 21, 'post_type' => $type]);
+            $this->assertCount($expected, $this->contentVersionWrites(), "$type $old -> $new");
+        }
+        $this->plugin()->on_post_status_transition('draft', 'publish', null);
+        $this->assertCount(0, $this->contentVersionWrites(), 'No post object');
+    }
+
+    /**
+     * End to end: a Query Loop page scans again after a post it showed is
+     * unpublished, so a post that takes its place brings its fonts.
+     */
+    public function test_a_query_loop_page_scans_again_after_a_listed_post_is_unpublished() {
+        $this->view($this->queryLoop(), 20);
+        $this->renderedBlocks = ['core/query'];
+        $this->assertSame([], $this->fonts($this->plugin()));
+
+        $this->status = 'draft';
+        $this->plugin()->on_post_status_transition('draft', 'publish', (object) ['ID' => 21, 'post_type' => 'post']);
+        $this->save(21, 'post', 'draft');
+
+        $this->shown = $this->span(37);
+        $this->assertSame(['id:37'], $this->fonts($this->plugin()));
     }
 
     public function test_a_revision_changes_nothing() {
