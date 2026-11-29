@@ -21,7 +21,7 @@ Jest tests the pure functions of the editors, the block's `save()` output, and t
 
 Jest runs every file in a `__tests__/` folder:
 
-- `__tests__/` (plugin root): tests that read the documentation, for example `hooks-doc.test.js`.
+- `__tests__/` (plugin root): tests that read the documentation and the translation catalogs, for example `hooks-doc.test.js` and `po-placeholders.test.js`.
 - `assets/js/__tests__/`: the inline editor modules, the shared modules and the settings page scripts.
 - `blocks/typography-stylist/__tests__/`: the Typography Stylist block.
 - `glyphs-panel/__tests__/`, `variable-fonts/__tests__/`, `paragraph-styles/__tests__/`: the bundled modules.
