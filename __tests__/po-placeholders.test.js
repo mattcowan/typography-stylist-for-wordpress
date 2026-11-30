@@ -17,8 +17,9 @@
  * Parsing (parsePo)
  * -----------------
  * The files have CRLF line ends: `\r` is removed first. A string can
- * continue on `"…"` lines after its keyword. Escapes (`\"`, `\\`, `\n`,
- * `\t`, `\r`) are decoded. `#,` lines give the flags, separated by commas
+ * continue on `"…"` lines after its keyword. Escapes are decoded as gettext
+ * does: one letter (`\"`, `\\`, `\n`, `\t`, `\r`, `\a`, `\b`, `\f`, `\v`),
+ * octal (`\045` is `%`) and hexadecimal (`\x25`). `#,` lines give the flags, separated by commas
  * (`#, php-format,js-format`). Every other `#` line is a comment, and that
  * includes obsolete entries (`#~ msgid …`): gettext does not compile them
  * into the `.mo` file and WordPress never loads them, so they are not
@@ -35,8 +36,11 @@
  *
  * with the conversions b c d e E f F g G o s u x X. `%%` is a literal and
  * reads no argument. Each placeholder becomes the argument it reads:
- * unnumbered placeholders read 1, 2, 3 in order (a numbered one does not
- * move that count, as in PHP), and `%N$…` reads N. The argument is written
+ * `%N$…` reads N, and unnumbered placeholders read 1, 2, 3 in order. The
+ * two sprintf() functions count differently: in PHP a numbered placeholder
+ * does not move that count, and in wp.i18n.sprintf() (@tannin/sprintf) it
+ * does, so `%2$s / %s` reads 2 and 1 in PHP but 2 and 2 in JavaScript.
+ * checkEntry() reads each translation under both rules. The argument is written
  * `%N$c` (number and conversion; flags, width and precision are not
  * compared), so `%s` and `%1$s` are the same and `%s` against `%d` is a
  * mismatch. A space flag (`% d`) is valid in both sprintf() functions, but
@@ -47,8 +51,8 @@
  * Rules (checkEntry)
  * ------------------
  * - Singular entry: the translation reads the same set of arguments as the
- *   msgid. The order can change, and an argument can be read more than
- *   once.
+ *   msgid, under the PHP rule and under the JavaScript rule. The order can
+ *   change, and an argument can be read more than once.
  * - Plural entry: no form reads an argument that msgid_plural does not
  *   read. A form can leave out an argument, as in « Un élément ».
  * - Entry with a `php-format` or `js-format` flag: every `%` in the msgid,
@@ -86,18 +90,26 @@ const FORMAT_FLAGS = [ 'php-format', 'js-format' ];
 // reading `$` as the padding character of a numbered placeholder.
 const PLACEHOLDER = /%(?:(\d+)\$)?[-+0]*(?:'[^$][-+0]*)?\d*(?:\.\d+)?([bcdeEfFgGosuxX])/y;
 
-const ESCAPES = { n: '\n', t: '\t', r: '\r', '"': '"', '\\': '\\' };
+const ESCAPES = { n: '\n', t: '\t', r: '\r', a: '\x07', b: '\b', f: '\f', v: '\v', '"': '"', '\\': '\\' };
 
 /**
  * Decode the escapes of a PO string body (the text between the quotes).
+ * Like gettext's read-po-lex.c: a one-letter escape, an octal escape of one
+ * to three digits (`\045` is `%`), or a hexadecimal escape (`\x25`).
  *
  * @param {string} body Escaped text.
  * @return {string} Decoded text.
  */
 function unescapePo( body ) {
-	return body.replace( /\\(.)/g, ( match, char ) =>
-		Object.prototype.hasOwnProperty.call( ESCAPES, char ) ? ESCAPES[ char ] : char
-	);
+	return body.replace( /\\(?:([0-7]{1,3})|x([0-9a-fA-F]+)|(.))/g, ( match, octal, hex, char ) => {
+		if ( octal !== undefined ) {
+			return String.fromCharCode( parseInt( octal, 8 ) );
+		}
+		if ( hex !== undefined ) {
+			return String.fromCharCode( parseInt( hex, 16 ) );
+		}
+		return Object.prototype.hasOwnProperty.call( ESCAPES, char ) ? ESCAPES[ char ] : char;
+	} );
 }
 
 /**
@@ -216,13 +228,19 @@ function parsePo( text ) {
 /**
  * Read the placeholders of a string.
  *
+ * The rule decides which argument a placeholder with no number reads. PHP's
+ * sprintf() counts only the placeholders with no number. wp.i18n.sprintf()
+ * (@tannin/sprintf) moves its counter after every placeholder, also a
+ * numbered one, so `%2$s / %s` reads argument 2 twice there.
+ *
  * @param {string} text Decoded string.
+ * @param {string} rule 'php' (default) or 'js'.
  * @return {{args: string[], strays: string[]}} args: the arguments read,
  *         as `%N$c`, sorted and without duplicates. strays: each `%` that
  *         is not part of a placeholder or `%%`, shown with the text that
  *         follows it.
  */
-function readPlaceholders( text ) {
+function readPlaceholders( text, rule = 'php' ) {
 	const args = new Set();
 	const strays = [];
 	let next = 1;
@@ -241,7 +259,15 @@ function readPlaceholders( text ) {
 			strays.push( JSON.stringify( text.slice( i, i + 6 ) ) );
 			continue;
 		}
-		const number = match[ 1 ] !== undefined ? Number( match[ 1 ] ) : next++;
+		let number;
+		if ( match[ 1 ] !== undefined ) {
+			number = Number( match[ 1 ] );
+			if ( rule === 'js' ) {
+				next++;
+			}
+		} else {
+			number = next++;
+		}
 		args.add( `%${ number }$${ match[ 2 ] }` );
 		i += match[ 0 ].length - 1;
 	}
@@ -308,21 +334,31 @@ function checkEntry( entry ) {
 		} );
 	}
 
-	const source = readPlaceholders( isPlural ? entry.msgidPlural : entry.msgid ).args;
+	// The same string can go through PHP's sprintf() and wp.i18n.sprintf(),
+	// so a translation must read the right arguments under both rules. The
+	// JavaScript rule is checked only when the PHP rule passes, so one
+	// mistake gives one message.
+	const sourceText = isPlural ? entry.msgidPlural : entry.msgid;
 	entry.msgstr.forEach( ( text, form ) => {
 		if ( ! text ) {
 			return; // An empty translation: WordPress shows the source.
 		}
-		const found = readPlaceholders( text ).args;
-		if ( isPlural ) {
-			const extra = found.filter( ( arg ) => ! source.includes( arg ) );
-			if ( extra.length ) {
-				problems.push(
-					`${ name } msgstr[${ form }]: expected only arguments of msgid_plural (${ showArgs( source ) }); found ${ showArgs( found ) }`
-				);
+		for ( const rule of [ 'php', 'js' ] ) {
+			const source = readPlaceholders( sourceText, rule ).args;
+			const found = readPlaceholders( text, rule ).args;
+			const where = rule === 'js' ? ' (as wp.i18n.sprintf() reads it)' : '';
+			let problem = null;
+			if ( isPlural ) {
+				if ( found.some( ( arg ) => ! source.includes( arg ) ) ) {
+					problem = `${ name } msgstr[${ form }]${ where }: expected only arguments of msgid_plural (${ showArgs( source ) }); found ${ showArgs( found ) }`;
+				}
+			} else if ( found.join( ',' ) !== source.join( ',' ) ) {
+				problem = `${ name } msgstr${ where }: expected ${ showArgs( source ) }; found ${ showArgs( found ) }`;
 			}
-		} else if ( found.join( ',' ) !== source.join( ',' ) ) {
-			problems.push( `${ name } msgstr: expected ${ showArgs( source ) }; found ${ showArgs( found ) }` );
+			if ( problem ) {
+				problems.push( problem );
+				break;
+			}
 		}
 	} );
 
@@ -541,6 +577,25 @@ describe( 'checkEntry', () => {
 		expect( problemsOf( [ '#, fuzzy, php-format', 'msgid "Font %s"', 'msgstr "Police"' ] ) ).toEqual( [] );
 		// Control: the same entry without the fuzzy flag fails.
 		expect( problemsOf( [ '#, php-format', 'msgid "Font %s"', 'msgstr "Police"' ] ) ).toHaveLength( 1 );
+	} );
+
+	test( 'decodes octal and hexadecimal escapes before it compares', () => {
+		expect( problemsOf( [ '#, php-format', 'msgid "Font %s"', 'msgstr "Police \\045s"' ] ) ).toEqual( [] );
+		expect( problemsOf( [ '#, php-format', 'msgid "Font %s"', 'msgstr "Police \\x25s"' ] ) ).toEqual( [] );
+		// Control: an escaped backslash stays a backslash, so the
+		// placeholder is gone.
+		expect( problemsOf( [ '#, php-format', 'msgid "Font %s"', 'msgstr "Police \\\\045s"' ] ) ).toHaveLength( 1 );
+	} );
+
+	test( 'fails an unnumbered placeholder that reads another argument in wp.i18n.sprintf()', () => {
+		// PHP reads 2 and 1; wp.i18n.sprintf() reads 2 and 2, and A is lost.
+		const problems = problemsOf( [ '#, js-format', 'msgid "%s / %s"', 'msgstr "%2$s / %s"' ] );
+		expect( problems ).toHaveLength( 1 );
+		expect( problems[ 0 ] ).toContain( 'as wp.i18n.sprintf() reads it' );
+		expect( problems[ 0 ] ).toContain( 'expected %1$s, %2$s; found %2$s' );
+		// Controls: numbered placeholders only, in any order, pass.
+		expect( problemsOf( [ '#, js-format', 'msgid "%s / %s"', 'msgstr "%2$s / %1$s"' ] ) ).toEqual( [] );
+		expect( problemsOf( [ '#, js-format', 'msgid "%s / %s"', 'msgstr "%1$s / %s"' ] ) ).toHaveLength( 1 );
 	} );
 } );
 
