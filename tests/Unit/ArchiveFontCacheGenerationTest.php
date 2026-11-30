@@ -65,6 +65,9 @@ class ArchiveFontCacheGenerationTest extends TestCase {
     /** @var string Content of the post that the Query Loop page lists */
     private $listed;
 
+    /** @var array Options, keyed by name */
+    private $options;
+
     public static function setUpBeforeClass(): void {
         parent::setUpBeforeClass();
         if (!defined('HOUR_IN_SECONDS')) {
@@ -150,8 +153,17 @@ class ArchiveFontCacheGenerationTest extends TestCase {
         Functions\when('is_post_type_viewable')->justReturn(true);
         Functions\when('get_post_status')->justReturn('publish');
         Functions\when('is_singular')->justReturn(false);
+        // Options: only the content version (#506, RenderedContentFontCacheTest)
+        $this->options = [];
         Functions\when('get_option')->alias(function ($name, $default = false) {
-            return $default;
+            return array_key_exists($name, $this->options) ? $this->options[$name] : $default;
+        });
+        Functions\when('update_option')->alias(function ($name, $value) {
+            $this->options[$name] = $value;
+            return true;
+        });
+        Functions\when('wp_generate_uuid4')->alias(function () {
+            return uniqid('uuid-', true);
         });
         Functions\when('parse_blocks')->justReturn([]);
         Functions\when('do_blocks')->alias(function ($content) {
@@ -419,15 +431,23 @@ class ArchiveFontCacheGenerationTest extends TestCase {
 
     /**
      * Without a persistent object cache the per-post keys keep their old
-     * names, byte for byte, and read no generation.
+     * names, byte for byte, and read no generation. A page that shows
+     * content from elsewhere (this Query Loop) reads its own key first and
+     * stores its answer under the `_elsewhere_` key, named the same way
+     * (#506, RenderedContentFontCacheTest).
      */
     public function test_without_a_persistent_object_cache_the_per_post_keys_are_the_old_names() {
         $this->queryLoopPage($this->span(48));
 
         $this->assertSame(['styled' => true, 'fonts' => ['id:48']], $this->view());
 
-        $this->assertSame(['typost_has_styled_10', 'typost_used_fonts_10'], $this->pageReads());
-        $this->assertSame(['typost_has_styled_10', 'typost_used_fonts_10'], array_keys($this->transients));
+        $this->assertSame([
+            'typost_has_styled_10',
+            'typost_has_styled_elsewhere_10',
+            'typost_used_fonts_10',
+            'typost_used_fonts_elsewhere_10',
+        ], $this->pageReads());
+        $this->assertSame(['typost_has_styled_elsewhere_10', 'typost_used_fonts_elsewhere_10'], array_keys($this->transients));
         $this->assertSame(0, $this->generations, 'No generation is read without a persistent object cache');
     }
 
@@ -443,12 +463,17 @@ class ArchiveFontCacheGenerationTest extends TestCase {
 
         $this->view();
 
+        // Each cache: the page's own key, then its key for content from
+        // elsewhere, which holds the answer (#506)
         $reads = $this->pageReads();
-        $this->assertCount(2, $reads);
+        $this->assertCount(4, $reads);
         $this->assertStringStartsWith('typost_has_styled_10_', $reads[0]);
-        $this->assertStringStartsWith('typost_used_fonts_10_', $reads[1]);
-        $this->assertSame(1, $this->generations, 'Both per-post keys share one generation');
-        $this->assertSame($reads, array_keys($this->cache['transient']), 'The writes use the same keys as the reads');
+        $this->assertStringStartsWith('typost_has_styled_elsewhere_10_', $reads[1]);
+        $this->assertStringStartsWith('typost_used_fonts_10_', $reads[2]);
+        $this->assertStringStartsWith('typost_used_fonts_elsewhere_10_', $reads[3]);
+        $this->assertSame(substr($reads[0], -9), substr($reads[3], -9), 'All per-post keys end in the same generation');
+        $this->assertSame(1, $this->generations, 'All per-post keys share one generation');
+        $this->assertSame([$reads[1], $reads[3]], array_keys($this->cache['transient']), 'The writes use the same keys as the reads');
 
         // A new generation gives new names
         unset($this->cache[self::GROUP]);
@@ -507,8 +532,8 @@ class ArchiveFontCacheGenerationTest extends TestCase {
         $this->persistent = true;
         $this->queryLoopPage($this->span(48));
         $this->view();
-        $keys = $this->pageReads();
-        $this->assertSame($keys, array_keys($this->cache['transient']));
+        // The page's keys for content from elsewhere (#506)
+        $this->assertCount(2, $this->cache['transient']);
 
         $this->save(self::PAGE_ID, 'draft');
 
@@ -518,15 +543,21 @@ class ArchiveFontCacheGenerationTest extends TestCase {
 
     /**
      * Without a persistent object cache a save of the listed post deletes
-     * the archive rows only: the page keeps its own key, as before #486.
+     * the archive rows and no key of the page, and still needs no
+     * generation: the page's answer carries the content version, which the
+     * save changes, so the page scans again (#506; before, it kept the old
+     * fonts for up to 12 hours).
      */
-    public function test_without_a_persistent_object_cache_a_save_of_a_listed_post_keeps_the_page_key() {
+    public function test_without_a_persistent_object_cache_a_save_of_a_listed_post_makes_the_page_scan_again() {
         $this->queryLoopPage($this->span(48));
         $this->view();
+        $keys = array_keys($this->transients);
+        $this->listed = $this->span(52);
 
         $this->save(1, 'publish');
 
-        $this->assertSame(['typost_has_styled_10', 'typost_used_fonts_10'], array_keys($this->transients));
+        $this->assertSame($keys, array_keys($this->transients), 'No key of the page is deleted');
+        $this->assertSame(['styled' => true, 'fonts' => ['id:52']], $this->view());
         $this->assertSame(0, $this->flushes);
         $this->assertSame(0, $this->generations);
     }

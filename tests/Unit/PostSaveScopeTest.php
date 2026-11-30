@@ -91,6 +91,10 @@ class PostSaveScopeTest extends TestCase {
         $this->types = [];
         $this->viewableChecks = [];
 
+        // The content version (#506, RenderedContentFontCacheTest)
+        Functions\when('update_option')->justReturn(true);
+        Functions\when('wp_generate_uuid4')->justReturn('uuid');
+
         Functions\when('delete_transient')->alias(function ($key) {
             $this->deletes[] = $key;
             return true;
@@ -179,6 +183,20 @@ class PostSaveScopeTest extends TestCase {
     private function ownKeys($id) {
         $suffix = '_' . substr(md5(self::GENERATION), 0, 8);
         return ['typost_has_styled_' . $id . $suffix, 'typost_used_fonts_' . $id . $suffix];
+    }
+
+    /**
+     * The keys an unpublished save or delete deletes: each cache's own key
+     * and its key for content from elsewhere (#506).
+     */
+    private function unpublishedKeys($id) {
+        $suffix = '_' . substr(md5(self::GENERATION), 0, 8);
+        return [
+            'typost_has_styled_' . $id . $suffix,
+            'typost_has_styled_elsewhere_' . $id . $suffix,
+            'typost_used_fonts_' . $id . $suffix,
+            'typost_used_fonts_elsewhere_' . $id . $suffix,
+        ];
     }
 
     private function archiveCacheDeletes() {
@@ -302,7 +320,7 @@ class PostSaveScopeTest extends TestCase {
 
             $this->save($post_type, $status);
 
-            $this->assertSame($this->ownKeys(7), $this->deletes, $post_type . ' ' . $status);
+            $this->assertSame($this->unpublishedKeys(7), $this->deletes, $post_type . ' ' . $status);
             $this->assertSame([], $this->queries, $post_type . ' ' . $status);
             $this->assertSame(0, $this->flushes, $post_type . ' ' . $status);
             $this->assertSame(0, $this->generationDeletes, $post_type . ' ' . $status);
@@ -422,7 +440,7 @@ class PostSaveScopeTest extends TestCase {
 
             $this->delete($post_type, 7, $status);
 
-            $this->assertSame($this->ownKeys(7), $this->deletes, $post_type . ' ' . $status);
+            $this->assertSame($this->unpublishedKeys(7), $this->deletes, $post_type . ' ' . $status);
             $this->assertSame([], $this->queries, $post_type . ' ' . $status);
             $this->assertSame(0, $this->flushes, $post_type . ' ' . $status);
             $this->assertSame(0, $this->generationDeletes, $post_type . ' ' . $status);
@@ -444,7 +462,7 @@ class PostSaveScopeTest extends TestCase {
         $this->assertSame([], $this->queries);
         $this->assertSame(0, $this->flushes);
         $this->assertSame(0, $this->generationDeletes);
-        $this->assertCount(30, $this->deletes, 'Two own keys for each of the 15 posts');
+        $this->assertCount(60, $this->deletes, 'Four own keys for each of the 15 posts (two caches, each also under its key for content from elsewhere, #506)');
     }
 
     public function test_a_delete_of_a_post_that_does_not_exist_clears_nothing() {

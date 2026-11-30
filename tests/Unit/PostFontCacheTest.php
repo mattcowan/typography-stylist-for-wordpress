@@ -95,6 +95,12 @@ class PostFontCacheTest extends TestCase {
             return true;
         });
         Functions\when('wp_cache_delete')->justReturn(true);
+        // The content version (#506, RenderedContentFontCacheTest)
+        Functions\when('get_option')->alias(function ($name, $default = false) {
+            return $default;
+        });
+        Functions\when('update_option')->justReturn(true);
+        Functions\when('wp_generate_uuid4')->justReturn('uuid');
         Functions\when('wp_cache_flush')->alias(function () {
             $this->flushes++;
             return true;
