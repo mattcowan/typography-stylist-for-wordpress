@@ -242,6 +242,20 @@ class ArchiveFontCacheGenerationTest extends TestCase {
         ];
     }
 
+    /**
+     * On an archive cache miss, each post whose markup shows no styling is
+     * rendered once for both readers, not once each (#515).
+     */
+    public function test_an_archive_cache_miss_renders_each_post_once() {
+        $GLOBALS['wp_query'] = (object) ['posts' => [
+            (object) ['ID' => 1, 'post_excerpt' => '', 'post_content' => '<p>One</p>'],
+            (object) ['ID' => 2, 'post_excerpt' => '', 'post_content' => '<p>Two</p>'],
+        ]];
+
+        $this->assertSame(['styled' => false, 'fonts' => []], $this->view());
+        $this->assertSame(2, $this->scans, 'Two posts, one render each');
+    }
+
     private function legacyKey($prefix) {
         return $prefix . md5(serialize([1, 2]));
     }

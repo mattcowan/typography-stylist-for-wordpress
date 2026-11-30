@@ -696,4 +696,95 @@ class RenderedContentFontCacheTest extends TestCase {
         $this->shown = $this->span(40);
         $this->assertSame(['id:40'], $this->fonts($this->plugin()));
     }
+
+    // ── #515: one detection render per request ──────────────────────────────
+
+    /**
+     * On a cache miss, has_styled_content() and get_used_fonts_in_content()
+     * read one render of the post's content, not one each (#515).
+     */
+    public function test_a_singular_cache_miss_renders_the_content_once() {
+        $this->view('<p>Plain</p>', 50);
+        $this->shown = $this->span(37);
+        $plugin = $this->plugin();
+
+        $this->assertTrue($this->invokePrivate($plugin, 'has_styled_content'));
+        $this->assertSame(['id:37'], $this->fonts($plugin));
+        $this->assertSame(1, $this->renders, 'Both readers share one render');
+    }
+
+    /**
+     * The shared render keeps the #506 report: both answers of a Query Loop
+     * page go under the key for content from elsewhere.
+     */
+    public function test_the_shared_render_keeps_the_report_of_content_from_elsewhere() {
+        $this->view($this->queryLoop(), 20);
+        $this->renderedBlocks = ['core/query'];
+        $this->shown = $this->span(37);
+        $plugin = $this->plugin();
+
+        $this->assertTrue($this->invokePrivate($plugin, 'has_styled_content'));
+        $this->assertSame(['id:37'], $this->fonts($plugin));
+        $this->assertSame(1, $this->renders);
+        $this->assertArrayHasKey('typost_has_styled_elsewhere_20', $this->transients);
+        $this->assertArrayHasKey('typost_used_fonts_elsewhere_20', $this->transients);
+    }
+
+    /**
+     * A save in the same request empties the memo, so a later scan renders
+     * the saved content of the posts the page shows.
+     */
+    public function test_a_save_in_the_same_request_renders_again() {
+        $this->view($this->queryLoop(), 20);
+        $this->renderedBlocks = ['core/query'];
+        $plugin = $this->plugin();
+        $this->assertSame([], array_values($this->invokePrivate($plugin, 'get_used_fonts_in_content')));
+        $this->assertSame(1, $this->renders);
+
+        $this->shown = $this->span(37);
+        $this->status = 'publish';
+        $plugin->on_post_save(21, (object) ['ID' => 21, 'post_type' => 'post', 'post_status' => 'publish'], true);
+
+        $this->assertSame(['id:37'], $this->fonts($plugin));
+        $this->assertSame(2, $this->renders);
+    }
+
+    /**
+     * The full-content-filter choice is part of the memo key: when a filter
+     * turns it on in the middle of a request, the same content renders again
+     * through the_content, and each choice then reuses its own render.
+     */
+    public function test_a_change_of_the_full_content_filter_choice_renders_again() {
+        $full = false;
+        $viaTheContent = 0;
+        Functions\when('apply_filters')->alias(function ($hook, $value) use (&$full, &$viaTheContent) {
+            if ('typost_use_full_content_filter' === $hook) {
+                return $full;
+            }
+            if ('the_content' === $hook) {
+                $this->renders++;
+                $viaTheContent++;
+                return $value . $this->shown;
+            }
+            return $value;
+        });
+        $this->shown = $this->span(37);
+        $plugin = $this->plugin();
+        $content = '<p>Plain</p>';
+
+        $this->invokePrivate($plugin, 'render_content_for_detection', $content);
+        $this->assertSame(1, $this->renders);
+        $this->assertSame(0, $viaTheContent);
+
+        $full = true;
+        $this->assertStringContainsString('--font-37', $this->invokePrivate($plugin, 'render_content_for_detection', $content));
+        $this->assertSame(2, $this->renders, 'The other choice renders again');
+        $this->assertSame(1, $viaTheContent);
+
+        $full = false;
+        $this->invokePrivate($plugin, 'render_content_for_detection', $content);
+        $full = true;
+        $this->invokePrivate($plugin, 'render_content_for_detection', $content);
+        $this->assertSame(2, $this->renders, 'Each choice keeps its own render');
+    }
 }

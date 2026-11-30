@@ -124,6 +124,13 @@ class Typost {
     private $fonts_detected = false;
 
     /**
+     * Detection renders of this request, keyed by content, filter choice
+     * and global post: render_content_for_detection() (#515)
+     * @since 2.4.0
+     */
+    private $detection_renders = array();
+
+    /**
      * Font IDs forced to load via the typost_force_enqueue_font_ids filter
      * (memoized per request)
      * @since 2.1.0
@@ -555,7 +562,23 @@ class Typost {
      * with the content version (write_post_font_cache()). The filter and
      * the action are added for this render only and removed after it.
      *
+     * The result is kept for the rest of the request (#515):
+     * has_styled_content() and get_used_fonts_in_content() both render the
+     * same content on a cache miss, on a singular page and for each post of
+     * an archive, and the second call now reuses the first render. The key
+     * is the content, the full-content-filter choice and the global post (a
+     * block such as core/post-title renders from it). A save in the same
+     * request empties the memo (forget_detection_renders()).
+     *
+     * The memo assumes that the rest of the render context stays the same
+     * for the request: the same filters on the_content and render_block, the
+     * same user and the same queried object. A render that depends on
+     * something else that changes during the request returns the first
+     * result. clear_font_detection_cache() does not empty the memo: it
+     * deletes the stored answers, and the content of the posts is the same.
+     *
      * @since 2.4.0 Reports whether the render read content from elsewhere.
+     *              Renders the same content once per request (#515).
      *
      * @param string    $content         Raw post content to render
      * @param bool|null $reads_elsewhere Set to true when the render read
@@ -563,6 +586,14 @@ class Typost {
      * @return string Rendered content
      */
     private function render_content_for_detection($content, &$reads_elsewhere = null) {
+        $use_full_content_filter = (bool) apply_filters('typost_use_full_content_filter', false);
+        $context_post = (isset($GLOBALS['post']) && is_object($GLOBALS['post']) && isset($GLOBALS['post']->ID)) ? (int) $GLOBALS['post']->ID : 0;
+        $memo_key = md5((string) $content) . '|' . ($use_full_content_filter ? '1' : '0') . '|' . $context_post;
+        if (isset($this->detection_renders[$memo_key])) {
+            $reads_elsewhere = $this->detection_renders[$memo_key]['reads_elsewhere'];
+            return $this->detection_renders[$memo_key]['rendered'];
+        }
+
         $reads_elsewhere = false;
         $found = false;
         // The blocks that render other posts or content stored elsewhere.
@@ -582,8 +613,6 @@ class Typost {
         add_filter('render_block', $on_block, 10, 2);
         add_action('loop_start', $on_loop);
 
-        $use_full_content_filter = apply_filters('typost_use_full_content_filter', false);
-
         // finally: a render that throws must not leave the two callbacks on
         // the hooks for the rest of the request
         try {
@@ -599,7 +628,32 @@ class Typost {
         }
         $reads_elsewhere = $found;
 
+        // An archive adds one entry per post that it renders. 50 entries
+        // cover a usual archive page and bound the memory of large
+        // full-content renders; on a page of more posts, some posts are
+        // rendered twice again, as before #515.
+        if (count($this->detection_renders) >= 50) {
+            $this->detection_renders = array();
+        }
+        $this->detection_renders[$memo_key] = array(
+            'rendered' => $rendered,
+            'reads_elsewhere' => $found,
+        );
+
         return $rendered;
+    }
+
+    /**
+     * Empty the per-request memo of detection renders (#515)
+     *
+     * Called by every save path that clears font caches or changes the
+     * content version, so a render after a save in the same request reads
+     * the saved content of the posts it shows.
+     *
+     * @since 2.4.0
+     */
+    private function forget_detection_renders() {
+        $this->detection_renders = array();
     }
 
     /**
@@ -664,6 +718,7 @@ class Typost {
      */
     private function bump_content_version() {
         update_option('typost_content_version', wp_generate_uuid4(), false);
+        $this->forget_detection_renders();
     }
 
     /**
@@ -3328,6 +3383,8 @@ class Typost {
      * @param string $post_type Post type of the post.
      */
     private function clear_font_caches_for_status($post_id, $post_type) {
+        // A render of this post's content earlier in the request is old now (#515)
+        $this->forget_detection_renders();
         if (in_array(get_post_status($post_id), array('publish', 'private'), true)) {
             $this->clear_post_content_caches($post_id);
             if ('wp_block' === $post_type) {
