@@ -12,9 +12,10 @@
  *   releaseDetachedRoots(): core unmounts only a render() root in a hook
  *   container itself (#419), so a module unmounts its createRoot() roots
  *   when their container leaves the page;
- * - renderIntoHookContainer() (Paragraph Styles and Variable Fonts): the
- *   root goes in an element of the module's own in the hook container,
- *   never on the container, which other extensions render into too.
+ * - renderIntoHookContainer() (Paragraph Styles, Variable Fonts and the
+ *   Glyphs button): the root goes in an element of the module's own in the
+ *   hook container, never on the container, which other extensions render
+ *   into too.
  *
  * "The copies" checks that every copy does the same (docs/twins.md). The
  * other tests load each module's whole script with the real React, in two
@@ -23,8 +24,8 @@
  * each, the panels and the Glyphs button show, and unmount when their
  * container leaves the page or their dialog closes. The last tests use
  * React 18's shape (all three) with an extension that renders into the
- * same hook container: with render(), and as the React example in HOOKS.md
- * does.
+ * same hook container as the Paragraph Styles panel or the Glyphs button:
+ * with render(), and as the React example in HOOKS.md does.
  */
 
 const fs = require('fs');
@@ -44,8 +45,8 @@ const MODULE_SCRIPTS = {
 // The scripts that render into hook containers, and so watch them
 const WATCHING = [ 'paragraph-styles', 'variable-fonts', 'glyphs-panel' ];
 // The scripts that render into their own element in a hook container with
-// renderIntoHookContainer() (the Glyphs button appends its own)
-const HOOK_RENDERING = [ 'paragraph-styles', 'variable-fonts' ];
+// renderIntoHookContainer() (the Glyphs button since #508)
+const HOOK_RENDERING = [ 'paragraph-styles', 'variable-fonts', 'glyphs-panel' ];
 
 // Mutation records reach an observer in a microtask
 const afterMutations = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -625,6 +626,8 @@ describe.each([ 'React 19', 'React 17' ])('with the wp.element of %s', (shape) =
 		});
 		const button = container.querySelector('.typost-glyphs-open-button');
 		expect(button).not.toBeNull();
+		// In an element of its own in the container, not in the container
+		expect(Array.from(container.children).map((child) => child.className)).toEqual([ 'typost-glyphs-button-wrap' ]);
 
 		await act(async () => {
 			button.click();
@@ -787,6 +790,93 @@ describe('with the wp.element of React 18 and an extension that renders into the
 			expect(ext).toEqual({ mounted: 1, unmounted: 1 });
 		}
 		expect(data.subscribers.size).toBe(0);
+		expect(reactErrors().filter((message) => MIXING.test(message))).toEqual([]);
+	});
+
+	// #508: the Glyphs button's element went in at once, so an extension's
+	// first render() into the container took it out again
+	test.each(CASES)('%s, its action %s the Glyphs button\'s: both show, nothing conflicts, and both unmount when the dialog closes', async (extension, order) => {
+		const { roots, lifecycle } = setUp('React 18');
+		window.typostData = {};
+		window.typostGlyphs = { GlyphsModal: () => null };
+		const HOOK = 'typost_qft_before_features';
+		const ext = { mounted: 0, unmounted: 0 };
+		function Ext() {
+			React.useEffect(() => {
+				ext.mounted++;
+				return () => {
+					ext.unmounted++;
+				};
+			}, []);
+			return React.createElement('p', { className: 'zz-ext-panel' }, 'EXT');
+		}
+		function addExtension() {
+			if (extension === 'the HOOKS.md example') {
+				const example = hooksExample().replace(
+					/window\.typostHooks\.addAction\('typost_inline_modal_top', renderPanel, 10\);\s*window\.typostHooks\.addAction\('typost_qft_modal_top', renderPanel, 10\);/,
+					"window.typostHooks.addAction('" + HOOK + "', renderPanel, 10);"
+				);
+				expect(example).toContain(HOOK);
+				// eslint-disable-next-line no-new-func
+				new Function(example)();
+				return;
+			}
+			window.typostHooks.addAction(HOOK, (container) => {
+				window.wp.element.render(React.createElement(Ext), container);
+			});
+		}
+		// The registry runs actions in the order they were added
+		if (order === 'before') {
+			addExtension();
+		}
+		loadScript(MODULE_SCRIPTS['glyphs-panel']);
+		if (order === 'after') {
+			addExtension();
+		}
+
+		const container = hookContainer(HOOK);
+		await act(async () => {
+			window.typostHooks.doAction(HOOK, container, {});
+		});
+		// Nothing empties the container after the first look
+		await act(async () => {
+			await afterMutations();
+		});
+		expect(container.querySelectorAll('.typost-glyphs-button-wrap > .typost-glyphs-open-button')).toHaveLength(1);
+		// The HOOKS.md example has a Button too
+		const buttons = extension === 'the HOOKS.md example' ? 2 : 1;
+		expect(lifecycle.Button).toEqual({ mounted: buttons, unmounted: 0 });
+		if (extension === 'the HOOKS.md example') {
+			expect(container.textContent).toContain('My Extension is active!');
+			expect(roots).toHaveLength(2);
+			expect(roots.map((root) => root.container.parentNode)).toEqual([ container, container ]);
+		} else {
+			expect(container.querySelectorAll('.zz-ext-panel')).toHaveLength(1);
+			expect(ext).toEqual({ mounted: 1, unmounted: 0 });
+			expect(roots).toHaveLength(1);
+		}
+		expect(roots.every((root) => root.container !== container)).toBe(true);
+
+		// The dialog closes: core unmounts a render() root in the container
+		// after the commit (#419), the Glyphs panel and the example their own
+		const thrown = [];
+		await act(async () => {
+			container.parentNode.remove();
+			queueMicrotask(() => {
+				try {
+					unmountHookContainer(container);
+				} catch (error) {
+					thrown.push(error.message);
+				}
+			});
+			await afterMutations();
+		});
+		expect(thrown).toEqual([]);
+		expect(roots.map((root) => root.unmounted)).toEqual(roots.map(() => true));
+		expect(lifecycle.Button).toEqual({ mounted: buttons, unmounted: buttons });
+		if (extension !== 'the HOOKS.md example') {
+			expect(ext).toEqual({ mounted: 1, unmounted: 1 });
+		}
 		expect(reactErrors().filter((message) => MIXING.test(message))).toEqual([]);
 	});
 });

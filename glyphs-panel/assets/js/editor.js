@@ -203,6 +203,54 @@
 		}
 	}
 
+	// This script's element in each hook container it renders into
+	var hookContainerMounts = new WeakMap();
+
+	/**
+	 * Render an element into this script's own element in a hook container,
+	 * and unmount its root when that element leaves the page.
+	 *
+	 * The root is never made on the hook container itself: another
+	 * extension can render into the same container, with render() or with
+	 * createRoot(), and two roots on one element conflict. React warns, the
+	 * first commit of a createRoot() root empties the container, and core's
+	 * unmount of a render() root then throws.
+	 *
+	 * The element goes into the container as soon as the commit that fired
+	 * the hook is over, after the hook's other actions: the first render()
+	 * into a container empties it, so an element added before an extension
+	 * that renders later would leave the page at once. The first render
+	 * goes into the element before that.
+	 *
+	 * A later call for the same container renders into the same root. If
+	 * something emptied the container since, a new element goes in; the old
+	 * element's root was unmounted when the element left the page.
+	 *
+	 * @param {Object}  element   React element
+	 * @param {Element} container Hook container
+	 * @param {string}  className Class of this script's element
+	 */
+	function renderIntoHookContainer(element, container, className) {
+		var entry = hookContainerMounts.get(container);
+		if (entry && (!entry.added || entry.mount.parentNode === container)) {
+			renderIntoRoot(element, entry.mount);
+			if (entry.added) {
+				watchRootContainer(entry.mount);
+			}
+			return;
+		}
+		var mount = container.ownerDocument.createElement('div');
+		mount.className = className;
+		var created = { mount: mount, added: false };
+		hookContainerMounts.set(container, created);
+		renderIntoRoot(element, mount);
+		Promise.resolve().then(function() {
+			created.added = true;
+			container.appendChild(mount);
+			watchRootContainer(mount);
+		});
+	}
+
 	/**
 	 * Close and unmount the glyphs modal.
 	 */
@@ -313,9 +361,10 @@
 	 * Render the "Glyphs…" button into a hook container.
 	 *
 	 * The button has its own element in the container, so that other
-	 * extensions can render into the same container. Core does not unmount
-	 * a root in that element (#419), so watchRootContainer() unmounts it
-	 * when the dialog closes.
+	 * extensions can render into the same container, before or after this
+	 * action (#508): renderIntoHookContainer() adds the element after the
+	 * hook's other actions. Core does not unmount a root in that element
+	 * (#419), so watchRootContainer() unmounts it when the dialog closes.
 	 *
 	 * @param {Element} container Hook container element
 	 * @param {string} source    'inline' or 'qft'
@@ -325,11 +374,8 @@
 		if (!container) {
 			return;
 		}
-		var mount = document.createElement('div');
-		mount.className = 'typost-glyphs-button-wrap';
-		container.appendChild(mount);
 
-		renderIntoRoot(
+		renderIntoHookContainer(
 			el(Button, {
 				variant: 'secondary',
 				// The same swash G as the block-toolbar button below, not a
@@ -340,9 +386,9 @@
 					openModal(source, snapshot);
 				}
 			}, __('Glyphs…', 'typost-glyphs-panel')),
-			mount
+			container,
+			'typost-glyphs-button-wrap'
 		);
-		watchRootContainer(mount);
 	}
 
 	/**

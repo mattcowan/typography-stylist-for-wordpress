@@ -1,6 +1,7 @@
 /**
  * The "Glyphs…" button renders into an element it appends to the hook
- * container, which core cannot unmount (#419). watchRootContainer() and
+ * container after the hook's other actions (renderIntoHookContainer(),
+ * #508), which core cannot unmount (#419). watchRootContainer() and
  * releaseDetachedRoots() unmount it when it leaves the page, leave a
  * button on the page alone, and stop observing when none is left. The
  * root is a createRoot() root where WordPress has createRoot(), else a
