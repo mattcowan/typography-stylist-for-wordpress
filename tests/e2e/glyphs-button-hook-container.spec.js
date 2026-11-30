@@ -230,16 +230,22 @@ async function openEditorButton(page) {
 	await button.click();
 }
 
-// The button and the extension show in a container, and both stay. Soft:
-// a failure in the inline dialog still lets the test check the Quick
-// Feature Toggles.
+// The button and the extension show in a container, once each and visible,
+// and both stay. Soft: a failure in the inline dialog still lets the test
+// check the Quick Feature Toggles.
 async function expectBoth(container, extension, where) {
-	await expect.soft(container.locator('.typost-glyphs-open-button'), `${where}: the Glyphs button`).toHaveCount(1);
-	await expect.soft(extensionIn(container, extension), `${where}: the extension`).toHaveCount(1);
-	// Nothing empties the container after the first look
+	const button = container.locator('.typost-glyphs-open-button');
+	const ext = extensionIn(container, extension);
+	await expect.soft(button, `${where}: the Glyphs button`).toHaveCount(1);
+	await expect.soft(button, `${where}: the Glyphs button is visible`).toBeVisible();
+	await expect.soft(ext, `${where}: the extension`).toHaveCount(1);
+	await expect.soft(ext, `${where}: the extension is visible`).toBeVisible();
+	// Nothing empties or hides the container after the first look
 	await container.page().waitForTimeout(500);
-	await expect.soft(container.locator('.typost-glyphs-open-button'), `${where}: the Glyphs button stays`).toHaveCount(1);
-	await expect.soft(extensionIn(container, extension), `${where}: the extension stays`).toHaveCount(1);
+	await expect.soft(button, `${where}: the Glyphs button stays`).toHaveCount(1);
+	await expect.soft(button, `${where}: the Glyphs button stays visible`).toBeVisible();
+	await expect.soft(ext, `${where}: the extension stays`).toHaveCount(1);
+	await expect.soft(ext, `${where}: the extension stays visible`).toBeVisible();
 }
 
 async function closeDialog(page, dialog) {
