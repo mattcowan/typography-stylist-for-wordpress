@@ -570,6 +570,13 @@ class Typost {
      * block such as core/post-title renders from it). A save in the same
      * request empties the memo (forget_detection_renders()).
      *
+     * The memo assumes that the rest of the render context stays the same
+     * for the request: the same filters on the_content and render_block, the
+     * same user and the same queried object. A render that depends on
+     * something else that changes during the request returns the first
+     * result. clear_font_detection_cache() does not empty the memo: it
+     * deletes the stored answers, and the content of the posts is the same.
+     *
      * @since 2.4.0 Reports whether the render read content from elsewhere.
      *              Renders the same content once per request (#515).
      *
