@@ -30,6 +30,8 @@ export default function renderLetterSpacingPanel(props) {
 				{__('This control applies letter spacing to the entire block. To change the letter spacing of selected text, select it and click “Typography Stylist Features” in the block toolbar.', 'typography-stylist')}
 			</p>
 			<RangeControl
+				label={__('Letter Spacing', 'typography-stylist')}
+				hideLabelFromVision
 				value={letterSpacing}
 				onChange={(value) => setAttributes({ letterSpacing: value })}
 				min={-200}
