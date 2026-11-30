@@ -1504,7 +1504,8 @@ class Typost {
      *                                    @font-face the plugin prints itself
      *                                    (in use on the page and not printed
      *                                    by WordPress); since 2.3.0
-     * @return string Transient key
+     * @return string Transient key. Under a persistent object cache it also
+     *                hashes the `typost_font_css` generation (since 2.4.0).
      */
     private function get_font_css_cache_key($used_font_families, $used_font_ids, $load_settings, $library_printed_ids = array(), $adopted_face_slugs = array()) {
         $used_font_ids = array_map('intval', (array) $used_font_ids);
@@ -1522,6 +1523,16 @@ class Typost {
             // key that carries adopted faces when a wp_font_face post is saved
             // (on_wp_font_face_saved()), instead of a wildcard delete + flush.
             $key_input .= serialize($adopted_face_slugs) . '|' . (string) get_option('typost_font_face_version', '0');
+        }
+        // Under a persistent object cache the key also hashes the generation
+        // of the `typost_font_css` cache group (#505), which
+        // clear_font_detection_cache() deletes instead of flushing the whole
+        // object cache. Not without one: there `last_changed` lives for one
+        // request only, so every page load would miss and leave an orphan
+        // row. The generation goes inside the hash, so the key keeps its
+        // `typost_font_css_` prefix and length.
+        if (wp_using_ext_object_cache()) {
+            $key_input .= '|' . wp_cache_get_last_changed('typost_font_css');
         }
         return 'typost_font_css_' . md5($key_input);
     }
@@ -3072,11 +3083,16 @@ class Typost {
      * invalidate it when that data changes — a style that switches font
      * would otherwise keep serving the old @font-face for up to 12 hours.
      *
-     * Under a persistent object cache (Redis, Memcached) this flushes the
-     * whole object cache, because the wildcard row deletes cannot reach the
-     * cached transient copies. Call it on data changes, not on every request.
-     * On the `clear_cache()` path the later editor-data invalidation flushes
-     * again; both are idempotent.
+     * Under a persistent object cache (Redis, Memcached) the wildcard row
+     * deletes cannot reach the transients, and the object cache cannot
+     * delete keys by prefix. Every key that this clear exists for carries a
+     * cache group generation there (core's `last_changed` pattern): the
+     * detection keys that of `typost_font_detection`
+     * (get_post_font_cache_key(), get_archive_font_cache_key(), #486), the
+     * font CSS keys that of `typost_font_css` (get_font_css_cache_key()).
+     * This clear deletes both generations, so the next request misses and
+     * builds the answers again, and the other cached values of the site
+     * stay (#505). Call it on data changes, not on every request.
      *
      * @since 2.3.0
      */
@@ -3094,25 +3110,67 @@ class Typost {
         // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 
         // The row deletes above do not reach a persistent object cache, where
-        // get_transient() would keep answering from the cached copy.
-        // invalidate_editor_data_cache() flushes for the same reason. The
-        // font detection key generation (#486) cannot replace this flush:
-        // the per-page font CSS keys have no generation.
+        // get_transient() would keep answering from the cached copy. Deleting
+        // the generations in the keys makes every cached copy unreachable
+        // without a flush of the whole object cache (#505). Without a
+        // persistent object cache the keys have no generation and the row
+        // deletes are enough.
         if (wp_using_ext_object_cache()) {
-            wp_cache_flush();
+            wp_cache_delete('last_changed', 'typost_font_detection');
+            wp_cache_delete('last_changed', 'typost_font_css');
         }
+    }
+
+    /**
+     * Cache key of a user's localized editor data (`typostData`).
+     *
+     * Without a persistent object cache the key is the name it had before
+     * 2.4.0, `typost_editor_data_<user>`: there `last_changed` lives for one
+     * request only, so a generation would miss on every editor load and
+     * leave an orphan row each time. With one (Redis, Memcached), where the
+     * object cache cannot delete keys by prefix, the key also carries the
+     * generation of the `typost_editor_data` cache group after the user ID,
+     * as the first 8 characters of its md5 (core's value holds a space,
+     * which some object cache back ends refuse in a key).
+     * invalidate_editor_data_cache() deletes that generation instead of
+     * flushing the whole object cache (#505). The prefix stays first, so
+     * the `typost_editor_data_%` row deletes still find the key.
+     *
+     * @since 2.4.0
+     *
+     * @internal Public only for the services split out of this class (#360).
+     *           Not part of the extension API; it may change without notice.
+     *
+     * @param int $user_id User ID.
+     * @return string Transient name.
+     */
+    public function get_editor_data_cache_key($user_id) {
+        $key = 'typost_editor_data_' . (int) $user_id;
+        if (wp_using_ext_object_cache()) {
+            $key .= '_' . substr(md5((string) wp_cache_get_last_changed('typost_editor_data')), 0, 8);
+        }
+        return $key;
     }
 
     /**
      * Invalidate editor data cache
      *
+     * With a user ID, deletes that user's key of the current generation.
+     * Without one, deletes the rows of every user and, under a persistent
+     * object cache, the generation in the keys (get_editor_data_cache_key()),
+     * so every user's next editor load builds the data again without a
+     * flush of the whole object cache (#505).
+     *
      * @internal Public only for the services split out of this class (#360).
      *           Not part of the extension API; it may change without notice.
+     *
+     * @param int|null $user_id User ID, or null for every user.
      */
     public function invalidate_editor_data_cache($user_id = null) {
         if ($user_id) {
-            delete_transient('typost_editor_data_' . $user_id);
-            wp_cache_delete('typost_editor_data_' . $user_id, 'transient');
+            $key = $this->get_editor_data_cache_key($user_id);
+            delete_transient($key);
+            wp_cache_delete($key, 'transient');
         } else {
             // Clear for all users
             // Direct database call is required for bulk deletion of user-specific transients.
@@ -3129,10 +3187,13 @@ class Typost {
             // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 
             // The row deletes do not reach a persistent object cache, where
-            // get_transient() would keep answering from the cached copy; without
-            // one the flush would only cost a cold cache (review of E-16).
+            // get_transient() would keep answering from the cached copy.
+            // Deleting the generation in the keys makes every user's cached
+            // copy unreachable without a flush of the whole object cache
+            // (#505); without one the keys have no generation (review of
+            // E-16).
             if (wp_using_ext_object_cache()) {
-                wp_cache_flush();
+                wp_cache_delete('last_changed', 'typost_editor_data');
             }
         }
     }
@@ -3579,7 +3640,8 @@ class Typost {
      * Face posts only feed the adopted-font CSS, so this is deliberately
      * cheap: WordPress saves every variant of an installed family as its own
      * wp_font_face post, and a full clear_cache() per face (wildcard row
-     * deletes plus an object-cache flush) would stampede a Redis/Memcached
+     * deletes, and on a Redis/Memcached site a new generation for every
+     * plugin cache; an object-cache flush before #505) would stampede the
      * site during one install (review of E-16). The three static CSS
      * transients are deleted by name (cache-safe), and the per-page frontend
      * CSS keys are rotated through the face version folded into
@@ -5199,9 +5261,16 @@ class Typost {
                 // slug-based preset variable, with the literal family as the
                 // var() fallback so contexts without preset variables (plain
                 // admin pages) and stale registrations still render.
+                //
+                // The font's own fallbacks go AFTER the var(), not inside it.
+                // WordPress always defines the preset variable, so a stack
+                // inside var() never applied, and the wp_font_family post
+                // gets the fallbacks only at registration
+                // (build_font_family_post_content): a fallback added later in
+                // the font's settings never reached the page.
                 if ($this->font_library_bridge()->entry_has_live_registration($font)) {
                     $css_vars[] = sprintf(
-                        '--font-%d: var(--wp--preset--font-family--%s, "%s"%s)',
+                        '--font-%d: var(--wp--preset--font-family--%s, "%s")%s',
                         $font['font_id'],
                         sanitize_title($font['wp_slug']),
                         $family,
