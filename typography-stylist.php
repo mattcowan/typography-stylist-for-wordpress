@@ -606,15 +606,19 @@ class Typost {
         add_filter('render_block', $on_block, 10, 2);
         add_action('loop_start', $on_loop);
 
-        if ($use_full_content_filter) {
-            // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WordPress core hook
-            $rendered = apply_filters('the_content', $content);
-        } else {
-            $rendered = function_exists('do_blocks') ? do_blocks($content) : $content;
+        // finally: a render that throws must not leave the two callbacks on
+        // the hooks for the rest of the request
+        try {
+            if ($use_full_content_filter) {
+                // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WordPress core hook
+                $rendered = apply_filters('the_content', $content);
+            } else {
+                $rendered = function_exists('do_blocks') ? do_blocks($content) : $content;
+            }
+        } finally {
+            remove_filter('render_block', $on_block, 10);
+            remove_action('loop_start', $on_loop);
         }
-
-        remove_filter('render_block', $on_block, 10);
-        remove_action('loop_start', $on_loop);
         $reads_elsewhere = $found;
 
         // An archive adds one entry per post that it renders. 50 entries
@@ -698,7 +702,8 @@ class Typost {
      *
      * One option write. Called for a published or private save or delete of
      * a content post or a synced pattern (clear_font_caches_for_status()), a
-     * save that trashes a post, and a save or delete of a template part
+     * content post or synced pattern that leaves publish or private
+     * (on_post_status_transition()), and a save or delete of a template part
      * (on_post_save(), on_post_delete()). A UUID, so two saves in the same
      * instant give two values.
      *
