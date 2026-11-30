@@ -119,8 +119,10 @@ class Typost_Assets {
         );
 
         // Cache the localized data with transient
-        // Note: nonce is added after cache read since it's session-specific
-        $cache_key = 'typost_editor_data_' . get_current_user_id();
+        // Note: nonce is added after cache read since it's session-specific.
+        // The key carries a generation under a persistent object cache, so
+        // a save can make it stale without a flush (#505).
+        $cache_key = $this->typost->get_editor_data_cache_key(get_current_user_id());
         $localized_data = get_transient($cache_key);
 
         if (false === $localized_data) {

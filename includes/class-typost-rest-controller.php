@@ -1775,9 +1775,10 @@ class Typost_Rest_Controller {
      *
      * The window lives in user meta, not a transient. On a site with a
      * persistent object cache a transient exists only in that cache, and
-     * clear_cache(), which most write endpoints call, can reach
-     * wp_cache_flush(); every save then reset the count. User meta is stored
-     * in the database, so a flush only drops the cached copy.
+     * before 2.4.0 clear_cache(), which most write endpoints call, reached
+     * wp_cache_flush(); every save then reset the count (#505 removed that
+     * flush). User meta is stored in the database, so a flush by anything
+     * else only drops the cached copy.
      *
      * The limit is best-effort: the read and the write are separate, so two
      * concurrent requests can read the same count.

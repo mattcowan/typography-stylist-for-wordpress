@@ -17,6 +17,11 @@ class ExportRegistryTest extends ExportTestCase {
     /** Every `typost_*` option, meta key and transient uninstall.php deletes by name. */
     private function uninstalledNames() {
         $source = file_get_contents(TYPOST_PLUGIN_DIR . '/uninstall.php');
+        // Skip the cache group in wp_cache_delete('last_changed', 'typost_…')
+        // calls: it names the generation of a key family in the object cache
+        // (#486, #505), not a stored option. Only this exact call form is
+        // removed, so any other literal still counts.
+        $source = preg_replace("/wp_cache_delete\\(\\s*'last_changed'\\s*,\\s*'typost_[a-z0-9_]+'\\s*\\)/", '', $source);
         preg_match_all("/'(typost_[a-z0-9_]+)'/", $source, $m);
         // Names ending in "_" are prefixes of per-post or per-user keys.
         return array_values(array_unique(array_filter($m[1], function ($name) {
