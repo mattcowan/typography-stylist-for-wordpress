@@ -67,3 +67,4 @@ Moved from the root [CLAUDE.md](../../CLAUDE.md) by #361. The guide keeps the lo
   msgstr ""
   ```
 - **IMPORTANT:** Always update French and Spanish .po files when updating the .pot file - this step is often forgotten!
+- `__tests__/po-placeholders.test.js` reads every `.po` file of the four catalogs and fails when a translation does not use the same placeholders as its source string: a dropped or added argument, a plural form that reads an argument `msgid_plural` does not, or a stray `%` in a `php-format` / `js-format` entry (#514). A plural form may leave out an argument ("Un élément"); only an extra one fails. `fuzzy` entries are skipped, because msgfmt leaves them out of the `.mo` file. Each translation is read under PHP's `sprintf()` counting and under `wp.i18n.sprintf()`'s, which also counts numbered placeholders (`%2$s / %s` reads argument 2 twice there). A new locale file needs no change to the test.
