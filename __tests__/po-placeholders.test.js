@@ -55,9 +55,13 @@
  *   the msgid_plural and each translation is part of a placeholder or of
  *   `%%`. In an entry with no format flag, the string does not go through
  *   sprintf(), so a literal `%` (« 500 % de zoom ») is correct and only the
- *   valid placeholders are compared.
+ *   valid placeholders are compared. A literal that looks like a
+ *   placeholder (`100%d` with no space) is read as one there; no string in
+ *   the catalogs has one today.
  * - An empty translation (or an empty plural form) is skipped: WordPress
  *   shows the source string.
+ * - A `fuzzy` entry is skipped: msgfmt leaves it out of the .mo file by
+ *   default, so it is a draft that WordPress never shows.
  *
  * Each failure names the file, the line, the msgid (and msgctxt), the
  * field, and the placeholders that were expected and found.
@@ -77,6 +81,9 @@ const CATALOG_FOLDERS = [
 
 const FORMAT_FLAGS = [ 'php-format', 'js-format' ];
 
+// `'c` is PHP's custom padding character (sprintf-js has no such flag; a
+// js-format string never uses it). `[^$]` keeps `%'$s`-like text from
+// reading `$` as the padding character of a numbered placeholder.
 const PLACEHOLDER = /%(?:(\d+)\$)?[-+0]*(?:'[^$][-+0]*)?\d*(?:\.\d+)?([bcdeEfFgGosuxX])/y;
 
 const ESCAPES = { n: '\n', t: '\t', r: '\r', '"': '"', '\\': '\\' };
@@ -267,6 +274,11 @@ function checkEntry( entry ) {
 	const problems = [];
 	if ( entry.msgid === '' ) {
 		return problems; // The header entry.
+	}
+	if ( entry.flags.includes( 'fuzzy' ) ) {
+		// A fuzzy translation is a draft: msgfmt leaves it out of the .mo
+		// file by default, so WordPress never shows it.
+		return problems;
 	}
 
 	const name =
@@ -524,18 +536,22 @@ describe( 'checkEntry', () => {
 			] )
 		).toEqual( [] );
 	} );
+
+	test( 'skips a fuzzy entry, which WordPress never shows', () => {
+		expect( problemsOf( [ '#, fuzzy, php-format', 'msgid "Font %s"', 'msgstr "Police"' ] ) ).toEqual( [] );
+		// Control: the same entry without the fuzzy flag fails.
+		expect( problemsOf( [ '#, php-format', 'msgid "Font %s"', 'msgstr "Police"' ] ) ).toHaveLength( 1 );
+	} );
 } );
 
 describe( 'translation catalogs', () => {
 	const files = findCatalogFiles();
 
 	test( 'each catalog folder has .po files', () => {
-		CATALOG_FOLDERS.forEach( ( folder ) => {
-			expect( [ folder, files.filter( ( file ) => file.startsWith( `${ folder }/` ) ).length > 0 ] ).toEqual( [
-				folder,
-				true,
-			] );
-		} );
+		const empty = CATALOG_FOLDERS.filter(
+			( folder ) => ! files.some( ( file ) => file.startsWith( `${ folder }/` ) )
+		);
+		expect( empty ).toEqual( [] );
 	} );
 
 	test.each( files )( '%s: translations use the placeholders of their source', ( file ) => {
