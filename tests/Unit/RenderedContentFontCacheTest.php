@@ -471,6 +471,22 @@ class RenderedContentFontCacheTest extends TestCase {
         $this->assertSame([], array_values($this->hooks['loop_start'] ?? []));
     }
 
+    /** A render that throws still removes both callbacks (review of #506). */
+    public function test_the_render_hooks_are_removed_when_the_render_throws() {
+        Functions\when('do_blocks')->alias(function () {
+            throw new \RuntimeException('render failed');
+        });
+        try {
+            $this->invokePrivate($this->plugin(), 'render_content_for_detection', '<p>x</p>');
+            $this->fail('The exception must reach the caller');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('render failed', $e->getMessage());
+        }
+
+        $this->assertSame([], array_values($this->hooks['render_block'] ?? []));
+        $this->assertSame([], array_values($this->hooks['loop_start'] ?? []));
+    }
+
     // ── Which saves change the content version ──────────────────────────────
 
     public function test_which_saves_and_deletes_change_the_content_version() {
