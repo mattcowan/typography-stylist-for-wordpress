@@ -204,13 +204,16 @@ test('After 10 opens and closes of the inline dialog, one Paragraph Styles panel
 	}
 	expect(await callsAfterStoreChanges(page)).toBe(0);
 
-	// Open again: no more calls than with one panel (each mounted panel
-	// calls once per store change: 10 panels left mounted call 10 times)
+	// Open again: the calls of one panel, not of two or more. Each mounted
+	// panel calls once per burst of store changes (#527: a 0 ms timer, so
+	// changes in one task share a call). The count of one panel can vary by
+	// one or two with the editor's own store changes; two mounted panels
+	// call at least twice as often, and 10 left mounted 10 times as often.
 	dialog = await openInlineDialog(page, style.name);
 	await page.waitForTimeout(500);
 	const reopened = await callsAfterStoreChanges(page);
 	expect(reopened).toBeGreaterThan(0);
-	expect(reopened).toBeLessThanOrEqual(onePanel);
+	expect(reopened).toBeLessThan(onePanel * 2);
 });
 
 test('The Paragraph Styles panel stops calling the state filter after the Quick Feature Toggles close', async ({ page }) => {
