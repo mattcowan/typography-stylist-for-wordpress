@@ -36,7 +36,7 @@ const { findStyledSpanInContent, readSpanFeatures } = require('./inline-editor/s
 const { isSelectionLost, findSelectionFormat, resolveRawFeatureSettings, isEmptyFormatState, buildFormatAttributes, buildPatchFromPending, applyPatchToRuns, isStyleSpanChange, buildStyleSpanAttributes } = require('./inline-editor/apply-features.js');
 const { resolveConvertTagName, buildPartialConvertContent, scheduleConvertFallback } = require('./inline-editor/convert-to-block.js');
 const { createExtensionListeners, attachExtensionListeners, detachExtensionListeners } = require('./inline-editor/extension-listeners.js');
-const { groupFeatures, getFilteredWeightOptions } = require('./inline-editor/feature-options.js');
+const { groupFeatures, getFilteredWeightOptions, getWeightFaceHelp } = require('./inline-editor/feature-options.js');
 const { InlineToolbar, ModalHeader, TipsNotice, HookPoint, ResizeHandles } = require('./inline-editor/modal-chrome.js');
 const { WordBoundaryNotice, FontDetectionNotice, FontFamilyPanel, FontWeightPanel, FontStylePanel, CasePanel, FontSizePanel, LineHeightPanel, LetterSpacingPanel, PresetsPanel, FeaturesPanel, ConvertSection, ClearConfirmation, ModalActions } = require('./inline-editor/modal-panels.js');
 
@@ -2461,6 +2461,9 @@ class TypographyFeaturesControl extends Component {
             ? window.typostHooks.applyFilters('typost_weight_control', 'default', state.selectedFontId)
             : 'default';
         const weightOptions = weightControlType === 'default' ? getFilteredWeightOptions(state.selectedFontId, this.fontIdMap) : null;
+        // Boldguard (#466): help text when the chosen font has no face for
+        // the weight; only the default control shows it.
+        const weightFaceHelp = weightControlType === 'default' ? getWeightFaceHelp(state.selectedFontId, this.fontIdMap, fontWeight, typostData) : '';
 
         return [
             <WordBoundaryNotice
@@ -2489,6 +2492,7 @@ class TypographyFeaturesControl extends Component {
                 fontWeight={fontWeight}
                 controlType={weightControlType}
                 weightOptions={weightOptions}
+                help={weightFaceHelp}
                 onChange={this.setFontWeight}
             />,
             // Extension hook point: after font controls (e.g., Variable Font

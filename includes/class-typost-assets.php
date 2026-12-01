@@ -158,6 +158,10 @@ class Typost_Assets {
                 // default (#233), 'px' when "Write new font sizes in px" is on.
                 // A string, not a bool, so it can never arrive as a truthy "0".
                 'newFontSizeUnit' => $this->typost->get_new_font_size_unit(),
+                // Boldguard (#466): a real boolean. A transient cached before
+                // the option existed has no key; isBoldguardEnabled() reads
+                // that as on, the option's default.
+                'boldguard' => $this->typost->is_boldguard_enabled(),
                 'settingsUrl' => admin_url('options-general.php?page=typography-stylist')
             );
 
@@ -411,6 +415,13 @@ class Typost_Assets {
         $css_vars = $this->typost->get_font_css_variables();
         if (!empty($css_vars)) {
             wp_add_inline_style('typost-block-fonts', $css_vars);
+        }
+
+        // Boldguard (#466): the editor canvas has no render_block, so the
+        // rule covers the block wrapper as well as inline spans
+        $boldguard_css = $this->typost->get_boldguard_css(true);
+        if ('' !== $boldguard_css) {
+            wp_add_inline_style('typost-block-fonts', $boldguard_css);
         }
 
         $fonts = $this->typost->get_custom_fonts();

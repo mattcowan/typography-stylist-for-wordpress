@@ -10,7 +10,8 @@ use Brain\Monkey\Functions;
  * kses runs safecss_filter_attr() on post content saved by a user without
  * unfiltered_html. It drops every declaration whose property is not on the
  * safe_style_css list, and WordPress's list has no font-feature-settings,
- * font-variation-settings, font-variant-caps or font-synthesis-small-caps.
+ * font-variation-settings, font-variant-caps or font-synthesis-small-caps,
+ * nor the font-synthesis-weight and font-synthesis-style of Boldguard (#466).
  */
 class SafeStyleCssTest extends TestCase {
 
@@ -29,10 +30,13 @@ class SafeStyleCssTest extends TestCase {
         return $reflection->newInstanceWithoutConstructor();
     }
 
-    public function test_adds_the_four_properties_kses_does_not_allow() {
+    public function test_adds_the_properties_kses_does_not_allow() {
         $allowed = $this->plugin()->allow_typography_css_properties(['font-family', 'text-transform']);
 
-        foreach (['font-feature-settings', 'font-variation-settings', 'font-variant-caps', 'font-synthesis-small-caps'] as $property) {
+        // font-synthesis-weight and font-synthesis-style: Boldguard (#466).
+        // The plugin writes them only at render time and in generated CSS,
+        // but a theme or an extension may write them into content.
+        foreach (['font-feature-settings', 'font-variation-settings', 'font-variant-caps', 'font-synthesis-small-caps', 'font-synthesis-weight', 'font-synthesis-style'] as $property) {
             $this->assertContains($property, $allowed);
         }
     }

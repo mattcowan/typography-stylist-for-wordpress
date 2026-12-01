@@ -1339,6 +1339,27 @@ function typost_render_admin_template($instance, $presets, $custom_fonts, $adobe
                         </tr>
                         <tr>
                             <th scope="row">
+                                <?php esc_html_e('Fake Bold and Italic', 'typography-stylist'); ?>
+                            </th>
+                            <td>
+                                <input
+                                    type="checkbox"
+                                    id="typost_boldguard"
+                                    name="typost_boldguard"
+                                    value="1"
+                                    aria-describedby="typost_boldguard_description"
+                                    <?php checked(get_option('typost_boldguard', true)); ?>
+                                />
+                                <label for="typost_boldguard">
+                                    <?php esc_html_e('Boldguard: show only the real faces of a font', 'typography-stylist'); ?>
+                                </label>
+                                <p class="description" id="typost_boldguard_description">
+                                    <?php esc_html_e('When a font has no face for a weight or for italic, the browser draws a fake bold or a fake italic, which looks thick or slanted and uneven. When this setting is on (the default), the browser does not do this for text that Typography Stylist styles, and shows the nearest real face of the font instead. The weight controls also tell you when the font has no face for the weight you choose, and name the weight the page shows. A font with no list of weights gets no message. Turn this off to let the browser draw fake bold and italic again. Saved content does not change.', 'typography-stylist'); ?>
+                                </p>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th scope="row">
                                 <?php esc_html_e('Archive Page Font Detection', 'typography-stylist'); ?>
                             </th>
                             <td>

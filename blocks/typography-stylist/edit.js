@@ -680,7 +680,7 @@ export default function Edit({ attributes, setAttributes: setBlockAttributes, cl
 
 				{/* Font Weight - replaceable via typost_weight_control filter */}
 				{renderFontWeightPanel({
-					fontId, fontVariationSettings, fontWeight, getFilteredWeightOptions, overrideControls, setAttributes
+					fontId, fontIdMap, fontVariationSettings, fontWeight, getFilteredWeightOptions, overrideControls, setAttributes
 				})}
 
 				{/* Extension hook point: after font weight (e.g., Variable Font axes).

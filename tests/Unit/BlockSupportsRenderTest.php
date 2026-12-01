@@ -9,8 +9,14 @@ use Brain\Monkey\Functions;
  * sidebar settings (color, spacing, alignment, anchor, CSS class) to its
  * wrapper. save.js writes a bare wrapper and the block is apiVersion 3, so
  * core adds nothing to the saved markup.
+ *
+ * The tests run with Boldguard off (#466), so they pin the output before
+ * Boldguard; the Boldguard tests at the end turn it on.
  */
 class BlockSupportsRenderTest extends TestCase {
+
+    /** @var array Simulated wp_options storage */
+    private $options;
 
     const SAVED = '<div class="wp-block-typost"><h2 class="visually-hidden">Own</h2><h2 style="font-weight:400" class="typost-styled" aria-hidden="true">Own</h2></div>';
     const TAIL = '<h2 class="visually-hidden">Own</h2><h2 style="font-weight:400" class="typost-styled" aria-hidden="true">Own</h2></div>';
@@ -34,6 +40,11 @@ class BlockSupportsRenderTest extends TestCase {
         }
         Functions\when('esc_attr')->alias(function ($value) {
             return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+        });
+        $this->options = array('typost_boldguard' => '0');
+        $options = &$this->options;
+        Functions\when('get_option')->alias(function ($key, $default = false) use (&$options) {
+            return array_key_exists($key, $options) ? $options[$key] : $default;
         });
     }
 
@@ -231,5 +242,59 @@ class BlockSupportsRenderTest extends TestCase {
         $out = $this->render($html, array('blockName' => 'typost/block', 'attrs' => array('align' => 'full')), array('class' => 'alignfull'));
 
         $this->assertSame($html, $out);
+    }
+
+    // -------------------------------------------------------------------------
+    // Boldguard (#466): the declarations on the wrapper, at render time only
+    // -------------------------------------------------------------------------
+
+    const BOLDGUARD = 'font-synthesis-weight:none;font-synthesis-style:none;';
+
+    public function test_boldguard_adds_the_declarations_after_the_block_settings() {
+        $this->options['typost_boldguard'] = '1';
+        $out = $this->render(self::SAVED, array('blockName' => 'typost/block', 'attrs' => array('anchor' => 'a')), array(
+            'class' => 'alignwide wp-block-typost-block',
+            'style' => 'color:#ff0000;margin-top:77px',
+            'id'    => 'qa-anchor',
+        ));
+
+        $this->assertSame('<div id="qa-anchor" class="wp-block-typost alignwide" style="color:#ff0000;margin-top:77px;' . self::BOLDGUARD . '">' . self::TAIL, $out);
+    }
+
+    public function test_boldguard_comes_after_the_text_indent_property() {
+        $this->options['typost_boldguard'] = '1';
+        $out = $this->render(self::SAVED, array('blockName' => 'typost/block', 'attrs' => array('className' => 'x')), array('style' => 'text-indent:2em;'));
+
+        $this->assertSame('<div class="wp-block-typost" style="text-indent:2em;--typost-text-indent:2em;' . self::BOLDGUARD . '">' . self::TAIL, $out);
+    }
+
+    public function test_boldguard_reaches_a_block_with_nothing_set() {
+        $this->options['typost_boldguard'] = '1';
+        $out = $this->render(self::SAVED, array('blockName' => 'typost/block', 'attrs' => array('content' => 'Own')), array('class' => 'wp-block-typost-block'));
+
+        $this->assertSame('<div class="wp-block-typost" style="' . self::BOLDGUARD . '">' . self::TAIL, $out);
+    }
+
+    public function test_boldguard_reaches_a_block_with_no_attributes_without_the_api() {
+        // Never saved: on, the default
+        unset($this->options['typost_boldguard']);
+        $out = $this->render(self::SAVED, array('blockName' => 'typost/block', 'attrs' => array()), array('class' => 'has-text-color'));
+
+        $this->assertSame('<div class="wp-block-typost" style="' . self::BOLDGUARD . '">' . self::TAIL, $out);
+        $this->assertNull(\WP_Block_Supports::$seen);
+    }
+
+    public function test_boldguard_leaves_other_blocks_and_other_wrappers_alone() {
+        $this->options['typost_boldguard'] = '1';
+        $html = '<div class="wp-block-typost">Other</div>';
+        $this->assertSame($html, $this->render($html, array('blockName' => 'core/group', 'attrs' => array()), array()));
+        $form = '<div data-x="1" class="wp-block-typost"><p>Text</p></div>';
+        $this->assertSame($form, $this->render($form, array('blockName' => 'typost/block', 'attrs' => array()), array()));
+    }
+
+    public function test_boldguard_off_adds_nothing() {
+        $this->options['typost_boldguard'] = '0';
+        $this->assertSame(self::SAVED, $this->render(self::SAVED, array('blockName' => 'typost/block', 'attrs' => array()), array()));
+        $this->assertSame(self::SAVED, $this->render(self::SAVED, array('blockName' => 'typost/block', 'attrs' => array('content' => 'Own')), array('class' => 'wp-block-typost-block')));
     }
 }

@@ -29,6 +29,7 @@ delete_option('typost_enable_aria_labels'); // Removed option; sites that used i
 delete_metadata('user', 0, 'typost_rate_limit_window', '', true);
 delete_option('typost_disable_accessibility_warning');
 delete_option('typost_show_clear_confirmation');
+delete_option('typost_boldguard');
 delete_option('typost_global_settings');
 
 // Paragraph Styles module (bundled in v2.3)
@@ -91,6 +92,7 @@ delete_transient('typost_paragraph_styles_css');
 delete_transient('typost_paragraph_styles_css_v2');
 delete_transient('typost_paragraph_styles_css_v3');
 delete_transient('typost_paragraph_styles_css_v4');
+delete_transient('typost_paragraph_styles_css_v5');
 delete_transient('typost_vf_axes_cache');
 
 // Delete per-page font CSS transients

@@ -666,6 +666,11 @@ class Typost_Rest_Controller {
             update_option('typost_new_font_sizes_px', Typost_Admin_Options::sanitize('typost_new_font_sizes_px', $request->get_param('new_font_sizes_px')));
         }
 
+        // Same "only save what the client sent" rule (#466)
+        if (null !== $request->get_param('boldguard')) {
+            update_option('typost_boldguard', Typost_Admin_Options::sanitize('typost_boldguard', $request->get_param('boldguard')));
+        }
+
         // Checkbox rendered only when the Font Library is available; only
         // save when the client actually sent the value.
         if ($this->typost->font_library_bridge()->is_available() && null !== $request->get_param('auto_register_wp_fonts')) {

@@ -71,6 +71,13 @@ Typography Stylist is a WordPress plugin. It adds OpenType features, variable fo
 - Small caps use the font’s own small caps. “Allow fake small caps” lets the browser shrink capitals when the font has none.
 - A paragraph style can keep the setting, for example a “Kicker” style in All Caps with wide letter spacing.
 
+### Boldguard: No Fake Bold or Italic (v2.4.0+)
+
+- When a font has no face for a weight or for italic, the browser draws a fake bold or a fake italic. Boldguard stops this for the text that the plugin styles. The page shows the nearest real face of the font.
+- It is on by default. To turn it off, clear “Boldguard: show only the real faces of a font” in Settings → Typography Stylist → Options.
+- The weight controls show a message when the font has no face for the weight that you choose. The message names the weight that the page shows. A font with no list of weights gets no message.
+- Saved content does not change. The plugin adds the CSS when the page shows, so the setting applies to old and new content.
+
 ### Glyphs Panel (built in)
 
 - The Glyphs Panel shows every character and every OpenType feature of a font.

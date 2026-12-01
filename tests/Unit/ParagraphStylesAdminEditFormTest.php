@@ -98,6 +98,22 @@ class ParagraphStylesAdminEditFormTest extends TestCase {
         $this->assertSame(array(40 => true), $context['manual_ids']);
     }
 
+    /**
+     * Boldguard (#466): the weights of each font, for the warning of the
+     * Edit form. A font with no list (an empty array: all weights) has none.
+     */
+    public function test_font_context_lists_the_weights_of_each_font() {
+        $this->freshInstance();
+        $instance = $this->fontsInstance();
+        $instance->custom[0]['available_weights'] = array('400', '700');
+        $instance->adobe[0]['available_weights']  = array();
+        $instance->adopted['inter']['available_weights'] = array('300', 'x', '900');
+        $context = \Typost_Paragraph_Styles::build_admin_font_context($instance);
+
+        $this->assertSame(array(36 => array('400', '700'), 50 => array('300', '900')), $context['weights']);
+        $this->assertSame(array(), \Typost_Paragraph_Styles::build_admin_font_context(null)['weights']);
+    }
+
     public function test_font_context_without_an_instance_is_empty() {
         $this->freshInstance();
         $context = \Typost_Paragraph_Styles::build_admin_font_context(null);
@@ -324,6 +340,21 @@ class ParagraphStylesAdminEditFormTest extends TestCase {
         }
         // fontSizeUnit is kept, never shown
         $this->assertStringNotContainsString('fontSizeUnit', $html);
+    }
+
+    /**
+     * Boldguard (#466): a font option carries its weights, and the weight
+     * field has the element the warning goes in (admin.js fills it).
+     */
+    public function test_font_options_carry_their_weights_for_the_weight_warning() {
+        $instance = $this->fontsInstance();
+        $instance->custom[0]['available_weights'] = array('400', '700');
+        $html = $this->renderTab(array(array('id' => 1, 'name' => 'Body', 'properties' => array())), $instance);
+
+        $this->assertStringContainsString('<option value="36" data-weights="400,700">Fraunces</option>', $html);
+        // No list of weights: no attribute, so no warning
+        $this->assertStringContainsString('<option value="12">Bookmania</option>', $html);
+        $this->assertStringContainsString('<span class="typost-ps-edit-help typost-ps-edit-weight-face" id="typost-ps-edit-weight-face" hidden></span>', $html);
     }
 
     public function test_card_buttons_carry_the_escaped_style_name() {

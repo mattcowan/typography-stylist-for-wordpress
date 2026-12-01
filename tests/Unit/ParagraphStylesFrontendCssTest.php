@@ -131,7 +131,10 @@ class ParagraphStylesFrontendCssTest extends TestCase {
         $this->singular('<span data-style-id="3">a</span><span data-style-id="5">b</span>');
         $module = $this->freshInstance();
 
-        $expected = $module->generate_style_css($this->styles[0]) . "\n\n" . $module->generate_style_css($this->styles[2]);
+        // The print path passes the Boldguard flag (#466); which value it is
+        // depends on the Typost instance this test process holds
+        $boldguard = \Typost_Paragraph_Styles::boldguard_enabled();
+        $expected = $module->generate_style_css($this->styles[0], null, $boldguard) . "\n\n" . $module->generate_style_css($this->styles[2], null, $boldguard);
         $this->assertSame("\n<style id=\"typost-paragraph-styles-css\">\n" . $expected . "\n</style>\n", $this->head($module));
     }
 

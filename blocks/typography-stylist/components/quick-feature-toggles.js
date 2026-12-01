@@ -15,6 +15,7 @@ import { adoptWpFont, isWpLibraryValue, wpSlugFromValue } from '../../../assets/
 import { FontPicker } from '../../../assets/js/font-picker.js';
 import { hookContainerRef } from '../../../assets/js/hook-container.js';
 import ZoomNotice from './zoom-notice';
+import getWeightFaceHelp from './weight-face-help';
 import { caseStyleObject, isSmallCapsCase, isValidFontSizeRange, normalizeTextCase, resolveBlockFontFamilyStyle } from '../utils';
 
 /**
@@ -279,6 +280,10 @@ export default function renderQuickFeatureToggles(props) {
 					// Hide if only "Inherit" + 1 weight (or fewer) — means the font has a single weight
 					const weightOnlyOptions = inlineWeightOptions.filter(o => o.value !== 'inherit');
 					if (weightOnlyOptions.length <= 1) return null;
+					// Boldguard (#466): help text when the font has no face for the
+					// weight the text renders at (Inherit: the block's weight); the
+					// help prop ties it to the select with aria-describedby.
+					const faceHelp = getWeightFaceHelp(activeFontId, fontIdMap, inlineFontWeight === 'inherit' ? fontWeight : inlineFontWeight, window.typostData);
 					return (
 						<div style={{ marginBottom: '16px', paddingBottom: '16px', borderBottom: '2px solid #ddd' }}>
 							<SelectControl
@@ -291,6 +296,7 @@ export default function renderQuickFeatureToggles(props) {
 									}
 								}}
 								options={inlineWeightOptions}
+								help={faceHelp || undefined}
 							/>
 							{inlineFontWeight !== 'inherit' && (
 								<Button

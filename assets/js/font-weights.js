@@ -12,6 +12,24 @@
  * @since 2.4.0
  */
 
+const { isFlagEnabled } = require('./inline-editor/sanitize.js');
+
+/**
+ * Whether Boldguard is on (#466), from typostData.
+ *
+ * PHP sends a real boolean (wp_localize_script() turns it into "1" or "").
+ * The option is on by default, so a key that is not there (editor data
+ * cached before the option existed) reads as on. Every other value is read
+ * with isFlagEnabled(), so "0" and "false" are off.
+ *
+ * @param {Object} data typostData
+ * @return {boolean} Whether Boldguard is on
+ */
+function isBoldguardEnabled(data) {
+	if (!data || data.boldguard === undefined) return true;
+	return isFlagEnabled(data.boldguard);
+}
+
 /**
  * Get the closest available weight to the given weight.
  * Used when switching fonts and the current weight isn't available.
@@ -88,8 +106,76 @@ function resolveFontPickWeight(currentWeight, availableWeights, renderedWeight) 
 	return getClosestWeight(rendered, availableWeights);
 }
 
+/**
+ * The face the browser uses for a weight the font has no face for
+ * (Boldguard, #466).
+ *
+ * The weight controls warn when the chosen weight has no real face in the
+ * chosen font, and name the weight the page shows instead. The answer is
+ * '' (no warning) when:
+ *
+ * - the font has no list of weights ([] or none): the plugin cannot know;
+ * - the weight is not a weight: '', 'inherit', 'bolder', 'lighter', null,
+ *   text that is not a number;
+ * - the font has the weight. A weight between hundreds is read as its
+ *   nearest hundred (100 to 900), as derive_available_weights_from_faces()
+ *   reads a face, and a variable font's range is stored as every hundred
+ *   inside it, so a weight inside the range has a face.
+ *
+ * Otherwise it is the weight the browser picks, by the CSS Fonts 4 matching
+ * rules (not only the closest number): for a weight above 500, heavier
+ * faces first; below 400, lighter faces first; from 400 to 500, faces up
+ * to 500 first, then lighter, then heavier.
+ *
+ * @param {*}     weight           The chosen weight ('700', 700, 'bold')
+ * @param {Array} availableWeights The font's weights (['400', '700'])
+ * @return {string} The weight the page shows, as the list writes it, or ''
+ */
+function getMissingWeightFallback(weight, availableWeights) {
+	if (!Array.isArray(availableWeights) || availableWeights.length === 0) return '';
+	if (typeof weight !== 'string' && typeof weight !== 'number') return '';
+	const text = String(weight).trim().toLowerCase();
+	const keywords = { normal: 400, bold: 700 };
+	let desired;
+	if (keywords[text]) {
+		desired = keywords[text];
+	} else if (/^\d+(\.\d+)?$/.test(text)) {
+		desired = Math.min(1000, Math.max(1, parseFloat(text)));
+	} else {
+		return '';
+	}
+
+	const faces = [];
+	availableWeights.forEach(function (entry) {
+		const entryText = String(entry).trim();
+		if (/^\d+(\.\d+)?$/.test(entryText)) faces.push({ value: parseFloat(entryText), label: String(entry) });
+	});
+	if (faces.length === 0) return '';
+
+	const snapped = Math.min(900, Math.max(100, Math.round(desired / 100) * 100));
+	if (faces.some(function (face) { return face.value === snapped; })) return '';
+
+	const heavier = faces.filter(function (face) { return face.value >= desired; })
+		.sort(function (a, b) { return a.value - b.value; });
+	const lighter = faces.filter(function (face) { return face.value < desired; })
+		.sort(function (a, b) { return b.value - a.value; });
+	let order;
+	if (desired > 500) {
+		order = heavier.concat(lighter);
+	} else if (desired < 400) {
+		order = lighter.concat(heavier);
+	} else {
+		const upTo500 = heavier.filter(function (face) { return face.value <= 500; });
+		const above500 = heavier.filter(function (face) { return face.value > 500; });
+		order = upTo500.concat(lighter, above500);
+	}
+	return order[0].label;
+}
+
 module.exports = {
 	getClosestWeight: getClosestWeight,
+	getMissingWeightFallback: getMissingWeightFallback,
+	isBoldguardEnabled: isBoldguardEnabled,
 	normalizeRenderedWeight: normalizeRenderedWeight,
 	resolveFontPickWeight: resolveFontPickWeight
 };

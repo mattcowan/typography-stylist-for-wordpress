@@ -2658,6 +2658,7 @@ jQuery(document).ready(function($) {
         var $autoRegister = $('#typost_auto_register_wp_fonts');
         var $enterLineBreak = $('#typost_block_enter_line_break');
         var $newFontSizesPx = $('#typost_new_font_sizes_px');
+        var $boldguard = $('#typost_boldguard');
 
         if (!typostBeginBusy($submit, typostAdmin.strings.savingSettings)) { return; }
 
@@ -2687,6 +2688,7 @@ jQuery(document).ready(function($) {
                 // absent means "leave it alone".
                 block_enter_line_break: $enterLineBreak.length ? $enterLineBreak.is(':checked') : null,
                 new_font_sizes_px: $newFontSizesPx.length ? $newFontSizesPx.is(':checked') : null,
+                boldguard: $boldguard.length ? $boldguard.is(':checked') : null,
                 // Checkbox only rendered when the WP Font Library is available
                 auto_register_wp_fonts: $autoRegister.length ? $autoRegister.is(':checked') : null,
                 color_scheme: $('#typost_admin_color_scheme').val()
