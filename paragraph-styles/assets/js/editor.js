@@ -910,11 +910,33 @@
 			var settleTimer = setTimeout(function() {
 				settled = true;
 			}, 300);
-			var unsubscribe = (window.wp && wp.data && wp.data.subscribe) ? wp.data.subscribe(compute) : function() {};
+			// A store change is checked after the current task, not in the
+			// subscriber (#527): the subscriber runs inside the dispatch,
+			// before React renders the block, and the block's state provider
+			// (the 'qft' filter) reads values the block sets while it renders,
+			// so it still reported the state before the change. React renders
+			// a store update (useSelect) and an event's update before the next
+			// task, so a 0 ms timer reads the new state. With React 18 a later
+			// store change usually came after that render and hid the
+			// problem; with React 19 often none came. One timer covers a burst
+			// of changes (a keystroke changes the store several times). The
+			// block must not write a value it is about to replace (#527 found
+			// the style sync doing that, use-paragraph-style-sync.js): a read
+			// at that moment flips "modified" and clears "is updated".
+			var changeTimer = null;
+			function onStoreChange() {
+				if (changeTimer !== null) return;
+				changeTimer = setTimeout(function() {
+					changeTimer = null;
+					compute();
+				}, 0);
+			}
+			var unsubscribe = (window.wp && wp.data && wp.data.subscribe) ? wp.data.subscribe(onStoreChange) : function() {};
 			return function() {
 				cancelled = true;
 				clearTimeout(timer);
 				clearTimeout(settleTimer);
+				clearTimeout(changeTimer);
 				unsubscribe();
 			};
 		}, [activeStyle, editorSource]);

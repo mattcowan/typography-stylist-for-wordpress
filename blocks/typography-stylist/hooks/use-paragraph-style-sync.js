@@ -132,10 +132,19 @@ export default function useParagraphStyleSync({
 			if (!current) {
 				return;
 			}
+			// The style as stored now, not activeParagraphStyle: after Update
+			// Style the re-sync above changes the attributes (a store update,
+			// rendered at once) before the version bump renders (#527). This
+			// effect then ran with the memo's old style and wrote the style's
+			// old values back to the block, until the bump wrote the new ones.
+			const style = findParagraphStyleByClass(current.styleClass, window.typostData && window.typostData.paragraphStyles);
+			if (!style) {
+				return;
+			}
 			const psUtils = window.typostPSUtils;
-			const props = psUtils && psUtils.normalizeApplyProperties ? psUtils.normalizeApplyProperties(activeParagraphStyle.properties || {}) : (activeParagraphStyle.properties || {});
+			const props = psUtils && psUtils.normalizeApplyProperties ? psUtils.normalizeApplyProperties(style.properties || {}) : (style.properties || {});
 			const { fontIdMap: idMap } = blockPropsRef.current || {};
-			const update = resolveDerivedStyleSync(current, activeParagraphStyle, props, idMap);
+			const update = resolveDerivedStyleSync(current, style, props, idMap);
 			if (!update) {
 				return;
 			}

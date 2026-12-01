@@ -135,7 +135,7 @@ describe('unmountHookContainer()', () => {
 		delete window.wp;
 	});
 
-	test('does nothing without unmountComponentAtNode() (React 19), or with no container', () => {
+	test('does nothing without unmountComponentAtNode() (React 19 without Gutenberg\'s polyfill), or with no container', () => {
 		window.wp = { element: {} };
 		expect(unmountHookContainer(legacyRoot())).toBe(false);
 		delete window.wp;
@@ -151,6 +151,81 @@ describe('unmountHookContainer()', () => {
 		const el = legacyRoot();
 		expect(unmountHookContainer(el)).toBe(true);
 		expect(window.wp.element.unmountComponentAtNode).toHaveBeenCalledWith(el);
+	});
+
+	test('React 18: a createRoot() root (React\'s mark, no _reactRootContainer) is left alone', () => {
+		window.React = { version: '18.3.1' };
+		try {
+			window.wp = { element: { unmountComponentAtNode: jest.fn(() => true) } };
+			const el = document.createElement('div');
+			el['__reactContainer$abc'] = {};
+			expect(unmountHookContainer(el)).toBe(false);
+			expect(window.wp.element.unmountComponentAtNode).not.toHaveBeenCalled();
+		} finally {
+			delete window.React;
+		}
+	});
+});
+
+// Gutenberg's React 19 polyfill (#526): render() makes a createRoot() root
+// and keeps it in a private WeakMap, so _reactRootContainer is never set;
+// its unmountComponentAtNode() logs a deprecation warning the first time it
+// is called and returns false for a container it did not render into
+describe('unmountHookContainer() with React 19', () => {
+	let unmount;
+
+	beforeEach(() => {
+		window.React = { version: '19.3.0' };
+		unmount = jest.fn(() => true);
+		window.wp = { element: { unmountComponentAtNode: unmount } };
+	});
+
+	afterEach(() => {
+		delete window.React;
+		delete window.wp;
+	});
+
+	// A container with the mark React sets on every root's container
+	function markedRoot(value) {
+		const el = document.createElement('div');
+		el['__reactContainer$x1y2z3'] = value;
+		return el;
+	}
+
+	test('unmounts a container that React marked as a root', () => {
+		const el = markedRoot({});
+		expect(unmountHookContainer(el)).toBe(true);
+		expect(unmount.mock.calls).toEqual([ [ el ] ]);
+	});
+
+	test('reports false when the polyfill has no root for it (an extension\'s createRoot() root)', () => {
+		unmount.mockReturnValue(false);
+		expect(unmountHookContainer(markedRoot({}))).toBe(false);
+	});
+
+	test('does not call unmountComponentAtNode() (and its warning) for a container that is not a root', () => {
+		const plain = document.createElement('div');
+		// An extension's root on an element it appended: the mark is on the child
+		const parent = document.createElement('div');
+		parent.appendChild(markedRoot({}));
+		// A root that was unmounted: React sets the mark to null
+		const released = markedRoot(null);
+		[ plain, parent, released ].forEach((el) => {
+			expect(unmountHookContainer(el)).toBe(false);
+		});
+		expect(unmount).not.toHaveBeenCalled();
+	});
+
+	test('a container that left the page is unmounted after the commit', async () => {
+		const ref = hookContainerRef(() => {});
+		const el = markedRoot({});
+		document.body.appendChild(el);
+		ref(el);
+		el.remove();
+		ref(null);
+		expect(unmount).not.toHaveBeenCalled();
+		await afterMicrotasks();
+		expect(unmount.mock.calls).toEqual([ [ el ] ]);
 	});
 });
 
