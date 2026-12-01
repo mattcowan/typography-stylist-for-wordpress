@@ -132,6 +132,7 @@ Source:  assets/js/hook-container.js
 Source:  assets/js/inline-apply-rules.js
 Source:  assets/js/modal-drag-resize.js
 Source:  assets/js/new-block-tag.js
+Source:  assets/js/span-attributes.js
 Source:  assets/js/text-case.js
 Source:  assets/js/text-offsets.js
 Source:  assets/js/theme-look.js

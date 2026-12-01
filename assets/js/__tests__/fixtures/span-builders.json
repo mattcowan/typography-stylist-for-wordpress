@@ -1,0 +1,805 @@
+{
+	"description": "Exact output of buildFormatAttributes() (inline editor) and buildConvertSpanParts() (Convert to block) for each case of tests/js/span-builder-cases.js, generated from the code before #472 changed the builders. Read by assets/js/__tests__/span-builder-twins.test.js. Never edit by hand.",
+	"cases": {
+		"same": {
+			"the full state (font, weight, italic, letter spacing, line height, size, case, axes, features)": {
+				"inline": {
+					"data-feature-settings": "\"salt\" 2",
+					"data-features": "dlig,salt",
+					"data-font": "Bookmania",
+					"data-font-id": "7",
+					"data-fontweight": "700",
+					"data-fontstyle": "italic",
+					"data-textcase": "small-caps",
+					"data-fakesmallcaps": "false",
+					"data-letterspacing": "25",
+					"data-lineheight": "1.2",
+					"data-fontsize": "responsive",
+					"data-fontsize-min": "18",
+					"data-fontsize-preferred": "28",
+					"data-fontsize-max": "48",
+					"data-font-variation-settings": "\"wght\" 650, \"opsz\" 36",
+					"style": "font-feature-settings: \"salt\" 2, \"dlig\" 1; font-family: var(--font-7); font-weight: 700; font-style: italic; text-transform: none; font-variant-caps: small-caps; font-synthesis-small-caps: none; letter-spacing: 0.025em; line-height: 1.2; font-size: clamp(1.125rem, 1.75rem + 1.875vw, 3rem); font-variation-settings: \"wght\" 650, \"opsz\" 36"
+				},
+				"convert": {
+					"attributes": {
+						"data-feature-settings": "\"salt\" 2",
+						"data-features": "dlig,salt",
+						"data-font-id": "7",
+						"data-fontweight": "700",
+						"data-fontstyle": "italic",
+						"data-letterspacing": "25",
+						"data-lineheight": "1.2",
+						"data-fontsize": "responsive",
+						"data-fontsize-min": "18",
+						"data-fontsize-preferred": "28",
+						"data-fontsize-max": "48",
+						"data-textcase": "small-caps",
+						"data-fakesmallcaps": "false",
+						"data-font-variation-settings": "\"wght\" 650, \"opsz\" 36"
+					},
+					"styleString": "font-feature-settings: \"salt\" 2, \"dlig\" 1; font-family: var(--font-7); font-weight: 700; font-style: italic; letter-spacing: 0.025em; line-height: 1.2; font-size: clamp(1.125rem, 1.75rem + 1.875vw, 3rem); text-transform: none; font-variant-caps: small-caps; font-synthesis-small-caps: none; font-variation-settings: \"wght\" 650, \"opsz\" 36",
+					"sizeAttributes": {
+						"data-fontsize": "responsive",
+						"data-fontsize-min": "18",
+						"data-fontsize-preferred": "28",
+						"data-fontsize-max": "48"
+					},
+					"caseAttributes": {
+						"data-textcase": "small-caps",
+						"data-fakesmallcaps": "false"
+					}
+				}
+			},
+			"the empty state": {
+				"inline": {
+					"style": ""
+				},
+				"convert": {
+					"attributes": {},
+					"styleString": "",
+					"sizeAttributes": null,
+					"caseAttributes": {}
+				}
+			},
+			"features": {
+				"inline": {
+					"data-features": "liga,dlig",
+					"style": "font-feature-settings: \"liga\" 1, \"dlig\" 1"
+				},
+				"convert": {
+					"attributes": {
+						"data-features": "liga,dlig"
+					},
+					"styleString": "font-feature-settings: \"liga\" 1, \"dlig\" 1",
+					"sizeAttributes": null,
+					"caseAttributes": {}
+				}
+			},
+			"a raw feature value and a toggled tag it does not name": {
+				"inline": {
+					"data-feature-settings": "\"salt\" 2",
+					"data-features": "salt,liga",
+					"style": "font-feature-settings: \"salt\" 2, \"liga\" 1"
+				},
+				"convert": {
+					"attributes": {
+						"data-feature-settings": "\"salt\" 2",
+						"data-features": "salt,liga"
+					},
+					"styleString": "font-feature-settings: \"salt\" 2, \"liga\" 1",
+					"sizeAttributes": null,
+					"caseAttributes": {}
+				}
+			},
+			"a raw feature value alone": {
+				"inline": {
+					"data-feature-settings": "\"ss01\" 1, \"salt\" 3",
+					"style": "font-feature-settings: \"ss01\" 1, \"salt\" 3"
+				},
+				"convert": {
+					"attributes": {
+						"data-feature-settings": "\"ss01\" 1, \"salt\" 3"
+					},
+					"styleString": "font-feature-settings: \"ss01\" 1, \"salt\" 3",
+					"sizeAttributes": null,
+					"caseAttributes": {}
+				}
+			},
+			"a font with an ID": {
+				"inline": {
+					"data-font": "Bookmania",
+					"data-font-id": "7",
+					"style": "font-family: var(--font-7)"
+				},
+				"convert": {
+					"attributes": {
+						"data-font-id": "7"
+					},
+					"styleString": "font-family: var(--font-7)",
+					"sizeAttributes": null,
+					"caseAttributes": {}
+				}
+			},
+			"a font with an ID as a string": {
+				"inline": {
+					"data-font": "Bookmania",
+					"data-font-id": "12",
+					"style": "font-family: var(--font-12)"
+				},
+				"convert": {
+					"attributes": {
+						"data-font-id": "12"
+					},
+					"styleString": "font-family: var(--font-12)",
+					"sizeAttributes": null,
+					"caseAttributes": {}
+				}
+			},
+			"a font with no ID (a theme font)": {
+				"inline": {
+					"data-font": "Georgia",
+					"style": "font-family: Georgia"
+				},
+				"convert": {
+					"attributes": {},
+					"styleString": "font-family: Georgia",
+					"sizeAttributes": null,
+					"caseAttributes": {}
+				}
+			},
+			"a font ID with no family name": {
+				"inline": {
+					"data-font": "",
+					"data-font-id": "9",
+					"style": "font-family: var(--font-9)"
+				},
+				"convert": {
+					"attributes": {
+						"data-font-id": "9"
+					},
+					"styleString": "font-family: var(--font-9)",
+					"sizeAttributes": null,
+					"caseAttributes": {}
+				}
+			},
+			"a weight": {
+				"inline": {
+					"data-fontweight": "700",
+					"style": "font-weight: 700"
+				},
+				"convert": {
+					"attributes": {
+						"data-fontweight": "700"
+					},
+					"styleString": "font-weight: 700",
+					"sizeAttributes": null,
+					"caseAttributes": {}
+				}
+			},
+			"a weight as a number": {
+				"inline": {
+					"data-fontweight": 700,
+					"style": "font-weight: 700"
+				},
+				"convert": {
+					"attributes": {
+						"data-fontweight": "700"
+					},
+					"styleString": "font-weight: 700",
+					"sizeAttributes": null,
+					"caseAttributes": {}
+				}
+			},
+			"italic": {
+				"inline": {
+					"data-fontstyle": "italic",
+					"style": "font-style: italic"
+				},
+				"convert": {
+					"attributes": {
+						"data-fontstyle": "italic"
+					},
+					"styleString": "font-style: italic",
+					"sizeAttributes": null,
+					"caseAttributes": {}
+				}
+			},
+			"font style normal": {
+				"inline": {
+					"data-fontstyle": "normal",
+					"style": "font-style: normal"
+				},
+				"convert": {
+					"attributes": {
+						"data-fontstyle": "normal"
+					},
+					"styleString": "font-style: normal",
+					"sizeAttributes": null,
+					"caseAttributes": {}
+				}
+			},
+			"a letter spacing": {
+				"inline": {
+					"data-letterspacing": "25",
+					"style": "letter-spacing: 0.025em"
+				},
+				"convert": {
+					"attributes": {
+						"data-letterspacing": "25"
+					},
+					"styleString": "letter-spacing: 0.025em",
+					"sizeAttributes": null,
+					"caseAttributes": {}
+				}
+			},
+			"a negative letter spacing": {
+				"inline": {
+					"data-letterspacing": "-40",
+					"style": "letter-spacing: -0.04em"
+				},
+				"convert": {
+					"attributes": {
+						"data-letterspacing": "-40"
+					},
+					"styleString": "letter-spacing: -0.04em",
+					"sizeAttributes": null,
+					"caseAttributes": {}
+				}
+			},
+			"a line height": {
+				"inline": {
+					"data-lineheight": "1.2",
+					"style": "line-height: 1.2"
+				},
+				"convert": {
+					"attributes": {
+						"data-lineheight": "1.2"
+					},
+					"styleString": "line-height: 1.2",
+					"sizeAttributes": null,
+					"caseAttributes": {}
+				}
+			},
+			"a responsive size in rem": {
+				"inline": {
+					"data-fontsize": "responsive",
+					"data-fontsize-min": "16",
+					"data-fontsize-preferred": "24",
+					"data-fontsize-max": "32",
+					"style": "font-size: clamp(1rem, 1.5rem + 1vw, 2rem)"
+				},
+				"convert": {
+					"attributes": {
+						"data-fontsize": "responsive",
+						"data-fontsize-min": "16",
+						"data-fontsize-preferred": "24",
+						"data-fontsize-max": "32"
+					},
+					"styleString": "font-size: clamp(1rem, 1.5rem + 1vw, 2rem)",
+					"sizeAttributes": {
+						"data-fontsize": "responsive",
+						"data-fontsize-min": "16",
+						"data-fontsize-preferred": "24",
+						"data-fontsize-max": "32"
+					},
+					"caseAttributes": {}
+				}
+			},
+			"a responsive size in rem, slope limited for zoom": {
+				"inline": {
+					"data-fontsize": "responsive",
+					"data-fontsize-min": "16",
+					"data-fontsize-preferred": "16",
+					"data-fontsize-max": "120",
+					"style": "font-size: clamp(1rem, 1rem + 2.5vw, 7.5rem)"
+				},
+				"convert": {
+					"attributes": {
+						"data-fontsize": "responsive",
+						"data-fontsize-min": "16",
+						"data-fontsize-preferred": "16",
+						"data-fontsize-max": "120"
+					},
+					"styleString": "font-size: clamp(1rem, 1rem + 2.5vw, 7.5rem)",
+					"sizeAttributes": {
+						"data-fontsize": "responsive",
+						"data-fontsize-min": "16",
+						"data-fontsize-preferred": "16",
+						"data-fontsize-max": "120"
+					},
+					"caseAttributes": {}
+				}
+			},
+			"a responsive size in px": {
+				"inline": {
+					"data-fontsize": "responsive",
+					"data-fontsize-min": "16",
+					"data-fontsize-preferred": "24",
+					"data-fontsize-max": "32",
+					"style": "font-size: clamp(16px, 1.5rem + 1vw, 32px)"
+				},
+				"convert": {
+					"attributes": {
+						"data-fontsize": "responsive",
+						"data-fontsize-min": "16",
+						"data-fontsize-preferred": "24",
+						"data-fontsize-max": "32"
+					},
+					"styleString": "font-size: clamp(16px, 1.5rem + 1vw, 32px)",
+					"sizeAttributes": {
+						"data-fontsize": "responsive",
+						"data-fontsize-min": "16",
+						"data-fontsize-preferred": "24",
+						"data-fontsize-max": "32"
+					},
+					"caseAttributes": {}
+				}
+			},
+			"a fixed size in rem": {
+				"inline": {
+					"data-fontsize": "64",
+					"style": "font-size: 4rem"
+				},
+				"convert": {
+					"attributes": {
+						"data-fontsize": "64"
+					},
+					"styleString": "font-size: 4rem",
+					"sizeAttributes": {
+						"data-fontsize": "64"
+					},
+					"caseAttributes": {}
+				}
+			},
+			"a fixed size in px": {
+				"inline": {
+					"data-fontsize": "64",
+					"style": "font-size: 64px"
+				},
+				"convert": {
+					"attributes": {
+						"data-fontsize": "64"
+					},
+					"styleString": "font-size: 64px",
+					"sizeAttributes": {
+						"data-fontsize": "64"
+					},
+					"caseAttributes": {}
+				}
+			},
+			"a fixed size written with px": {
+				"inline": {
+					"data-fontsize": "40px",
+					"style": "font-size: 2.5rem"
+				},
+				"convert": {
+					"attributes": {
+						"data-fontsize": "40px"
+					},
+					"styleString": "font-size: 2.5rem",
+					"sizeAttributes": {
+						"data-fontsize": "40px"
+					},
+					"caseAttributes": {}
+				}
+			},
+			"a fit size (from a fit-mode paragraph style)": {
+				"inline": {
+					"data-fontsize": "responsive",
+					"data-fontsize-min": "16",
+					"data-fontsize-preferred": "24",
+					"data-fontsize-max": "32",
+					"style": "font-size: clamp(1rem, 1.5rem + 1vw, 2rem)"
+				},
+				"convert": {
+					"attributes": {
+						"data-fontsize": "responsive",
+						"data-fontsize-min": "16",
+						"data-fontsize-preferred": "24",
+						"data-fontsize-max": "32"
+					},
+					"styleString": "font-size: clamp(1rem, 1.5rem + 1vw, 2rem)",
+					"sizeAttributes": {
+						"data-fontsize": "responsive",
+						"data-fontsize-min": "16",
+						"data-fontsize-preferred": "24",
+						"data-fontsize-max": "32"
+					},
+					"caseAttributes": {}
+				}
+			},
+			"Uppercase": {
+				"inline": {
+					"data-textcase": "uppercase",
+					"style": "text-transform: uppercase; font-variant-caps: normal"
+				},
+				"convert": {
+					"attributes": {
+						"data-textcase": "uppercase"
+					},
+					"styleString": "text-transform: uppercase; font-variant-caps: normal",
+					"sizeAttributes": null,
+					"caseAttributes": {
+						"data-textcase": "uppercase"
+					}
+				}
+			},
+			"Small Caps, fake small caps on": {
+				"inline": {
+					"data-textcase": "small-caps",
+					"style": "text-transform: none; font-variant-caps: small-caps; font-synthesis-small-caps: auto"
+				},
+				"convert": {
+					"attributes": {
+						"data-textcase": "small-caps"
+					},
+					"styleString": "text-transform: none; font-variant-caps: small-caps; font-synthesis-small-caps: auto",
+					"sizeAttributes": null,
+					"caseAttributes": {
+						"data-textcase": "small-caps"
+					}
+				}
+			},
+			"All Small Caps, fake small caps off": {
+				"inline": {
+					"data-textcase": "all-small-caps",
+					"data-fakesmallcaps": "false",
+					"style": "text-transform: none; font-variant-caps: all-small-caps; font-synthesis-small-caps: none"
+				},
+				"convert": {
+					"attributes": {
+						"data-textcase": "all-small-caps",
+						"data-fakesmallcaps": "false"
+					},
+					"styleString": "text-transform: none; font-variant-caps: all-small-caps; font-synthesis-small-caps: none",
+					"sizeAttributes": null,
+					"caseAttributes": {
+						"data-textcase": "all-small-caps",
+						"data-fakesmallcaps": "false"
+					}
+				}
+			},
+			"a case value that is not a case": {
+				"inline": {
+					"style": ""
+				},
+				"convert": {
+					"attributes": {},
+					"styleString": "",
+					"sizeAttributes": null,
+					"caseAttributes": {}
+				}
+			},
+			"axes": {
+				"inline": {
+					"data-font-variation-settings": "\"wght\" 650, \"opsz\" 36",
+					"style": "font-variation-settings: \"wght\" 650, \"opsz\" 36"
+				},
+				"convert": {
+					"attributes": {
+						"data-font-variation-settings": "\"wght\" 650, \"opsz\" 36"
+					},
+					"styleString": "font-variation-settings: \"wght\" 650, \"opsz\" 36",
+					"sizeAttributes": null,
+					"caseAttributes": {}
+				}
+			},
+			"axes that are not a valid list": {
+				"inline": {
+					"style": ""
+				},
+				"convert": {
+					"attributes": {},
+					"styleString": "",
+					"sizeAttributes": null,
+					"caseAttributes": {}
+				}
+			}
+		},
+		"sanitizing": {
+			"a feature tag with a semicolon": {
+				"inline": {
+					"data-features": "liga,ss01;color:red",
+					"style": "font-feature-settings: \"liga\" 1, \"ss01;color:red\" 1"
+				},
+				"convert": {
+					"attributes": {
+						"data-features": "liga,ss01color:red"
+					},
+					"styleString": "font-feature-settings: \"liga\" 1, \"ss01color:red\" 1",
+					"sizeAttributes": null,
+					"caseAttributes": {}
+				}
+			},
+			"a feature tag that sanitizes to nothing": {
+				"inline": {
+					"data-features": "liga,\"",
+					"style": "font-feature-settings: \"liga\" 1, \"\"\" 1"
+				},
+				"convert": {
+					"attributes": {
+						"data-features": "liga"
+					},
+					"styleString": "font-feature-settings: \"liga\" 1",
+					"sizeAttributes": null,
+					"caseAttributes": {}
+				}
+			},
+			"a raw feature value with a semicolon and angle brackets": {
+				"inline": {
+					"data-feature-settings": "\"salt\" 2; color: red<b>",
+					"style": "font-feature-settings: \"salt\" 2; color: red<b>"
+				},
+				"convert": {
+					"attributes": {
+						"data-feature-settings": "\"salt\" 2 color: redb"
+					},
+					"styleString": "font-feature-settings: \"salt\" 2 color: redb",
+					"sizeAttributes": null,
+					"caseAttributes": {}
+				}
+			},
+			"a raw feature value of spaces only": {
+				"inline": {
+					"data-feature-settings": "  ",
+					"style": "font-feature-settings:   "
+				},
+				"convert": {
+					"attributes": {},
+					"styleString": "",
+					"sizeAttributes": null,
+					"caseAttributes": {}
+				}
+			},
+			"a font ID that is not positive": {
+				"inline": {
+					"data-font": "Georgia",
+					"data-font-id": "-3",
+					"style": "font-family: var(--font--3)"
+				},
+				"convert": {
+					"attributes": {},
+					"styleString": "font-family: Georgia",
+					"sizeAttributes": null,
+					"caseAttributes": {}
+				}
+			},
+			"a font ID with text after the number": {
+				"inline": {
+					"data-font": "Bookmania",
+					"data-font-id": "7x",
+					"style": "font-family: var(--font-7x)"
+				},
+				"convert": {
+					"attributes": {
+						"data-font-id": "7"
+					},
+					"styleString": "font-family: var(--font-7)",
+					"sizeAttributes": null,
+					"caseAttributes": {}
+				}
+			},
+			"a family name with quotes and a semicolon": {
+				"inline": {
+					"data-font": "\"Bad\";Font",
+					"style": "font-family: \"Bad\";Font"
+				},
+				"convert": {
+					"attributes": {},
+					"styleString": "font-family: BadFont",
+					"sizeAttributes": null,
+					"caseAttributes": {}
+				}
+			},
+			"a weight with a semicolon": {
+				"inline": {
+					"data-fontweight": "700;color:red",
+					"style": "font-weight: 700;color:red"
+				},
+				"convert": {
+					"attributes": {
+						"data-fontweight": "700color:red"
+					},
+					"styleString": "font-weight: 700color:red",
+					"sizeAttributes": null,
+					"caseAttributes": {}
+				}
+			},
+			"a weight that sanitizes to nothing": {
+				"inline": {
+					"data-fontweight": "\";",
+					"style": "font-weight: \";"
+				},
+				"convert": {
+					"attributes": {
+						"data-fontweight": ""
+					},
+					"styleString": "font-weight: ",
+					"sizeAttributes": null,
+					"caseAttributes": {}
+				}
+			},
+			"a font style with a quote": {
+				"inline": {
+					"data-fontstyle": "italic\"",
+					"style": "font-style: italic\""
+				},
+				"convert": {
+					"attributes": {
+						"data-fontstyle": "italic"
+					},
+					"styleString": "font-style: italic",
+					"sizeAttributes": null,
+					"caseAttributes": {}
+				}
+			},
+			"a letter spacing that is not a number": {
+				"inline": {
+					"data-letterspacing": "wide",
+					"style": "letter-spacing: NaNem"
+				},
+				"convert": {
+					"attributes": {},
+					"styleString": "",
+					"sizeAttributes": null,
+					"caseAttributes": {}
+				}
+			},
+			"a negative line height": {
+				"inline": {
+					"data-lineheight": "-1",
+					"style": "line-height: -1"
+				},
+				"convert": {
+					"attributes": {},
+					"styleString": "",
+					"sizeAttributes": null,
+					"caseAttributes": {}
+				}
+			},
+			"a line height with a unit": {
+				"inline": {
+					"data-lineheight": "1.5em",
+					"style": "line-height: 1.5em"
+				},
+				"convert": {
+					"attributes": {
+						"data-lineheight": "1.5"
+					},
+					"styleString": "line-height: 1.5",
+					"sizeAttributes": null,
+					"caseAttributes": {}
+				}
+			},
+			"a responsive size with a slider at 0": {
+				"inline": {
+					"data-fontsize": "responsive",
+					"data-fontsize-min": "0",
+					"data-fontsize-preferred": "24",
+					"data-fontsize-max": "32",
+					"style": "font-size: clamp(0px, 1.5rem + 2vw, 32px)"
+				},
+				"convert": {
+					"attributes": {
+						"data-fontsize": "responsive",
+						"data-fontsize-min": "16",
+						"data-fontsize-preferred": "24",
+						"data-fontsize-max": "32"
+					},
+					"styleString": "font-size: clamp(16px, 1.5rem + 1vw, 32px)",
+					"sizeAttributes": {
+						"data-fontsize": "responsive",
+						"data-fontsize-min": "16",
+						"data-fontsize-preferred": "24",
+						"data-fontsize-max": "32"
+					},
+					"caseAttributes": {}
+				}
+			}
+		},
+		"other": {
+			"the full state under a paragraph style": {
+				"inline": {
+					"data-style-id": "5",
+					"data-feature-settings": "\"salt\" 2",
+					"data-features": "dlig,salt",
+					"data-font": "Bookmania",
+					"data-font-id": "7",
+					"data-fontweight": "700",
+					"data-fontstyle": "italic",
+					"data-textcase": "small-caps",
+					"data-fakesmallcaps": "false",
+					"data-letterspacing": "25",
+					"data-lineheight": "1.2",
+					"data-fontsize": "responsive",
+					"data-fontsize-min": "18",
+					"data-fontsize-preferred": "28",
+					"data-fontsize-max": "48",
+					"data-font-variation-settings": "\"wght\" 650, \"opsz\" 36"
+				},
+				"convert": {
+					"attributes": {
+						"data-feature-settings": "\"salt\" 2",
+						"data-features": "dlig,salt",
+						"data-font-id": "7",
+						"data-fontweight": "700",
+						"data-fontstyle": "italic",
+						"data-letterspacing": "25",
+						"data-lineheight": "1.2",
+						"data-fontsize": "responsive",
+						"data-fontsize-min": "18",
+						"data-fontsize-preferred": "28",
+						"data-fontsize-max": "48",
+						"data-textcase": "small-caps",
+						"data-fakesmallcaps": "false",
+						"data-font-variation-settings": "\"wght\" 650, \"opsz\" 36"
+					},
+					"styleString": "font-feature-settings: \"salt\" 2, \"dlig\" 1; font-family: var(--font-7); font-weight: 700; font-style: italic; letter-spacing: 0.025em; line-height: 1.2; font-size: clamp(1.125rem, 1.75rem + 1.875vw, 3rem); text-transform: none; font-variant-caps: small-caps; font-synthesis-small-caps: none; font-variation-settings: \"wght\" 650, \"opsz\" 36",
+					"sizeAttributes": {
+						"data-fontsize": "responsive",
+						"data-fontsize-min": "18",
+						"data-fontsize-preferred": "28",
+						"data-fontsize-max": "48"
+					},
+					"caseAttributes": {
+						"data-textcase": "small-caps",
+						"data-fakesmallcaps": "false"
+					}
+				}
+			},
+			"a paragraph style alone": {
+				"inline": {
+					"data-style-id": "ps-3"
+				},
+				"convert": {
+					"attributes": {},
+					"styleString": "",
+					"sizeAttributes": null,
+					"caseAttributes": {}
+				}
+			},
+			"a paragraph style ID \"0\" as a string": {
+				"inline": {
+					"data-style-id": "0",
+					"data-features": "liga"
+				},
+				"convert": {
+					"attributes": {
+						"data-features": "liga"
+					},
+					"styleString": "font-feature-settings: \"liga\" 1",
+					"sizeAttributes": null,
+					"caseAttributes": {}
+				}
+			},
+			"an animation ID and a feature": {
+				"inline": {
+					"data-animation-id": "3",
+					"data-features": "liga",
+					"style": "font-feature-settings: \"liga\" 1"
+				},
+				"convert": {
+					"attributes": {
+						"data-features": "liga"
+					},
+					"styleString": "font-feature-settings: \"liga\" 1",
+					"sizeAttributes": null,
+					"caseAttributes": {}
+				}
+			},
+			"an animation ID alone": {
+				"inline": {
+					"data-animation-id": "3",
+					"style": ""
+				},
+				"convert": {
+					"attributes": {},
+					"styleString": "",
+					"sizeAttributes": null,
+					"caseAttributes": {}
+				}
+			}
+		}
+	}
+}
