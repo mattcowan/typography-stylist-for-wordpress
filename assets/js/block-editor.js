@@ -204,6 +204,46 @@ class TypographyFeaturesControl extends Component {
         // instance it never mounts (StrictMode does with SCRIPT_DEBUG on),
         // so the constructor registers nothing (#386).
         createExtensionListeners(this, FORMAT_TYPE);
+
+        // The end of a Paragraph Style edit mode (#467). Bound here,
+        // registered in componentDidMount(), removed in componentWillUnmount().
+        this._styleEditReadTimer = null;
+        this.handleStyleEditMode = this.handleStyleEditMode.bind(this);
+    }
+
+    /**
+     * A Paragraph Style edit mode ended and puts the block back as it was
+     * (#467; typost-paragraph-style-edit-mode, see HOOKS.md). The event
+     * comes before the module writes the old content back: drop the changes
+     * not applied yet, which would bring a staged value back, and after the
+     * restore has rendered, load the controls from the selection again, as
+     * opening the dialog does. Only on the block of the mode; the controls
+     * load again only while the dialog is open (a mode also ends when the
+     * dialog closes, and a change can still wait for its debounce then).
+     *
+     * @param {CustomEvent} event The edit mode event.
+     */
+    handleStyleEditMode(event) {
+        const detail = event && event.detail;
+        if (!detail || detail.active || !detail.restored || !this._isMounted) {
+            return;
+        }
+        if (detail.clientId !== wp.data.select('core/block-editor').getSelectedBlockClientId()) {
+            return;
+        }
+        this.debouncedApplySlider.cancel();
+        this.debouncedApplyDropdown.cancel();
+        this.debouncedApplyFontSize.cancel();
+        this._resetPendingChanges();
+        this._authorPickedWeight = false;
+        this._clearWeight = false;
+        clearTimeout(this._styleEditReadTimer);
+        this._styleEditReadTimer = setTimeout(() => {
+            this._styleEditReadTimer = null;
+            if (this._isMounted && this.state.isOpen) {
+                this.setState(this.readSelectionProperties());
+            }
+        }, 0);
     }
 
     /**
@@ -2287,6 +2327,7 @@ class TypographyFeaturesControl extends Component {
         // inline-editor/extension-bridge.js)
         this._isMounted = true;
         attachExtensionListeners(this, window.typostHooks, document);
+        document.addEventListener('typost-paragraph-style-edit-mode', this.handleStyleEditMode);
     }
 
     componentDidUpdate(prevProps, prevState) {
@@ -2322,6 +2363,9 @@ class TypographyFeaturesControl extends Component {
         // Extension hook listeners, filter and actions (registered in
         // componentDidMount)
         detachExtensionListeners(this);
+        document.removeEventListener('typost-paragraph-style-edit-mode', this.handleStyleEditMode);
+        clearTimeout(this._styleEditReadTimer);
+        this._styleEditReadTimer = null;
     }
 
     /**

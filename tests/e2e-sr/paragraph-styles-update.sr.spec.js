@@ -1,21 +1,25 @@
 /**
- * NVDA journey — "Update Style…" in the Quick Feature Toggles (#452).
+ * NVDA journey — "Edit Style" and "Save Style…" in the Quick Feature
+ * Toggles (#452, edit mode since #467).
  *
  * Text in a Typography Stylist block carries a scratch style. The journey
  * changes the text's letter spacing, so the panel says "This text is
- * different from the style.", then works the confirmation with keys sent
- * through NVDA: Enter on "Update Style…" (focus must land on "Cancel",
- * read with the question that names the style and says every page
- * changes), Enter on "Cancel" (focus back on "Update Style…", no request),
- * Enter on "Update Style…" again, Tab to "Yes, Update Style", Enter (one
- * request; the result is spoken politely and focus lands on the style
- * badge), and Escape (the dialog closes). It creates and deletes its own
- * style.
+ * different from the style.", then, with keys sent through NVDA: Enter on
+ * "Edit Style" (the mode starts and focus lands on the banner, read once:
+ * "Editing the style “Name”. Changes apply to all pages when you save."),
+ * Tab to "Save Style…", Enter (focus must land on "Cancel", read with the
+ * question that names the style and says every page changes), Enter on
+ * "Cancel" (focus back on "Save Style…", no request), Enter on "Save
+ * Style…" again, Tab to "Yes, Update Style", Enter (one request; the
+ * result is spoken politely and focus lands on the style badge), and
+ * Escape (the dialog closes). It creates and deletes its own style.
  *
- * The one-time hint ("To change the style, use “Update Style” at the top
- * of this dialog") and the result come through the live region after a
+ * The one-time hint ("To change the style, use “Edit Style” at the top of
+ * this dialog") and the result come through the live region after a
  * debounce or a REST round trip, after Guidepup's capture window: the
  * journey checks them in the DOM (see README, "Known harness limits").
+ *
+ * Changed for #467 and NOT RUN yet (no NVDA run in that batch).
  */
 const { nvdaTest: test } = require('@guidepup/playwright');
 const { expect } = require('@playwright/test');
@@ -67,13 +71,21 @@ test.describe('Update Style with NVDA', () => {
     const statusAfterChange = await panel.locator('.typost-ps-status').textContent().catch(() => null);
     const hintInRegion = await page.evaluate(() => (document.getElementById('a11y-speak-polite') || {}).textContent || '');
 
-    // Enter on "Update Style…": focus moves to "Cancel"
-    await panel.getByRole('button', { name: 'Update Style…' }).focus();
+    // Enter on "Edit Style": the mode starts, focus moves to the banner
+    await panel.getByRole('button', { name: 'Edit Style' }).focus();
+    await nvda.press('Enter');
+    await h.delay(1200);
+    const editStep = { phrase: await nvda.lastSpokenPhrase(), focus: await h.describeFocus(page) };
+
+    // Tab to "Save Style…", Enter: focus moves to "Cancel"
+    await nvda.press('Tab');
+    await h.delay(700);
+    const saveStep = { phrase: await nvda.lastSpokenPhrase(), focus: await h.describeFocus(page) };
     await nvda.press('Enter');
     await h.delay(900);
     const confirmStep = { phrase: await nvda.lastSpokenPhrase(), focus: await h.describeFocus(page) };
 
-    // Enter on "Cancel": focus back on "Update Style…", nothing sent
+    // Enter on "Cancel": focus back on "Save Style…", nothing sent
     const writes = [];
     page.on('request', (request) => {
       if (/paragraph-styles(%2F|\/)\d+/.test(request.url()) && request.method() !== 'GET') writes.push(request.method());
@@ -99,12 +111,14 @@ test.describe('Update Style with NVDA', () => {
     };
 
     const close = await h.closeModalWithEscape(page, nvda, '.components-modal__frame');
-    const log = await h.saveSpeechLog(nvda, 'paragraph-styles-update', { focusTitles, openPhrase, badgeAtOpen, statusAfterChange, hintInRegion, confirmStep, cancelStep, yesStep, resultStep, close });
+    const log = await h.saveSpeechLog(nvda, 'paragraph-styles-update', { focusTitles, openPhrase, badgeAtOpen, statusAfterChange, hintInRegion, editStep, saveStep, confirmStep, cancelStep, yesStep, resultStep, close });
 
     // Product assertions
     expect(badgeAtOpen).toBe(style.name);
     expect(statusAfterChange).toBe('This text is different from the style.');
-    expect(hintInRegion).toContain(`This text is different from the style “${style.name}”. To change the style, use “Update Style” at the top of this dialog.`);
+    expect(hintInRegion).toContain(`This text is different from the style “${style.name}”. To change the style, use “Edit Style” at the top of this dialog.`);
+    expect(editStep.focus.className).toContain('typost-ps-edit-banner');
+    expect(saveStep.focus.className).toContain('typost-ps-update-btn');
     expect(confirmStep.focus.className).toContain('typost-ps-confirm-cancel');
     expect(cancelStep.focus.className).toContain('typost-ps-update-btn');
     expect(cancelStep.writes).toBe(0);
@@ -114,11 +128,14 @@ test.describe('Update Style with NVDA', () => {
     expect(resultStep.polite).toContain(`“${style.name}” is updated. All text that uses this style changed.`);
     expect(close.closed, 'Escape should close the dialog from the badge').toBe(true);
 
-    // Screen-reader assertions: the confirmation is read with its question
-    expect(confirmStep.phrase, '"Cancel" should be read with the question').toMatch(/Cancel/);
+    // Screen-reader assertions: the banner is read when the mode starts,
+    // and the confirmation is read with its question
     const escapedName = style.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    expect(editStep.phrase, 'the banner should be read when the mode starts').toMatch(new RegExp('Editing the style .{0,3}' + escapedName));
+    expect(saveStep.phrase).toMatch(/Save Style/);
+    expect(confirmStep.phrase, '"Cancel" should be read with the question').toMatch(/Cancel/);
     expect(h.spoke(log, new RegExp(escapedName + '.{0,3} on all pages')), 'the question should name the style and say every page changes').toBe(true);
-    expect(cancelStep.phrase).toMatch(/Update Style/);
+    expect(cancelStep.phrase).toMatch(/Save Style/);
     expect(yesStep.phrase).toMatch(/Yes, Update Style/);
   });
 });

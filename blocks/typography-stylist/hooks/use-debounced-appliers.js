@@ -14,9 +14,10 @@ import { debounce } from '../utils';
  * Edit assigns each ref's `current` on every render, just before it returns,
  * so a debounced call always runs the apply function of the latest render.
  * The debounced functions are created once per block instance and cancelled
- * on unmount.
+ * on unmount, or all at once with cancelPendingApplies() (#467).
  *
- * @return {Object} The nine apply refs and the seven debounced functions.
+ * @return {Object} The nine apply refs, the seven debounced functions, and
+ *                  cancelPendingApplies.
  */
 export default function useDebouncedAppliers() {
 	// Refs to store the latest apply functions (to avoid stale closures in debounced functions)
@@ -116,7 +117,22 @@ export default function useDebouncedAppliers() {
 		};
 	}, []); // Empty deps - only run on unmount
 
+	// Drop every change that waits for its debounce (#467): the Paragraph
+	// Style edit mode puts the block back as it was, and a change applied
+	// after that would bring a staged value back
+	const cancelPendingApplies = () => {
+		[
+			debouncedApplyLetterSpacing, debouncedApplyLineHeight, debouncedApplyFitScale, debouncedApplyFitShift,
+			debouncedApplyFontFamily, debouncedApplyFontWeight, debouncedApplyFontSize
+		].forEach((debounced) => {
+			if (debounced && typeof debounced.cancel === 'function') {
+				debounced.cancel();
+			}
+		});
+	};
+
 	return {
+		cancelPendingApplies,
 		applyLetterSpacingRef,
 		applyLineHeightRef,
 		applyFontFamilyRef,

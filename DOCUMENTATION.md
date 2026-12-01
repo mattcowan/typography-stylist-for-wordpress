@@ -327,9 +327,14 @@ text color, and outline.
 
 To change a style on all pages:
 
-1. Change the settings of text or a block that uses the style. The Paragraph Style panel then says “This text is different from the style.” (or “This block is different from the style.”).
-2. Click “Update Style…”. The panel asks if you want to update the style, and names it.
-3. Click “Yes, Update Style”. All text and blocks that use the style change, on every page. You cannot undo this. The panel shows the result, and a screen reader announces it.
+1. Select text or a block that uses the style. In the Paragraph Style panel, click “Edit Style”. The panel says “Editing the style “Name”. Changes apply to all pages when you save.”
+2. Change the settings with the editor’s controls. The text shows each change. The panel says “This text is different from the style.” (or “This block is different from the style.”). In the dialogs, the panel stays at the top while you scroll.
+3. Click “Save Style…”. The panel asks if you want to update the style, and names it.
+4. Click “Yes, Update Style”. All text and blocks that use the style change, on every page. You cannot undo this. The panel shows the result, and a screen reader announces it.
+
+To stop without a change to the style, click “Cancel”, press Escape, close the dialog, or select another block. The text goes back as it was. While you edit a style, you cannot save the post.
+
+If you changed the text before you clicked “Edit Style”, the panel starts with that change, and “Save Style…” puts it into the style.
 
 In a core Paragraph or Heading block, “Update Style…” copies the block’s own font weight, italic, line height, letter spacing, case and a fixed font size into the style, and removes them from the block. A font or a font size from the theme’s lists, and a font size on a theme with fluid typography, stay on the block; the panel names them. “Save as New Style…” saves the settings as a new style. “Detach Style” changes the text back to independent settings.
 

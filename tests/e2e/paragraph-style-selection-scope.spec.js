@@ -167,10 +167,14 @@ async function updateAndDetach(page, createdStyleIds) {
 	const badge = modal.locator('.typost-ps-badge-name');
 	await expect(badge).toHaveText(style.name);
 
-	// Change the styled letter, then Update Style (and confirm it, #452)
+	// Change the styled letter, then save it into the style (and confirm it,
+	// #452). Since #467 "Update Style" is "Save Style…" in the edit mode; the
+	// mode starts from the text as it is, so the change is kept
 	await modal.getByRole('spinbutton', { name: 'Letter Spacing (for selected text)' }).fill('120');
 	await expect(modal.locator('.typost-ps-panel .typost-ps-status')).toHaveText('This text is different from the style.');
-	await modal.getByRole('button', { name: 'Update Style…' }).click();
+	await modal.getByRole('button', { name: 'Edit Style' }).click();
+	await expect(modal.locator('.typost-ps-panel .typost-ps-status')).toHaveText('This text is different from the style.');
+	await modal.getByRole('button', { name: 'Save Style…' }).click();
 	await modal.getByRole('button', { name: 'Yes, Update Style' }).click();
 	await expect(modal.locator('.typost-ps-panel .typost-ps-status')).toHaveText(`“${style.name}” is updated. All text that uses this style changed.`);
 	await expect(badge).toHaveText(style.name);
