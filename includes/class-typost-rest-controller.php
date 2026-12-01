@@ -672,6 +672,12 @@ class Typost_Rest_Controller {
             update_option('typost_auto_register_wp_fonts', Typost_Admin_Options::sanitize('typost_auto_register_wp_fonts', $request->get_param('auto_register_wp_fonts')));
         }
 
+        // Adobe Fonts loading (#488), a choice: same "only save what the
+        // client sent" rule. A value other than the two choices saves 'wait'.
+        if (null !== $request->get_param('adobe_fonts_loading')) {
+            update_option('typost_adobe_fonts_loading', Typost_Admin_Options::sanitize('typost_adobe_fonts_loading', $request->get_param('adobe_fonts_loading')));
+        }
+
         // Extension-registered checkbox options (see typost_admin_options_rows).
         // Keyed by the full option name, which is also the form field name.
         // Same "only save what the client sent" rule as above.

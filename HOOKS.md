@@ -398,6 +398,24 @@ add_filter('typost_content_font_ids', function($ids, $content) {
 - Results are cached per post for 12 hours with the rest of the detection. When the data behind your IDs changes, call `Typost::get_instance()->clear_font_detection_cache()`. Call it on saves, not on every request: every page then scans its fonts and builds its font CSS again. Under a persistent object cache (Redis, Memcached) it does not flush the object cache (since 2.4.0): it makes the plugin's cached values old and keeps the other cached values of the site.
 - Unlike `typost_force_enqueue_font_ids`, this loads fonts only on pages whose content references them.
 
+#### `typost_measured_layout_classes`
+
+*Since 2.4.0.* Add the classes of elements whose layout depends on measurements of their font. When Options → "Adobe Fonts loading" is "Show text first", an Adobe Fonts kit stops blocking the first paint, except when the page uses one of its fonts in such an element. Core marks fit-to-width text (`typost-fit`) and a First Letter Hang written inline (`--typost-hang`). The bundled Paragraph Styles module adds the `typost-ps-N` class of each style that has a First Letter Hang.
+
+```php
+add_filter('typost_measured_layout_classes', function($classes, $html) {
+    $classes[] = 'my-measured-headline';
+    return $classes;
+}, 10, 2);
+```
+
+**Details:**
+- `$html` is the markup that the plugin scans for the current page: the saved content, the synced patterns it uses and, in a block theme, the template rendered before `wp_head`. Return only the classes this markup can contain.
+- The fonts of a marked element are the `data-font`, `data-font-id` and `--font-N` references in the element and in its content, and the IDs that `typost_content_font_ids` returns for it.
+- An element whose opening tag names no font gets its font from the theme. Then every kit that loads on all pages, or that `typost_force_enqueue_font_ids` forces, also keeps blocking.
+- A class name can contain only letters, digits, `-` and `_`. Other entries are ignored.
+- The filter runs only on frontend requests that load a kit, with "Show text first" selected. Nothing is cached.
+
 #### `typost_export_sections`
 
 *Since 2.3.5.* Add a section to the export file that Settings → Typography Stylist → Export & Import writes and reads (#205). Core registers `presets`, `options` and `featureVisibility` with this filter, the bundled Paragraph Styles module `paragraphStyles`, and the bundled Variable Fonts module `variableFonts`. See [Export Sections](#export-sections) for the section definition and the rules a section must follow.
