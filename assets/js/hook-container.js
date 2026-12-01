@@ -9,9 +9,10 @@
  *
  * Each hook container is an empty div whose ref callback fires the hook's
  * action once (`el._hooked`). Extensions render into it with
- * `wp.element.render()`, which makes the container a legacy React root that
- * nothing unmounted: when the dialog closed or the sidebar showed another
- * block, the container left the page but the root stayed mounted, its
+ * `wp.element.render()`, which makes the container a legacy React root (or,
+ * under React 19, a root of Gutenberg's polyfill) that nothing unmounted:
+ * when the dialog closed or the sidebar showed another block, the
+ * container left the page but the root stayed mounted, its
  * effects never cleaned up, and a `wp.data` subscription in it (the
  * Paragraph Styles panel) kept calling `typost_current_editor_state` on
  * every store change, one more panel at each open.
@@ -69,23 +70,65 @@ function isOnPage(el) {
 	return !!(doc && doc.documentElement && doc.documentElement.contains(el));
 }
 
+// The property React (17 to 19) sets on every root's container, legacy or
+// createRoot(), followed by a random suffix; null after the root unmounts
+const CONTAINER_MARK = '__reactContainer$';
+
 /**
- * Unmount the legacy React root rendered into a container, if there is one.
+ * Whether the page runs React 19 or later (window.React, the `react` script
+ * that wp-element uses).
  *
- * `_reactRootContainer` is the mark `wp.element.render()` (React 16 to 18)
- * leaves on a container, and the same test `unmountComponentAtNode()` makes
- * first. Calling it on a container that is not a root does nothing, except
- * that React's development build logs an error when the container's first
- * child is itself a root (an extension's appended element), so such a
- * container is left alone. React 19 has no `unmountComponentAtNode()`
- * (and `wp.element.render()` with it): nothing to do there.
+ * @return {boolean} True for React 19 or later
+ */
+function isReact19OrLater() {
+	const react = typeof window !== 'undefined' && window.React;
+	const major = react && typeof react.version === 'string' ? parseInt(react.version, 10) : NaN;
+	return major >= 19;
+}
+
+/**
+ * Whether React has a root on the container itself.
+ *
+ * @param {Element} el The container
+ * @return {boolean} True when the container carries React's root mark
+ */
+function hasRootMark(el) {
+	return Object.keys(el).some((key) => key.indexOf(CONTAINER_MARK) === 0 && !!el[key]);
+}
+
+/**
+ * Unmount the `wp.element.render()` root rendered into a container, if there
+ * is one.
+ *
+ * React 16 to 18: `_reactRootContainer` is the mark `render()` leaves on a
+ * container, and the same test `unmountComponentAtNode()` makes first.
+ * Calling it on a container that is not a root does nothing, except that
+ * React's development build logs an error when the container's first child
+ * is itself a root (an extension's appended element), and another when the
+ * container is a `createRoot()` root. So only a container with the mark is
+ * passed to it.
+ *
+ * React 19 (the Gutenberg plugin, #526): React has no `render()` or
+ * `unmountComponentAtNode()`. Gutenberg's compatibility polyfill gives
+ * `wp.element` both: its `render()` makes a `createRoot()` root that it keeps
+ * in a private WeakMap, so `_reactRootContainer` is never set, and its
+ * `unmountComponentAtNode()` unmounts that root, or returns false for a
+ * container it did not render into (a root the extension made with
+ * `createRoot()` stays mounted). Each polyfill function logs a deprecation
+ * warning the first time it is called, so it is called only for a container
+ * that carries React's own root mark (`__reactContainer$…`): a container
+ * that is not a root, the usual case, causes no call and no warning.
  *
  * @param {Element} el The container
  * @return {boolean} True when a root was unmounted
  */
 function unmountHookContainer(el) {
 	const element = typeof window !== 'undefined' && window.wp && window.wp.element;
-	if (!el || !el._reactRootContainer || !element || typeof element.unmountComponentAtNode !== 'function') {
+	if (!el || !element || typeof element.unmountComponentAtNode !== 'function') {
+		return false;
+	}
+	const isRoot = el._reactRootContainer || (isReact19OrLater() && hasRootMark(el));
+	if (!isRoot) {
 		return false;
 	}
 	return element.unmountComponentAtNode(el) === true;

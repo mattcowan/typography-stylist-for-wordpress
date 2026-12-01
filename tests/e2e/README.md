@@ -299,6 +299,11 @@ draft. It runs in Chromium only.
 Shared helpers (open the editor, select text with the keyboard, REST
 requests as the logged-in user). Not a spec file.
 
+REST requests use the `?rest_route=` form, which works with any permalink
+setting. A DELETE, PUT or PATCH goes as POST with `X-HTTP-Method-Override`
+(`restFetch()`), as `wp.apiFetch` sends it: nginx with a common WordPress
+configuration answers 405 to those methods on `/?rest_route=` (#528).
+
 ## Writing New Tests
 
 Follow the helpers in the spec files:

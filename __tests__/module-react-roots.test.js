@@ -497,9 +497,15 @@ describe.each([ 'React 19', 'React 17' ])('with the wp.element of %s', (shape) =
 			expect(roots.map((root) => root.container.parentNode)).toEqual([ inline, qft, inspector ]);
 		}
 
+		// The panels read the state after the store change, not in the
+		// subscriber, where the block has not rendered the change yet (#527)
 		stateCalls = 0;
 		act(() => {
 			data.change();
+		});
+		expect(stateCalls).toBe(0);
+		await act(async () => {
+			await afterMutations();
 		});
 		expect(stateCalls).toBe(3);
 
@@ -513,8 +519,9 @@ describe.each([ 'React 19', 'React 17' ])('with the wp.element of %s', (shape) =
 			expect(roots.map((root) => root.unmounted)).toEqual([ true, true, false ]);
 		}
 		stateCalls = 0;
-		act(() => {
+		await act(async () => {
 			data.change();
+			await afterMutations();
 		});
 		expect(stateCalls).toBe(1);
 
@@ -523,8 +530,9 @@ describe.each([ 'React 19', 'React 17' ])('with the wp.element of %s', (shape) =
 			await afterMutations();
 		});
 		stateCalls = 0;
-		act(() => {
+		await act(async () => {
 			data.change();
+			await afterMutations();
 		});
 		expect(stateCalls).toBe(0);
 		expect(data.subscribers.size).toBe(0);

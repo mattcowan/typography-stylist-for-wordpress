@@ -117,11 +117,7 @@ async function rest(page, method, route, data) {
 		expect(nonce.ok(), 'REST nonce (is the user logged in?)').toBe(true);
 		page.__restNonce = (await nonce.text()).trim();
 	}
-	const response = await page.request.fetch(restUrl(route), {
-		method,
-		headers: { 'X-WP-Nonce': page.__restNonce },
-		data,
-	});
+	const response = await restFetch(page.request, method, route, { 'X-WP-Nonce': page.__restNonce }, data);
 	const body = await response.json().catch(() => null);
 	expect(response.ok(), `${method} ${route}: ${response.status()} ${JSON.stringify(body)}`).toBe(true);
 	return body;
@@ -132,10 +128,29 @@ function restUrl(route) {
 	return `${BASE}/?rest_route=${encodeURIComponent(routePath)}${query ? `&${query}` : ''}`;
 }
 
-// Send DELETE to each REST route, without the test's page: after a time-out
-// the page is closed. Logs in with the state that global-setup.js saved.
-// Returns one line per route that could not be deleted, for the caller to
-// report; never throws.
+// Send a REST request with a Playwright request context. GET and POST go as
+// they are. Any other method goes as POST with X-HTTP-Method-Override, as
+// wp.apiFetch sends it (#528): nginx with a common WordPress configuration
+// answers 405 to a DELETE, PUT or PATCH on /?rest_route=… before WordPress
+// runs. WordPress reads the header in WP_REST_Server::serve_request().
+function restFetch(request, method, route, headers, data) {
+	const verb = String(method).toUpperCase();
+	const options = { method: verb, headers: { ...headers } };
+	if (verb !== 'GET' && verb !== 'POST') {
+		options.method = 'POST';
+		options.headers['X-HTTP-Method-Override'] = verb;
+	}
+	if (data !== undefined) {
+		options.data = data;
+	}
+	return request.fetch(restUrl(route), options);
+}
+
+// Send DELETE to each REST route (as POST with the method override, see
+// restFetch()), without the test's page: after a time-out the page is
+// closed. Logs in with the state that global-setup.js saved. Returns one
+// line per route that could not be deleted, for the caller to report; never
+// throws.
 async function deleteWithoutPage(playwright, routes) {
 	const failures = [];
 	if (!routes.length) {
@@ -150,7 +165,7 @@ async function deleteWithoutPage(playwright, routes) {
 		}
 		const headers = { 'X-WP-Nonce': (await nonce.text()).trim() };
 		for (const route of routes) {
-			const response = await request.fetch(restUrl(route), { method: 'DELETE', headers });
+			const response = await restFetch(request, 'DELETE', route, headers);
 			if (!response.ok()) {
 				failures.push(`${route}: ${response.status()}`);
 			}
