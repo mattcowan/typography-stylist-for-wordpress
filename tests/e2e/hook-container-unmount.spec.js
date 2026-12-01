@@ -78,22 +78,38 @@ async function insertBlock(page, name, attributes) {
 }
 
 // Count the typost_current_editor_state calls made from the Paragraph
-// Styles script, from now on
+// Styles script, from now on. Each call is also filed under the last store
+// change before it (a subscriber of the test numbers the changes): each
+// mounted panel reads the state once after a burst of store changes (#527),
+// so the most calls filed under one change is the number of panels that
+// follow the store.
 async function countPanelCalls(page) {
 	await page.evaluate(() => {
 		if (!window.__zz419) {
 			const hooks = window.typostHooks;
 			const original = hooks.applyFilters;
-			window.__zz419 = { calls: 0 };
+			window.__zz419 = { calls: 0, change: 0, perChange: {} };
+			wp.data.subscribe(() => {
+				window.__zz419.change++;
+			});
 			hooks.applyFilters = function(name) {
 				if (name === 'typost_current_editor_state' && /paragraph-styles\//.test(String(new Error().stack))) {
-					window.__zz419.calls++;
+					const record = window.__zz419;
+					record.calls++;
+					record.perChange[record.change] = (record.perChange[record.change] || 0) + 1;
 				}
 				return original.apply(this, arguments);
 			};
 		}
 		window.__zz419.calls = 0;
+		window.__zz419.perChange = {};
 	});
+}
+
+// The number of panels that read the state after one store change, since
+// the last countPanelCalls()
+function panelsPerStoreChange(page) {
+	return page.evaluate(() => Math.max(0, ...Object.values(window.__zz419.perChange)));
 }
 
 // Change the editor's stores `times` times (the post title; it moves no
@@ -195,8 +211,8 @@ test('After 10 opens and closes of the inline dialog, one Paragraph Styles panel
 	let dialog = await openInlineDialog(page, style.name);
 	// The panel checks once more 150 ms after it mounts: let that pass
 	await page.waitForTimeout(500);
-	const onePanel = await callsAfterStoreChanges(page);
-	expect(onePanel).toBeGreaterThan(0);
+	expect(await callsAfterStoreChanges(page)).toBeGreaterThan(0);
+	expect(await panelsPerStoreChange(page), 'panels that follow the store, first open').toBe(1);
 	await closeDialog(page, dialog);
 	for (let i = 0; i < 9; i++) {
 		dialog = await openInlineDialog(page, style.name);
@@ -204,16 +220,14 @@ test('After 10 opens and closes of the inline dialog, one Paragraph Styles panel
 	}
 	expect(await callsAfterStoreChanges(page)).toBe(0);
 
-	// Open again: the calls of one panel, not of two or more. Each mounted
-	// panel calls once per burst of store changes (#527: a 0 ms timer, so
-	// changes in one task share a call). The count of one panel can vary by
-	// one or two with the editor's own store changes; two mounted panels
-	// call at least twice as often, and 10 left mounted 10 times as often.
+	// Open again: one panel follows the store, not two or more. The total
+	// calls depend on how the editor groups its store changes (#527), so
+	// the test counts the panels that answer one change: a panel left
+	// mounted from an earlier open answers it too.
 	dialog = await openInlineDialog(page, style.name);
 	await page.waitForTimeout(500);
-	const reopened = await callsAfterStoreChanges(page);
-	expect(reopened).toBeGreaterThan(0);
-	expect(reopened).toBeLessThan(onePanel * 2);
+	expect(await callsAfterStoreChanges(page)).toBeGreaterThan(0);
+	expect(await panelsPerStoreChange(page), 'panels that follow the store, after 10 opens').toBe(1);
 });
 
 test('The Paragraph Styles panel stops calling the state filter after the Quick Feature Toggles close', async ({ page }) => {
