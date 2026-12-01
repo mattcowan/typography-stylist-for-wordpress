@@ -82,7 +82,11 @@ async function insertBlock(page, name, attributes) {
 // change before it (a subscriber of the test numbers the changes): each
 // mounted panel reads the state once after a burst of store changes (#527),
 // so the most calls filed under one change is the number of panels that
-// follow the store.
+// follow the store, when the panels' timers run in the same burst. If the
+// editor changes a store between two panels' timers, their calls go under
+// two changes: the measure can then miss a second panel, but it cannot
+// report one that is not there. The toBe(0) checks after a close also
+// catch a panel left mounted.
 async function countPanelCalls(page) {
 	await page.evaluate(() => {
 		if (!window.__zz419) {
