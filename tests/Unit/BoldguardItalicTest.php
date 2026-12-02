@@ -100,6 +100,12 @@ class BoldguardItalicTest extends TestCase {
         $this->assertFalse($plugin->get_font_has_italic(array('font_id' => 26, 'wp_slug' => 'kit-upright', 'font_faces' => $upright)));
         // Registered, not activated, italic in the Library: the kit's own answer
         $this->assertFalse($plugin->get_font_has_italic(array('font_id' => 28, 'wp_slug' => 'kit-not-activated', 'font_faces' => $upright)));
+        // Round 3: WordPress prints the family, so the page gets only the
+        // Library faces; the kit's own italic face is not on the page
+        $italic_kit = array(array('weight' => '400', 'style' => 'normal'), array('weight' => '400', 'style' => 'italic'));
+        $this->assertFalse($plugin->get_font_has_italic(array('font_id' => 29, 'wp_slug' => 'kit-upright', 'font_faces' => $italic_kit)));
+        // Not printed by WordPress: the kit's own italic face counts
+        $this->assertTrue($plugin->get_font_has_italic(array('font_id' => 30, 'wp_slug' => 'kit-not-activated', 'font_faces' => $italic_kit)));
         // No live registration: the kit's faces only
         $this->assertFalse($plugin->get_font_has_italic(array('font_id' => 27, 'wp_slug' => 'gone', 'font_faces' => $upright)));
     }

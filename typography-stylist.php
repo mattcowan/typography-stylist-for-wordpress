@@ -2615,10 +2615,10 @@ class Typost {
      * Whether a font entry has an italic face (Boldguard, #466).
      *
      * The Font Style controls warn when italic is chosen in a font known to
-     * have no italic face. Known for an uploaded kit (its parsed faces, and
-     * also the Library's faces when WordPress prints the kit's registered
-     * family, activated in global styles, where an author can add an italic
-     * face; entry_faces_printed_by_wordpress()) and for an
+     * have no italic face. Known for an uploaded kit (its parsed faces; or,
+     * when WordPress prints the kit's registered family, activated in global
+     * styles, the Library's faces only, because the plugin then omits the
+     * kit's own @font-face; entry_faces_printed_by_wordpress()) and for an
      * adopted WordPress Font Library font (the Library's faces, by
      * `wp_slug`). Adobe Fonts and manual fonts store no faces: unknown.
      *
@@ -2631,20 +2631,19 @@ class Typost {
             return null;
         }
         if (!empty($font['font_faces']) && is_array($font['font_faces'])) {
-            $has_italic = $this->font_sources()->derive_has_italic_from_faces($font['font_faces']);
-            // A kit registered in the Font Library can get an italic face
-            // there that its own faces do not list (PR #538 review). It
-            // counts only when WordPress prints the family (activated in
-            // global styles): otherwise the plugin prints the kit's own
-            // faces and the Library's italic face never reaches the page
-            if (true !== $has_italic && !empty($font['wp_slug'])) {
+            // A kit registered in the Font Library whose family WordPress
+            // prints (activated in global styles): the plugin then omits the
+            // kit's own @font-face (enqueue_custom_fonts_optimized()), so the
+            // page has only the Library faces, which can differ from the
+            // kit's (an author can add or remove faces there). Otherwise the
+            // page has only the kit's faces (PR #538 review, rounds 1-3).
+            if (!empty($font['wp_slug'])) {
                 $bridge = $this->font_library_bridge();
-                if (method_exists($bridge, 'entry_faces_printed_by_wordpress') && $bridge->entry_faces_printed_by_wordpress($font)
-                    && true === $this->font_sources()->derive_has_italic_from_faces($bridge->get_library_font_face_styles($font['wp_slug']))) {
-                    return true;
+                if (method_exists($bridge, 'entry_faces_printed_by_wordpress') && $bridge->entry_faces_printed_by_wordpress($font)) {
+                    return $this->font_sources()->derive_has_italic_from_faces($bridge->get_library_font_face_styles($font['wp_slug']));
                 }
             }
-            return $has_italic;
+            return $this->font_sources()->derive_has_italic_from_faces($font['font_faces']);
         }
         $is_adopted = isset($font['id']) && 0 === strpos((string) $font['id'], 'wpl-');
         if ($is_adopted && !empty($font['wp_slug'])) {
