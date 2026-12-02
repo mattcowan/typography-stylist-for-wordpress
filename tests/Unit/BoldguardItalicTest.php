@@ -75,21 +75,31 @@ class BoldguardItalicTest extends TestCase {
 
     /**
      * PR #538 review: an uploaded kit registered in the Font Library can get
-     * an italic face there, which the kit's own faces do not list.
+     * an italic face there, which the kit's own faces do not list. Those
+     * Library faces count only when WordPress prints the kit's family
+     * (activated in global styles, entry_faces_printed_by_wordpress()):
+     * otherwise the plugin prints the kit's own faces, and the Library's
+     * italic face never reaches the page (round 2).
      */
-    public function test_a_registered_kit_also_reads_its_library_faces() {
+    public function test_a_registered_kit_reads_its_library_faces_only_when_wordpress_prints_them() {
         $bridge = new class {
             public function is_available() { return true; }
+            // A live registration for every slug but 'gone'
             public function entry_has_live_registration(array $entry) { return !empty($entry['wp_slug']) && 'gone' !== $entry['wp_slug']; }
+            // WordPress prints only the activated families
+            public function entry_faces_printed_by_wordpress(array $entry) { return in_array($entry['wp_slug'], array('kit-italic', 'kit-upright'), true); }
             public function get_library_font_face_styles($slug) {
-                return 'kit-italic' === $slug ? array(array('style' => 'normal'), array('style' => 'italic')) : array(array('style' => 'normal'));
+                return in_array($slug, array('kit-italic', 'kit-not-activated'), true) ? array(array('style' => 'normal'), array('style' => 'italic')) : array(array('style' => 'normal'));
             }
         };
         $plugin = $this->plugin($bridge);
         $upright = array(array('weight' => '400', 'style' => 'normal'));
+        // Registered, activated, italic in the Library: true
         $this->assertTrue($plugin->get_font_has_italic(array('font_id' => 25, 'wp_slug' => 'kit-italic', 'font_faces' => $upright)));
-        // Upright in both: still false
+        // Registered and activated, upright in both: false
         $this->assertFalse($plugin->get_font_has_italic(array('font_id' => 26, 'wp_slug' => 'kit-upright', 'font_faces' => $upright)));
+        // Registered, not activated, italic in the Library: the kit's own answer
+        $this->assertFalse($plugin->get_font_has_italic(array('font_id' => 28, 'wp_slug' => 'kit-not-activated', 'font_faces' => $upright)));
         // No live registration: the kit's faces only
         $this->assertFalse($plugin->get_font_has_italic(array('font_id' => 27, 'wp_slug' => 'gone', 'font_faces' => $upright)));
     }
