@@ -154,6 +154,7 @@ Source:  blocks/typography-stylist/components/inspector/*.js
 Source:  blocks/typography-stylist/hooks/*.js
 Source:  blocks/typography-stylist/qft/*.js
 Source:  blocks/typography-stylist/strip-styles/*.js
+Source:  blocks/typography-stylist/transforms/*.js
 Source:  assets/js/inline-editor/sanitize.js
 Source:  assets/js/font-options.js
 Source:  assets/js/font-picker.js
