@@ -722,15 +722,22 @@
 			blockScope: source !== 'inline' && !(scope && scope.applyTo === 'selection'),
 			snapshot: snapshot,
 		};
-		if (!editRegistry.start(mode)) return false;
-		setPostSavingLocked(true);
-		editUnsubscribeStore = wp.data.subscribe(onEditStoreChange);
-		if (source === 'inspector') {
-			document.addEventListener('keydown', onEditKeyDown);
-			editKeyListening = true;
+		try {
+			editRegistry.start(mode);
+		} finally {
+			// Also when a panel's listener threw: the mode is on, so it gets
+			// its lock and the listeners that end it
+			if (editRegistry.get() === mode) {
+				setPostSavingLocked(true);
+				editUnsubscribeStore = wp.data.subscribe(onEditStoreChange);
+				if (source === 'inspector') {
+					document.addEventListener('keydown', onEditKeyDown);
+					editKeyListening = true;
+				}
+				dispatchEditModeEvent(mode, true, false);
+			}
 		}
-		dispatchEditModeEvent(mode, true, false);
-		return true;
+		return editRegistry.get() === mode;
 	}
 
 	/**
@@ -740,35 +747,43 @@
 	 * yet, then the attributes go back in one change through the store
 	 * (not the block's own setter, which would list them as overrides).
 	 *
-	 * @param {string} reason Why it ends (see editModeEndRestores()).
+	 * @param {string}      reason     Why it ends (see editModeEndRestores()).
+	 * @param {Object|null} [onlyMode] End only this mode: a save that comes
+	 *                                 back after its mode has ended leaves a
+	 *                                 newer mode alone.
 	 * @return {Object|null} The mode that ended.
 	 */
-	function endStyleEdit(reason) {
-		var mode = editRegistry.end(reason);
-		if (!mode) return null;
-		if (editUnsubscribeStore) {
-			editUnsubscribeStore();
-			editUnsubscribeStore = null;
-		}
-		clearTimeout(editStoreTimer);
-		editStoreTimer = null;
-		clearTimeout(editPanelTimer);
-		editPanelTimer = null;
-		if (editKeyListening) {
-			document.removeEventListener('keydown', onEditKeyDown);
-			editKeyListening = false;
-		}
-		setPostSavingLocked(false);
-		var restores = utils.editModeEndRestores(reason);
-		dispatchEditModeEvent(mode, false, restores, reason);
-		if (restores) {
-			var store = wp.data.select('core/block-editor');
-			var patch = utils.buildEditModeRestore(mode.snapshot, store.getBlockAttributes(mode.clientId));
-			if (patch) {
-				wp.data.dispatch('core/block-editor').updateBlockAttributes(mode.clientId, patch);
-			}
-		}
-		return mode;
+	function endStyleEdit(reason, onlyMode) {
+		// The order and the failure handling are in runEditModeEnd(): the
+		// listeners and the lock go before the panels hear the end, so a
+		// panel that throws cannot leave the post locked
+		return utils.runEditModeEnd(editRegistry, reason, onlyMode || null, {
+			release: function() {
+				if (editUnsubscribeStore) {
+					editUnsubscribeStore();
+					editUnsubscribeStore = null;
+				}
+				clearTimeout(editStoreTimer);
+				editStoreTimer = null;
+				clearTimeout(editPanelTimer);
+				editPanelTimer = null;
+				if (editKeyListening) {
+					document.removeEventListener('keydown', onEditKeyDown);
+					editKeyListening = false;
+				}
+				setPostSavingLocked(false);
+			},
+			dispatch: function(mode, restores, why) {
+				dispatchEditModeEvent(mode, false, restores, why);
+			},
+			restore: function(mode) {
+				var store = wp.data.select('core/block-editor');
+				var patch = utils.buildEditModeRestore(mode.snapshot, store.getBlockAttributes(mode.clientId));
+				if (patch) {
+					wp.data.dispatch('core/block-editor').updateBlockAttributes(mode.clientId, patch);
+				}
+			},
+		});
 	}
 
 	// A panel left the page. When none of the mode's own editor is back
@@ -1270,6 +1285,10 @@
 			if (!shownStyle || styleChangesLocked()) return;
 			var style = shownStyle;
 			var source = scopeSource;
+			// The mode this save belongs to. The request can come back after
+			// it has ended (Escape, another block, the dialog closed) and a
+			// new mode has started; the save must not end that one
+			var savedMode = editRegistry.get();
 			// Read when the author confirms, not when the confirmation opened
 			var scope = resolvePanelScope(source, getCurrentState(source));
 			updater.run(style, function() {
@@ -1300,8 +1319,12 @@
 				}
 			}, function() {
 				// The style holds the staged values now: the mode ends and the
-				// block keeps them (also when the panel has gone meanwhile)
-				endStyleEdit('saved');
+				// block keeps them (also when the panel has gone meanwhile).
+				// A mode that already ended was put back then; the style still
+				// takes the values the author confirmed.
+				if (savedMode) {
+					endStyleEdit('saved', savedMode);
+				}
 			});
 		};
 

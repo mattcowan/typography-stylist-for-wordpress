@@ -332,7 +332,7 @@ To change a style on all pages:
 3. Click “Save Style…”. The panel asks if you want to update the style, and names it.
 4. Click “Yes, Update Style”. All text and blocks that use the style change, on every page. You cannot undo this. The panel shows the result, and a screen reader announces it.
 
-To stop without a change to the style, click “Cancel”, press Escape, close the dialog, or select another block. The text goes back as it was. While you edit a style, you cannot save the post.
+To stop without a change to the style, click “Cancel”, press Escape, close the dialog, or select another block. The text goes back as it was. While you edit a style, you cannot save the post, and the Typography Stylist dialog of a heading or paragraph does not offer “Convert to Typography Stylist Block”.
 
 If you changed the text before you clicked “Edit Style”, the panel starts with that change, and “Save Style…” puts it into the style.
 

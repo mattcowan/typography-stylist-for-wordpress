@@ -2397,10 +2397,18 @@
 		var panels = [];
 		var panelSeq = 0;
 
+		// Every listener hears the event, also after one that throws; the
+		// first error is thrown again once all have run, so it still shows
 		function notify(event) {
+			var failed = null;
 			listeners.slice().forEach(function (listener) {
-				listener(event);
+				try {
+					listener(event);
+				} catch (error) {
+					if (!failed) failed = { error: error };
+				}
 			});
+			if (failed) throw failed.error;
 		}
 
 		return {
@@ -2459,6 +2467,56 @@
 				});
 			},
 		};
+	}
+
+	/**
+	 * End the edit mode (#467), in the order that keeps the editor usable
+	 * when a step fails.
+	 *
+	 * 1. effects.release(): remove the mode's listeners and unlock saving.
+	 *    First, so a panel listener that throws in step 2 cannot leave the
+	 *    post locked until a reload.
+	 * 2. registry.end(reason): the panels hear the end.
+	 * 3. effects.dispatch(mode, restores, reason): the
+	 *    typost-paragraph-style-edit-mode event, before the restore, so the
+	 *    editors drop their pending changes.
+	 * 4. effects.restore(mode): put the block back, unless the reason keeps
+	 *    it (editModeEndRestores()).
+	 *
+	 * Steps 3 and 4 run also when an earlier step throws; the error is then
+	 * thrown again.
+	 *
+	 * onlyMode ends the mode only when it is still that mode: a save that
+	 * comes back after its mode ended (Escape while the request ran) must
+	 * not end a newer mode on another block.
+	 *
+	 * @param {Object}      registry createStyleEditRegistry() result.
+	 * @param {string}      reason   Why it ends.
+	 * @param {Object|null} onlyMode End only this mode (null: the current one).
+	 * @param {Object}      effects  {release, dispatch, restore}, each optional.
+	 * @return {Object|null} The mode that ended, or null.
+	 */
+	function runEditModeEnd(registry, reason, onlyMode, effects) {
+		var mode = registry && typeof registry.get === 'function' ? registry.get() : null;
+		if (!mode || (onlyMode && onlyMode !== mode)) return null;
+		var fx = effects || {};
+		var restores = editModeEndRestores(reason);
+		try {
+			// The mode ends also when the release throws: a mode left in the
+			// registry would refuse every later "Edit Style"
+			try {
+				if (typeof fx.release === 'function') fx.release();
+			} finally {
+				registry.end(reason);
+			}
+		} finally {
+			try {
+				if (typeof fx.dispatch === 'function') fx.dispatch(mode, restores, reason);
+			} finally {
+				if (restores && typeof fx.restore === 'function') fx.restore(mode);
+			}
+		}
+		return mode;
 	}
 
 	/**
@@ -4838,6 +4896,7 @@
 		editModeEndRestores: editModeEndRestores,
 		resolveEditModeEnd: resolveEditModeEnd,
 		createStyleEditRegistry: createStyleEditRegistry,
+		runEditModeEnd: runEditModeEnd,
 		resolveStylePanelView: resolveStylePanelView,
 		buildEditModeEventDetail: buildEditModeEventDetail,
 		CORE_BLOCK_STYLE_KEYS: CORE_BLOCK_STYLE_KEYS,

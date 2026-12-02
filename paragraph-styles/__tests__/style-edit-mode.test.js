@@ -11,6 +11,7 @@ const {
 	createStyleEditRegistry,
 	resolveStylePanelView,
 	buildEditModeEventDetail,
+	runEditModeEnd,
 } = require('../assets/js/lib/ps-utils');
 
 // A RichTextData stand-in: an object that converts to its HTML
@@ -193,6 +194,120 @@ describe('createStyleEditRegistry', () => {
 		const registry = createStyleEditRegistry();
 		registry.mountPanel('a', 'qft');
 		expect(registry.hasSourcePanel()).toBe(false);
+	});
+
+	test('a listener that throws does not stop the others; the error comes after', () => {
+		const registry = createStyleEditRegistry();
+		const heard = [];
+		registry.subscribe(() => {
+			throw new Error('panel');
+		});
+		registry.subscribe((event) => heard.push(event.type));
+		expect(() => registry.start(mode)).toThrow('panel');
+		expect(heard).toEqual(['start']);
+		expect(registry.get()).toBe(mode);
+		expect(() => registry.end('cancel')).toThrow('panel');
+		expect(heard).toEqual(['start', 'end']);
+		expect(registry.get()).toBeNull();
+	});
+});
+
+describe('runEditModeEnd', () => {
+	function effects() {
+		const calls = [];
+		return {
+			calls,
+			release: () => calls.push('release'),
+			dispatch: (ended, restores, reason) => calls.push(`dispatch:${ended.clientId}:${restores}:${reason}`),
+			restore: (ended) => calls.push(`restore:${ended.clientId}`),
+		};
+	}
+
+	test('ends the mode: releases first, then the event, then the restore', () => {
+		const registry = createStyleEditRegistry();
+		const mode = { clientId: 'a', styleId: 4, source: 'inspector' };
+		const order = [];
+		registry.subscribe((event) => order.push('listener:' + event.type));
+		registry.start(mode);
+		const fx = effects();
+		fx.release = () => order.push('release');
+		fx.dispatch = () => order.push('dispatch');
+		fx.restore = () => order.push('restore');
+		expect(runEditModeEnd(registry, 'cancel', null, fx)).toBe(mode);
+		expect(order).toEqual(['listener:start', 'release', 'listener:end', 'dispatch', 'restore']);
+		expect(registry.get()).toBeNull();
+	});
+
+	test('a save keeps the block: no restore', () => {
+		const registry = createStyleEditRegistry();
+		const mode = { clientId: 'a', styleId: 4, source: 'qft' };
+		registry.start(mode);
+		const fx = effects();
+		runEditModeEnd(registry, 'saved', mode, fx);
+		expect(fx.calls).toEqual(['release', 'dispatch:a:false:saved']);
+	});
+
+	test('a late save does not end a newer mode', () => {
+		// Save confirmed in mode A; A ends (Escape) while the request runs;
+		// mode B starts on another block; then the request comes back
+		const registry = createStyleEditRegistry();
+		const modeA = { clientId: 'a', styleId: 4, source: 'inspector' };
+		const modeB = { clientId: 'b', styleId: 4, source: 'inspector' };
+		registry.start(modeA);
+		const confirmed = registry.get();
+		runEditModeEnd(registry, 'escape', null, effects());
+		registry.start(modeB);
+		const fx = effects();
+		expect(runEditModeEnd(registry, 'saved', confirmed, fx)).toBeNull();
+		expect(fx.calls).toEqual([]);
+		expect(registry.get()).toBe(modeB);
+	});
+
+	test('a listener that throws still leaves the post unlocked, the event sent and the block restored', () => {
+		const registry = createStyleEditRegistry();
+		const mode = { clientId: 'a', styleId: 4, source: 'qft' };
+		registry.start(mode);
+		registry.subscribe(() => {
+			throw new Error('panel');
+		});
+		const fx = effects();
+		expect(() => runEditModeEnd(registry, 'closed', null, fx)).toThrow('panel');
+		expect(fx.calls).toEqual(['release', 'dispatch:a:true:closed', 'restore:a']);
+		expect(registry.get()).toBeNull();
+	});
+
+	test('a failing event still restores the block', () => {
+		const registry = createStyleEditRegistry();
+		registry.start({ clientId: 'a', styleId: 4, source: 'qft' });
+		const fx = effects();
+		fx.dispatch = () => {
+			throw new Error('event');
+		};
+		expect(() => runEditModeEnd(registry, 'cancel', null, fx)).toThrow('event');
+		expect(fx.calls).toEqual(['release', 'restore:a']);
+	});
+
+	test('a release that throws still ends the mode, sends the event and restores the block', () => {
+		const registry = createStyleEditRegistry();
+		registry.start({ clientId: 'a', styleId: 4, source: 'inspector' });
+		const ended = [];
+		registry.subscribe((event) => ended.push(event.type));
+		const fx = effects();
+		fx.release = () => {
+			throw new Error('unlock');
+		};
+		expect(() => runEditModeEnd(registry, 'cancel', null, fx)).toThrow('unlock');
+		// The registry is free for the next "Edit Style"
+		expect(registry.get()).toBeNull();
+		expect(ended).toEqual(['end']);
+		expect(fx.calls).toEqual(['dispatch:a:true:cancel', 'restore:a']);
+	});
+
+	test('no mode, or no registry: nothing happens', () => {
+		const fx = effects();
+		expect(runEditModeEnd(createStyleEditRegistry(), 'cancel', null, fx)).toBeNull();
+		expect(runEditModeEnd(null, 'cancel', null, fx)).toBeNull();
+		expect(fx.calls).toEqual([]);
 	});
 });
 

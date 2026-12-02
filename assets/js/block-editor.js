@@ -205,30 +205,53 @@ class TypographyFeaturesControl extends Component {
         // so the constructor registers nothing (#386).
         createExtensionListeners(this, FORMAT_TYPE);
 
-        // The end of a Paragraph Style edit mode (#467). Bound here,
-        // registered in componentDidMount(), removed in componentWillUnmount().
+        // A Paragraph Style edit mode (#467). Bound here, registered in
+        // componentDidMount(), removed in componentWillUnmount(). The block
+        // of a mode that is on, while this instance is mounted: the dialog
+        // offers no Convert then.
         this._styleEditReadTimer = null;
+        this._styleEditClientId = '';
         this.handleStyleEditMode = this.handleStyleEditMode.bind(this);
     }
 
     /**
-     * A Paragraph Style edit mode ended and puts the block back as it was
-     * (#467; typost-paragraph-style-edit-mode, see HOOKS.md). The event
-     * comes before the module writes the old content back: drop the changes
-     * not applied yet, which would bring a staged value back, and after the
-     * restore has rendered, load the controls from the selection again, as
-     * opening the dialog does. Only on the block of the mode; the controls
-     * load again only while the dialog is open (a mode also ends when the
-     * dialog closes, and a change can still wait for its debounce then).
+     * A Paragraph Style edit mode started or ended (#467;
+     * typost-paragraph-style-edit-mode, see HOOKS.md).
+     *
+     * While a mode is on for the selected block, the dialog offers no
+     * "Convert to Typography Stylist Block": the new block would take the
+     * staged values from this state and the spans, and the mode would end
+     * with nothing to put back.
+     *
+     * An end that puts the block back comes before the module writes the
+     * old content back: drop the changes not applied yet, which would bring
+     * a staged value back, and after the restore has rendered, load the
+     * controls from the selection again, as opening the dialog does. Only on
+     * the block of the mode; the controls load again only while the dialog
+     * is open (a mode also ends when the dialog closes, and a change can
+     * still wait for its debounce then).
      *
      * @param {CustomEvent} event The edit mode event.
      */
     handleStyleEditMode(event) {
         const detail = event && event.detail;
-        if (!detail || detail.active || !detail.restored || !this._isMounted) {
+        if (!detail || !this._isMounted) {
             return;
         }
-        if (detail.clientId !== wp.data.select('core/block-editor').getSelectedBlockClientId()) {
+        const selectedClientId = wp.data.select('core/block-editor').getSelectedBlockClientId();
+        if (detail.active) {
+            if (detail.clientId && detail.clientId === selectedClientId) {
+                this._styleEditClientId = detail.clientId;
+                this.forceUpdate();
+            }
+            return;
+        }
+        // Any end of the mode gives Convert back
+        if (this._styleEditClientId && this._styleEditClientId === detail.clientId) {
+            this._styleEditClientId = '';
+            this.forceUpdate();
+        }
+        if (!detail.restored || detail.clientId !== selectedClientId) {
             return;
         }
         this.debouncedApplySlider.cancel();
@@ -1744,6 +1767,12 @@ class TypographyFeaturesControl extends Component {
      * Convert current heading/paragraph to Typography Stylist block, or update existing Typography Stylist block
      */
     convertToBlock() {
+        // The dialog shows no Convert during a paragraph style edit mode
+        // (#467); a caller that still gets here must not carry its staged
+        // values into a new block
+        if (this._styleEditClientId) {
+            return;
+        }
         const { value } = this.props;
         const { dispatch, select } = wp.data;
         const { createBlock } = wp.blocks;
@@ -2366,6 +2395,8 @@ class TypographyFeaturesControl extends Component {
         document.removeEventListener('typost-paragraph-style-edit-mode', this.handleStyleEditMode);
         clearTimeout(this._styleEditReadTimer);
         this._styleEditReadTimer = null;
+        // The end event no longer reaches this instance
+        this._styleEditClientId = '';
     }
 
     /**
@@ -2384,12 +2415,20 @@ class TypographyFeaturesControl extends Component {
         const presets = typostData.presets || [];
         // Also refreshes this.fontIdMap, which the weight options read
         const fontOptions = this.getFontOptions();
+        // No Convert while a paragraph style edit mode is on for this block
+        // (#467): the new block would take the staged values, and the mode
+        // would end with nothing to put back. Said in place of the button,
+        // as the other reasons are.
+        const convertOffered = canConvert && !this._styleEditClientId;
+        const styleEditMessage = canConvert && !convertOffered
+            ? __('You can convert the block when you have saved or canceled the style edit.', 'typography-stylist')
+            : '';
         // '' when the omission needs no explanation (already a Typography
         // Stylist block, or a block type with no conversion mapping).
-        const convertBlockedMessage = canConvert ? '' : this.getConvertBlockedMessage();
+        const convertBlockedMessage = convertOffered ? '' : (styleEditMessage || this.getConvertBlockedMessage());
         // The notice recommends converting, so there it also explains an
         // unsupported block type (QA E-4)
-        const noticeBlockedMessage = canConvert ? '' : this.getConvertBlockedMessage(undefined, undefined, true);
+        const noticeBlockedMessage = convertOffered ? '' : (styleEditMessage || this.getConvertBlockedMessage(undefined, undefined, true));
         // Extension-registered toolbar buttons (v2.3.0). Rendered as real
         // ToolbarButtons so they join the toolbar's roving tabindex.
         const extensionButtons = filterToolbarButtons(
@@ -2471,7 +2510,7 @@ class TypographyFeaturesControl extends Component {
                             {/* Scrollable Content Wrapper (see the tabIndex note above) */}
                             <div className="typost-scrollable-content" tabIndex={-1}>
 
-                            {this.renderModalSections({ fixedSizePx, groupedFeatures, presets, fontOptions, convertBlockedMessage, noticeBlockedMessage })}
+                            {this.renderModalSections({ fixedSizePx, groupedFeatures, presets, fontOptions, convertBlockedMessage, noticeBlockedMessage, convertOffered })}
 
                             </div>{/* End typost-scrollable-content */}
                         </div>{/* End typost-popover-content */}
@@ -2492,9 +2531,11 @@ class TypographyFeaturesControl extends Component {
      * @return {Array} Children of typost-scrollable-content
      */
     renderModalSections(computed) {
-        const { fixedSizePx, groupedFeatures, presets, fontOptions, convertBlockedMessage, noticeBlockedMessage } = computed;
+        const { fixedSizePx, groupedFeatures, presets, fontOptions, convertBlockedMessage, noticeBlockedMessage, convertOffered } = computed;
         const state = this.state;
-        const { selectedFont, selectedFontId, fontSize, fontSizeMin, fontSizePreferred, fontSizeMax, fontWeight, letterSpacing, lineHeight, wordBoundaryWarning, canConvert, showClearConfirmation, dontShowClearWarning, fontDetectionFailed } = state;
+        const { selectedFont, selectedFontId, fontSize, fontSizeMin, fontSizePreferred, fontSizeMax, fontWeight, letterSpacing, lineHeight, wordBoundaryWarning, showClearConfirmation, dontShowClearWarning, fontDetectionFailed } = state;
+        // state.canConvert, less a paragraph style edit mode (#467)
+        const canConvert = convertOffered;
 
         // Called here, in this render pass, at the point the inline weight
         // control used to call them: the filter is extension code, so it

@@ -477,6 +477,32 @@ test('Inline dialog: the status stays in view; a second dialog that closes it en
 	await page.evaluate(() => window.__zz467second.remove());
 });
 
+test('Inline dialog: no Convert to Typography Stylist Block while the mode is on @firefox', async ({ page }) => {
+	await openNewPost(page);
+	const style = await fakeStyle(page, 'convert', { fontWeight: '300' });
+	const clientId = await page.evaluate((id) => {
+		const block = wp.blocks.createBlock('core/paragraph', { content: `Lead <span class="typost-styled" data-style-id="${id}">styled words</span> tail` });
+		wp.data.dispatch('core/block-editor').insertBlocks(block);
+		return block.clientId;
+	}, style.id);
+	await select(page, clientId, 5, 17);
+	const dialog = await openInlineDialog(page);
+	const convert = dialog.getByRole('button', { name: 'Convert to Typography Stylist Block' });
+	await expect(convert).toBeVisible();
+
+	await dialog.getByRole('button', { name: 'Edit Style' }).click();
+	await dialog.getByLabel('Case', { exact: true }).selectOption('uppercase');
+	await expect.poll(async () => (await attributesOf(page, clientId)).content).toContain('uppercase');
+	// Convert would carry the staged values into a new block, and the mode
+	// would end with nothing to put back
+	await expect(convert).toHaveCount(0);
+	await expect(dialog.locator('.typost-convert-blocked')).toHaveText('You can convert the block when you have saved or canceled the style edit.');
+
+	await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+	await expect(convert).toBeVisible();
+	await expect(dialog.locator('.typost-convert-blocked')).toHaveCount(0);
+});
+
 test('With the lock on, no panel offers Edit Style', async ({ page }) => {
 	await openNewPost(page);
 	const style = await fakeStyle(page, 'lock', { fontWeight: '300' });
