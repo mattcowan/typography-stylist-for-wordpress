@@ -137,7 +137,8 @@ function getMissingWeightFallback(weight, availableWeights) {
 	const text = String(weight).trim().toLowerCase();
 	const keywords = { normal: 400, bold: 700 };
 	let desired;
-	if (keywords[text]) {
+	// Own keys only: 'constructor' and the like are on Object.prototype
+	if (Object.prototype.hasOwnProperty.call(keywords, text)) {
 		desired = keywords[text];
 	} else if (/^\d+(\.\d+)?$/.test(text)) {
 		desired = Math.min(1000, Math.max(1, parseFloat(text)));

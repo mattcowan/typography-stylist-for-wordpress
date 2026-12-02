@@ -27,7 +27,7 @@
  * CSS fixture's cases with boldguard false (both generators).
  */
 const { test, expect } = require('@playwright/test');
-const { openNewPost, editable, select, rest, deleteWithoutPage } = require('./helpers');
+const { openNewPost, editable, select, rest, deleteWithoutPage, addAuthCookies, BASE } = require('./helpers');
 
 test.setTimeout(120000);
 
@@ -46,9 +46,11 @@ test.afterEach(async ({ playwright }) => {
 	expect(failures, 'cleanup: delete what the test made').toEqual([]);
 });
 
-// A draft with the test font in typostData. boldguard: the value to set, or
-// undefined to keep what the server sent.
-async function openDraft(page, boldguard) {
+// A draft with the test font in typostData. boldguard: the value to set
+// (true by default, so the editor-only tests do not depend on the site's
+// saved option; PR #538 review), or null to keep what the server sent.
+// Returns the value the server sent.
+async function openDraft(page, boldguard = true) {
 	await openNewPost(page);
 	const postId = await page.evaluate(() => wp.data.select('core/editor').getCurrentPostId());
 	created.push(`/wp/v2/posts/${postId}?force=true`);
@@ -57,7 +59,7 @@ async function openDraft(page, boldguard) {
 		window.typostData.manualFonts = (window.typostData.manualFonts || []).concat([{
 			font_id: id, name: 'TEMP Boldguard', font_family: 'Georgia', fallbacks: 'serif', available_weights: [ '400', '700' ],
 		}]);
-		if (value !== undefined) {
+		if (value !== null) {
 			window.typostData.boldguard = value;
 		}
 		return sent;
@@ -86,8 +88,20 @@ async function openPanel(page, title) {
 	}
 }
 
+// Whether the site's Boldguard option is on, read from the Options tab
+// (a GET; the test never saves the option). null when the box is not there.
+async function serverBoldguard(page) {
+	await addAuthCookies(page);
+	const response = await page.request.get(`${ BASE }/wp-admin/options-general.php?page=typography-stylist&tab=options`);
+	const box = /<input[^>]*id="typost_boldguard"[^>]*>/.exec(await response.text());
+	return box ? / checked=['"]checked['"]/.test(box[0]) : null;
+}
+
+const SERVER_OFF = 'the site saved Boldguard as off; these checks need the option on (the test never saves it)';
+
 test('the option is on by default: the editor data carries it', async ({ page }) => {
-	const sent = await openDraft(page);
+	const sent = await openDraft(page, null);
+	test.skip(sent === '' || sent === false, SERVER_OFF);
 	// A real boolean from PHP, "1" once localized
 	expect([ true, '1' ]).toContain(sent);
 });
@@ -266,12 +280,15 @@ async function checkFrontend(page, link, styleId, expected) {
 }
 
 test('the frontend: the block wrapper, a styled span and a paragraph style class draw no fake bold or italic @firefox', async ({ page }) => {
+	test.skip(await serverBoldguard(page) === false, SERVER_OFF);
 	const { link, styleId } = await makeFrontendPost(page);
 	await checkFrontend(page, link, styleId, ON);
 });
 
 test('the editor canvas: the block and a styled span draw no fake bold or italic @firefox', async ({ page }) => {
-	await openDraft(page);
+	// The canvas rule comes from the server, not from typostData
+	const sent = await openDraft(page, null);
+	test.skip(sent === '' || sent === false, SERVER_OFF);
 	const blockId = await insertBlock(page, 'typost/block', { content: 'Boldguard' });
 	const paragraphId = await insertBlock(page, 'core/paragraph', {
 		content: 'Plain <span class="typost-styled" data-features="liga" style="font-feature-settings: &quot;liga&quot; 1">styled</span> text',

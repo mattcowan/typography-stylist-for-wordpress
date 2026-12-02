@@ -1332,6 +1332,18 @@ class Typost {
             }
         }
 
+        // Boldguard (#466): no fake bold or italic in inline spans. On its own
+        // handle, before the font guard below: a template span with only
+        // letter spacing names no font, so a page whose content has no
+        // styling returns there, and the span still needs the rule (PR #538
+        // review). Off: no handle, no output.
+        $boldguard_css = $this->get_boldguard_css(false);
+        if ('' !== $boldguard_css) {
+            wp_register_style('typost-boldguard', false, array(), TYPOST_VERSION);
+            wp_enqueue_style('typost-boldguard');
+            wp_add_inline_style('typost-boldguard', $boldguard_css);
+        }
+
         // Only return early if NO styled content, NO always-load fonts,
         // NO fonts forced by the typost_force_enqueue_font_ids filter, and
         // NO fonts in the blocks a block theme rendered before wp_head (#481)
@@ -1348,12 +1360,6 @@ class Typost {
             array(),
             TYPOST_VERSION
         );
-
-        // Boldguard (#466): no fake bold or italic in inline spans
-        $boldguard_css = $this->get_boldguard_css(false);
-        if ('' !== $boldguard_css) {
-            wp_add_inline_style('typost-frontend', $boldguard_css);
-        }
 
         // Enqueue custom fonts only when needed
         $this->enqueue_custom_fonts_optimized();
@@ -2609,8 +2615,10 @@ class Typost {
      * Whether a font entry has an italic face (Boldguard, #466).
      *
      * The Font Style controls warn when italic is chosen in a font known to
-     * have no italic face. Known for an uploaded kit (its parsed faces) and
-     * for an adopted WordPress Font Library font (the Library's faces, by
+     * have no italic face. Known for an uploaded kit (its parsed faces, and
+     * also the Library's faces when the kit has a live Font Library
+     * registration, where an author can add an italic face) and for an
+     * adopted WordPress Font Library font (the Library's faces, by
      * `wp_slug`). Adobe Fonts and manual fonts store no faces: unknown.
      *
      * @since 2.4.0
@@ -2622,7 +2630,17 @@ class Typost {
             return null;
         }
         if (!empty($font['font_faces']) && is_array($font['font_faces'])) {
-            return $this->font_sources()->derive_has_italic_from_faces($font['font_faces']);
+            $has_italic = $this->font_sources()->derive_has_italic_from_faces($font['font_faces']);
+            // A kit registered in the Font Library can get an italic face
+            // there that its own faces do not list (PR #538 review)
+            if (true !== $has_italic && !empty($font['wp_slug'])) {
+                $bridge = $this->font_library_bridge();
+                if (method_exists($bridge, 'entry_has_live_registration') && $bridge->entry_has_live_registration($font)
+                    && true === $this->font_sources()->derive_has_italic_from_faces($bridge->get_library_font_face_styles($font['wp_slug']))) {
+                    return true;
+                }
+            }
+            return $has_italic;
         }
         $is_adopted = isset($font['id']) && 0 === strpos((string) $font['id'], 'wpl-');
         if ($is_adopted && !empty($font['wp_slug'])) {

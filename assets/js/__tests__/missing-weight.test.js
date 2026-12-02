@@ -56,7 +56,8 @@ describe('getMissingWeightFallback', () => {
 	});
 
 	test('no weight, inherit and other values that are not a weight give no warning', () => {
-		['', 'inherit', 'initial', 'bolder', 'lighter', 'abc', null, undefined, NaN, true, {}].forEach((value) => {
+		// constructor, toString, __proto__: names that Object.prototype has (PR #538 review: one crashed)
+		['', 'inherit', 'initial', 'bolder', 'lighter', 'abc', null, undefined, NaN, true, {}, 'constructor', 'toString', '__proto__', 'hasOwnProperty'].forEach((value) => {
 			expect(getMissingWeightFallback(value, REGULAR_BOLD)).toBe('');
 		});
 	});

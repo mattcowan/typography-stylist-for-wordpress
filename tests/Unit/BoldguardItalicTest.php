@@ -73,6 +73,27 @@ class BoldguardItalicTest extends TestCase {
         $this->assertTrue($this->plugin()->get_font_has_italic($kit));
     }
 
+    /**
+     * PR #538 review: an uploaded kit registered in the Font Library can get
+     * an italic face there, which the kit's own faces do not list.
+     */
+    public function test_a_registered_kit_also_reads_its_library_faces() {
+        $bridge = new class {
+            public function is_available() { return true; }
+            public function entry_has_live_registration(array $entry) { return !empty($entry['wp_slug']) && 'gone' !== $entry['wp_slug']; }
+            public function get_library_font_face_styles($slug) {
+                return 'kit-italic' === $slug ? array(array('style' => 'normal'), array('style' => 'italic')) : array(array('style' => 'normal'));
+            }
+        };
+        $plugin = $this->plugin($bridge);
+        $upright = array(array('weight' => '400', 'style' => 'normal'));
+        $this->assertTrue($plugin->get_font_has_italic(array('font_id' => 25, 'wp_slug' => 'kit-italic', 'font_faces' => $upright)));
+        // Upright in both: still false
+        $this->assertFalse($plugin->get_font_has_italic(array('font_id' => 26, 'wp_slug' => 'kit-upright', 'font_faces' => $upright)));
+        // No live registration: the kit's faces only
+        $this->assertFalse($plugin->get_font_has_italic(array('font_id' => 27, 'wp_slug' => 'gone', 'font_faces' => $upright)));
+    }
+
     public function test_an_adopted_library_font_reads_its_library_faces() {
         $bridge = new class {
             public function is_available() { return true; }
@@ -86,6 +107,49 @@ class BoldguardItalicTest extends TestCase {
         $this->assertTrue($plugin->get_font_has_italic(array('id' => 'wpl-with-italic', 'wp_slug' => 'with-italic', 'font_id' => 50)));
         $this->assertFalse($plugin->get_font_has_italic(array('id' => 'wpl-upright', 'wp_slug' => 'upright', 'font_id' => 51)));
         $this->assertNull($plugin->get_font_has_italic(array('id' => 'wpl-none', 'wp_slug' => 'none', 'font_id' => 52)));
+    }
+
+    /**
+     * PR #538 review: when theme.json declares upright faces for a Library
+     * slug and the Library holds an italic wp_font_face for it, the italic
+     * face must count. Both sources are read.
+     */
+    public function test_library_faces_are_read_from_theme_json_and_the_face_posts_together() {
+        if (!class_exists('WP_Theme_JSON_Resolver', false)) {
+            eval('class WP_Theme_JSON_Resolver { public static $settings = array(); public static function get_merged_data() { return new WP_Theme_JSON_S466(); } }
+                class WP_Theme_JSON_S466 { public function get_settings() { return WP_Theme_JSON_Resolver::$settings; } }');
+        }
+        if (!property_exists('WP_Theme_JSON_Resolver', 'settings')) {
+            $this->markTestSkipped('Another WP_Theme_JSON_Resolver is loaded.');
+        }
+        Functions\when('sanitize_title')->alias(function ($value) {
+            return strtolower(trim((string) $value));
+        });
+        Functions\when('post_type_exists')->justReturn(true);
+        $face_posts = array(
+            (object) array('ID' => 11, 'post_content' => json_encode(array('fontWeight' => '400', 'fontStyle' => 'normal'))),
+            (object) array('ID' => 12, 'post_content' => json_encode(array('fontWeight' => '400', 'fontStyle' => 'italic'))),
+        );
+        Functions\when('get_posts')->alias(function ($args) use ($face_posts) {
+            if ('wp_font_family' === $args['post_type']) {
+                return array((object) array('ID' => 10, 'post_name' => 'inter'));
+            }
+            return 'wp_font_face' === $args['post_type'] ? $face_posts : array();
+        });
+        \WP_Theme_JSON_Resolver::$settings = array('typography' => array('fontFamilies' => array('theme' => array(
+            array('slug' => 'inter', 'name' => 'Inter', 'fontFace' => array(array('fontWeight' => '400', 'fontStyle' => 'normal'))),
+        ))));
+        try {
+            $sources = new \Typost_Font_Sources();
+            $bridge = new \Typost_Font_Library_Bridge($sources);
+            $this->assertTrue($sources->derive_has_italic_from_faces($bridge->get_library_font_face_styles('inter')));
+
+            // All upright in both sources: still false
+            $face_posts[1]->post_content = json_encode(array('fontWeight' => '700', 'fontStyle' => 'normal'));
+            $this->assertFalse($sources->derive_has_italic_from_faces($bridge->get_library_font_face_styles('inter')));
+        } finally {
+            \WP_Theme_JSON_Resolver::$settings = array();
+        }
     }
 
     public function test_adobe_and_manual_fonts_are_unknown() {

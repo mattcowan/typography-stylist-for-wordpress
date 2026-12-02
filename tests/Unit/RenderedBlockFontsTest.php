@@ -72,7 +72,10 @@ class RenderedBlockFontsTest extends TestCase {
         }
 
         \WP_Font_Face_Resolver::$fonts = [];
-        $this->options = [];
+        // Boldguard off: its span rule is enqueued on every page before the
+        // font guard (#466, BoldguardOptionTest), and these tests count only
+        // what the font loading enqueues
+        $this->options = ['typost_boldguard' => '0'];
         $this->transients = [];
         $this->is_admin = false;
         $this->block_theme = true;

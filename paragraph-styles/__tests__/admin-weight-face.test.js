@@ -32,7 +32,7 @@ describe('missingWeightFallback matches its twin in assets/js/font-weights.js', 
 		null,
 		'not a list',
 	];
-	const WEIGHTS = ['', 'inherit', 'bolder', 'lighter', 'normal', 'bold', ' Bold ', 'abc', null, undefined, true, 0, 1, 100, '100', '200', '250', '300', '350', '400', '450', '500', '550', '600', '640', '650', '700', '800', '900', '950', '1000', 700, '700.5'];
+	const WEIGHTS = ['constructor', 'toString', '__proto__', '', 'inherit', 'bolder', 'lighter', 'normal', 'bold', ' Bold ', 'abc', null, undefined, true, 0, 1, 100, '100', '200', '250', '300', '350', '400', '450', '500', '550', '600', '640', '650', '700', '800', '900', '950', '1000', 700, '700.5'];
 
 	test('for every weight and list', () => {
 		let compared = 0;

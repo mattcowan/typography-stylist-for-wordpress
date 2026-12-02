@@ -703,9 +703,10 @@ class Typost_Font_Library_Bridge {
     /**
      * Collect the font-face style declarations for a Library font (#466)
      *
-     * The style twin of get_library_font_face_weights(): the merged
-     * theme.json fontFace declarations first, then the wp_font_face child
-     * posts. A face with no fontStyle is upright ('normal'). The result
+     * Like get_library_font_face_weights(), it reads the merged theme.json
+     * fontFace declarations and the wp_font_face child posts, but always
+     * both: an italic face in either source makes the font italic-capable.
+     * A face with no fontStyle is upright ('normal'). The result
      * feeds Typost_Font_Sources::derive_has_italic_from_faces().
      *
      * @since 2.4.0
@@ -741,11 +742,11 @@ class Typost_Font_Library_Bridge {
             }
         }
 
-        // Source 2: wp_font_face child posts
-        if (empty($faces)) {
-            foreach ($this->get_library_font_face_settings($slug) as $data) {
-                $faces[] = array('style' => isset($data['fontStyle']) ? (string) $data['fontStyle'] : 'normal');
-            }
+        // Source 2: wp_font_face child posts, always (PR #538 review): a
+        // theme can declare upright faces for a slug while the Library holds
+        // its italic face, and an italic face in either source counts
+        foreach ($this->get_library_font_face_settings($slug) as $data) {
+            $faces[] = array('style' => isset($data['fontStyle']) ? (string) $data['fontStyle'] : 'normal');
         }
 
         return $faces;

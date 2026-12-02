@@ -118,9 +118,58 @@ class BoldguardOptionTest extends TestCase {
         $this->assertSame('', $this->css(true));
     }
 
+    /**
+     * The span rule must not depend on the font loading guard (PR #538
+     * review): a template span with only letter spacing names no font, so
+     * on a page whose content has no styling enqueue_frontend_assets()
+     * returns before it enqueues the font CSS, and the span still needs the
+     * rule. This runs that early return: an archive page with nothing
+     * detected.
+     */
+    private function enqueueOnAnUnstyledArchivePage() {
+        $calls = array();
+        foreach (array('wp_register_style', 'wp_enqueue_style', 'wp_add_inline_style') as $function) {
+            Functions\when($function)->alias(function () use (&$calls, $function) {
+                $calls[] = array_merge(array($function), func_get_args());
+                return true;
+            });
+        }
+        Functions\when('is_singular')->justReturn(false);
+        Functions\when('apply_filters')->returnArg(2);
+        $reflection = new \ReflectionClass(\Typost::class);
+        $plugin = $reflection->newInstanceWithoutConstructor();
+        foreach (array('fonts_detected' => true, 'has_styled_content' => false, 'detected_fonts' => array(), 'forced_font_ids' => array()) as $name => $value) {
+            $property = $reflection->getProperty($name);
+            $property->setAccessible(true);
+            $property->setValue($plugin, $value);
+        }
+        $plugin->enqueue_frontend_assets();
+        return $calls;
+    }
+
+    public function test_the_span_rule_is_printed_on_a_page_the_font_guard_skips() {
+        $this->options['typost_boldguard'] = '1';
+        $calls = $this->enqueueOnAnUnstyledArchivePage();
+        $inline = array_values(array_filter($calls, function ($call) {
+            return 'wp_add_inline_style' === $call[0];
+        }));
+        $this->assertCount(1, $inline);
+        $this->assertSame('.typost-styled{font-synthesis-weight:none;font-synthesis-style:none}', $inline[0][2]);
+        $this->assertSame('typost-boldguard', $inline[0][1]);
+        // The guard still returned: no font CSS
+        $this->assertNotContains(array('wp_enqueue_style', 'typost-frontend'), array_map(function ($call) {
+            return array_slice($call, 0, 2);
+        }, $calls));
+    }
+
+    public function test_no_span_rule_and_no_handle_when_boldguard_is_off() {
+        $this->options['typost_boldguard'] = '0';
+        $this->assertSame(array(), $this->enqueueOnAnUnstyledArchivePage());
+    }
+
     public function test_the_rule_is_printed_on_the_frontend_and_in_the_editor_canvas() {
         $main = file_get_contents(TYPOST_PLUGIN_DIR . '/typography-stylist.php');
-        $this->assertMatchesRegularExpression("/wp_add_inline_style\('typost-frontend', \\\$boldguard_css\)/", $main);
+        $this->assertMatchesRegularExpression("/wp_add_inline_style\('typost-boldguard', \\\$boldguard_css\)/", $main);
         $assets = file_get_contents(TYPOST_PLUGIN_DIR . '/includes/class-typost-assets.php');
         $this->assertMatchesRegularExpression("/\\\$boldguard_css = \\\$this->typost->get_boldguard_css\(true\);\s*if \('' !== \\\$boldguard_css\) \{\s*wp_add_inline_style\('typost-block-fonts', \\\$boldguard_css\);/", $assets);
     }
