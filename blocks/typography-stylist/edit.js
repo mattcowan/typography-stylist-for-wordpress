@@ -60,6 +60,7 @@ import useQftSelectionStyles from './hooks/use-qft-selection-styles';
 import useQftModalFrame from './hooks/use-qft-modal-frame';
 import useQftModalDragListeners from './hooks/use-qft-modal-drag-listeners';
 import useParagraphStyleSync from './hooks/use-paragraph-style-sync';
+import useParagraphStyleEditMode from './hooks/use-paragraph-style-edit-mode';
 import createControlActions from './qft/control-actions';
 import createModalActions from './qft/modal-actions';
 import createSpacingActions from './qft/spacing-actions';
@@ -321,7 +322,7 @@ export default function Edit({ attributes, setAttributes: setBlockAttributes, cl
 		applyLetterSpacingRef, applyLineHeightRef, applyFontFamilyRef, applyFontWeightRef, applyFontSizeRef,
 		applyFontVariationSettingsRef, applyParagraphStyleRef, applyFitScaleRef, applyFitShiftRef,
 		debouncedApplyLetterSpacing, debouncedApplyLineHeight, debouncedApplyFitScale, debouncedApplyFitShift,
-		debouncedApplyFontFamily, debouncedApplyFontWeight, debouncedApplyFontSize
+		debouncedApplyFontFamily, debouncedApplyFontWeight, debouncedApplyFontSize, cancelPendingApplies
 	} = useDebouncedAppliers();
 
 	// The typost-apply-block-properties bridge (hooks/use-apply-block-properties.js).
@@ -596,6 +597,18 @@ export default function Edit({ attributes, setAttributes: setBlockAttributes, cl
 	applyFontFamilyRef.current = applyInlineFontFamily;
 	applyFontVariationSettingsRef.current = applyInlineFontVariationSettings;
 	applyParagraphStyleRef.current = applyInlineParagraphStyle;
+
+	// A Paragraph Style edit mode that ends puts the block back (#467):
+	// drop the pending applies, then fill the controls from the restored
+	// text, every value reset first (hooks/use-paragraph-style-edit-mode.js)
+	useParagraphStyleEditMode({
+		clientId, cancelPendingApplies, originalContentRef,
+		redetect: () => {
+			if (!isPopoverOpen || !resolvedApplyRange) return;
+			populateControlsFromDetectedStyles(null);
+			populateControlsFromDetectedStyles(parseInlineStylesAtCursor(content, resolvedApplyRange.start, resolvedApplyRange.end));
+		}
+	});
 
 	return (
 		<>

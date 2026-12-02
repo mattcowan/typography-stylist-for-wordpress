@@ -37,7 +37,7 @@ A paragraph style is a named set of typography settings, like a paragraph style 
 
 * A style holds the font, weight, italic, case (All Caps, Small Caps and others), size, letter spacing, line height, OpenType features, variable font axes, and the First Letter Hang. Fit-to-width sizes can also go into a style.
 * “Browse styles…” shows each style in its own typeface, with your selected words as the sample text. You can search the list, and group it by font family, by size mode, or by recent use.
-* Each style is one CSS class. Change a style and click “Update Style”. All text that uses the style then changes.
+* Each style is one CSS class. Click “Edit Style”, change the text, and click “Save Style…”. All text that uses the style then changes.
 * A style can be based on another style. It uses that style’s value for every setting it does not set itself, so one change to a “Body” style also changes “Caption” and the other styles based on it.
 * If the selected text already has its own settings, the editor asks before the style replaces them.
 * “Detach Style” changes styled text back to independent settings.
@@ -249,7 +249,7 @@ When you delete a font, you can choose a replacement font. Content that used the
 
 To style a whole Paragraph or Heading block, open Paragraph Style in the block sidebar and click “Browse styles…”. The style goes into the block’s “Additional CSS class(es)” field as `typost-styled typost-ps-N`. Do not remove those two classes by hand; use “Detach Style” instead.
 
-To change a style everywhere, change the settings on text or a block that uses the style, click “Update Style…”, and then “Yes, Update Style”. All text and blocks that use the style change, on every page; you cannot undo this. In a core Paragraph or Heading block, “Update Style…” copies the block’s own font weight, italic, line height, letter spacing, case and fixed font size into the style. The style browser shows 24 styles at a time. A button under the list shows the next styles.
+To change a style everywhere, select text or a block that uses the style, click “Edit Style”, change the settings, click “Save Style…”, and then “Yes, Update Style”. All text and blocks that use the style change, on every page; you cannot undo this. “Cancel” puts the text back as it was. While you edit a style, you cannot save the post. In a core Paragraph or Heading block, “Update Style…” copies the block’s own font weight, italic, line height, letter spacing, case and fixed font size into the style. The style browser shows 24 styles at a time. A button under the list shows the next styles.
 
 To base a style on another style, click “Edit” on the style in Settings → Typography Stylist → Paragraph Styles and choose a style in “Based on”. The style then uses that style’s value for every setting it does not set itself, and follows later changes to it. The card marks each value as “Inherited” or “Override”, and “Reset to Base” in the Edit form removes all overrides. When you delete a style, the styles based on it keep their look.
 

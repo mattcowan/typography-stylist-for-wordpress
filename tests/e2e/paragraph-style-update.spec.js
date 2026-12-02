@@ -2,7 +2,9 @@
  * #452: "Update Style…" in the Paragraph Style panel, and the lock on style
  * changes in the editor.
  *
- * - The block sidebar: "Update Style…" opens a confirmation that names the
+ * - The block sidebar: "Update Style…" (since #467 "Save Style…" in the
+ *   edit mode, tests/e2e/paragraph-style-edit-mode.spec.js) opens a
+ *   confirmation that names the
  *   style; "Cancel" sends nothing and gives focus back; "Yes, Update Style"
  *   sends one request, shows and speaks the result, and focuses the badge.
  * - A refused save (429) keeps the confirmation, the error and the focus,
@@ -115,13 +117,19 @@ test('Update Style… asks first; Cancel sends nothing; Yes sends one request an
 	const panel = sidebarPanel(page);
 	await expect(panel.locator('.typost-ps-badge-name')).toHaveText(style.name);
 	await expect(panel).not.toContainText('.typost-ps-');
-	await expect(panel.locator('.typost-ps-help')).toHaveText('To change this style on all pages, change this block. Then click “Update Style”.');
+	// Since #467 the update is "Save Style…" in the edit mode, and no help
+	// line says to change the block first
+	await expect(panel.locator('.typost-ps-help')).toHaveCount(0);
+	await expect(panel.getByRole('button', { name: 'Update Style…' })).toHaveCount(0);
 
 	await setSidebarNumber(page, 'Letter Spacing', 60);
 	await expect(panel.locator('.typost-ps-status')).toHaveText('This block is different from the style.');
 
 	const writes = trackWrites(page);
-	await panel.getByRole('button', { name: 'Update Style…' }).click();
+	// The mode starts from the block as it is: the change stays staged
+	await panel.getByRole('button', { name: 'Edit Style' }).click();
+	await expect(panel.locator('.typost-ps-status')).toHaveText('This block is different from the style.');
+	await panel.getByRole('button', { name: 'Save Style…' }).click();
 	await expect.poll(() => focused(page)).toContain('typost-ps-confirm-cancel');
 	const question = await page.evaluate(() => document.getElementById(document.activeElement.getAttribute('aria-describedby')).textContent);
 	expect(question).toBe(`Update “${style.name}” on all pages? The style changes to match this block. All text and blocks that use the style change. You cannot undo this.`);
@@ -129,7 +137,7 @@ test('Update Style… asks first; Cancel sends nothing; Yes sends one request an
 	await expect.poll(() => focused(page)).toContain('typost-ps-update-btn');
 	expect(writes).toEqual([]);
 
-	await panel.getByRole('button', { name: 'Update Style…' }).click();
+	await panel.getByRole('button', { name: 'Save Style…' }).click();
 	await panel.getByRole('button', { name: 'Yes, Update Style' }).click();
 	const result = `“${style.name}” is updated. All text that uses this style changed.`;
 	await expect(panel.locator('.typost-ps-status')).toHaveText(result);
@@ -159,7 +167,8 @@ test('A refused update keeps the confirmation, the error, the focus and the chan
 			: route.continue();
 	});
 
-	await panel.getByRole('button', { name: 'Update Style…' }).click();
+	await panel.getByRole('button', { name: 'Edit Style' }).click();
+	await panel.getByRole('button', { name: 'Save Style…' }).click();
 	const yes = panel.getByRole('button', { name: 'Yes, Update Style' });
 	await yes.focus();
 	await page.keyboard.press('Enter');
@@ -206,7 +215,7 @@ test('With the lock on, nothing in the panel changes a style, and Detach keeps f
 	await openSidebarPanel(page, 'Font Weight');
 	await page.getByRole('combobox', { name: 'Font Weight' }).selectOption('700');
 	await expect(panel).toContainText('Only an administrator can change this style.');
-	await expect(panel.getByRole('button', { name: /Update Style|Save as New/ })).toHaveCount(0);
+	await expect(panel.getByRole('button', { name: /Edit Style|Save Style|Update Style|Save as New/ })).toHaveCount(0);
 
 	await panel.getByRole('button', { name: 'Detach Style' }).click();
 	await expect.poll(() => focused(page)).toContain('typost-ps-panel-label');

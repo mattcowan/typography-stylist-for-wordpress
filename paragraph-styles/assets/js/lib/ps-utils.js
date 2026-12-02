@@ -2253,6 +2253,329 @@
 		return message || fallback;
 	}
 
+	// ---------------------------------------------------------------------
+	// Edit mode of the Paragraph Style panels (#467)
+	// ---------------------------------------------------------------------
+
+	// The ways an edit mode ends. Only these keep the block as it is; every
+	// other end puts the block back as it was when the mode started.
+	var EDIT_MODE_KEEPS = { saved: true, 'style-changed': true, 'block-removed': true };
+
+	// Attributes that belong to the text of a fit to width block: they go
+	// back only with the text they were measured on
+	var EDIT_MODE_TEXT_KEYS = ['content', 'fitLineSizes', 'fitWordSizes', 'fitLineHangs'];
+
+	/**
+	 * A block's attributes as the edit mode keeps them: a shallow copy, so a
+	 * later change in the store does not change the snapshot. The values are
+	 * kept as they are (content can be RichTextData, which is immutable).
+	 *
+	 * @param {Object} attributes Block attributes from the store.
+	 * @return {Object|null}
+	 */
+	function buildEditModeSnapshot(attributes) {
+		if (!attributes || typeof attributes !== 'object') return null;
+		return Object.assign({}, attributes);
+	}
+
+	// The text of a content value without its markup, to see if the author
+	// typed while the mode was on. A RichTextData value converts to its HTML.
+	function editModePlainText(content) {
+		if (content === undefined || content === null) return '';
+		return String(content).replace(/<[^>]*>/g, '');
+	}
+
+	// Two attribute values are the same: equal primitives, the same HTML for
+	// content, or the same JSON for arrays and objects (features, style)
+	function editModeValuesEqual(a, b) {
+		if (a === b) return true;
+		if (a === undefined || b === undefined || a === null || b === null) return false;
+		if (typeof a !== 'object' && typeof b !== 'object') return false;
+		if (typeof a.toHTMLString === 'function' || typeof b.toHTMLString === 'function') {
+			return String(a) === String(b);
+		}
+		try {
+			return JSON.stringify(a) === JSON.stringify(b);
+		} catch (e) {
+			return false;
+		}
+	}
+
+	/**
+	 * The attribute change that puts a block back as it was when the edit
+	 * mode started (#467): every attribute whose value changed takes the
+	 * snapshot's value, and an attribute added since is removed (undefined).
+	 *
+	 * The content goes back only when its text is the same as at the start:
+	 * the controls change only the markup (spans), and in the block sidebar
+	 * the author can type in the block while the mode is on. Typed text stays,
+	 * and with it the fit line sizes measured on it.
+	 *
+	 * @param {Object} snapshot buildEditModeSnapshot() result.
+	 * @param {Object} current  The block's attributes now.
+	 * @return {Object|null} The change for updateBlockAttributes(), or null
+	 *                       when there is nothing to change.
+	 */
+	function buildEditModeRestore(snapshot, current) {
+		if (!snapshot || !current || typeof snapshot !== 'object' || typeof current !== 'object') return null;
+		var keepText = editModePlainText(snapshot.content) !== editModePlainText(current.content);
+		var patch = {};
+		var changed = false;
+		Object.keys(snapshot).forEach(function (key) {
+			if (keepText && EDIT_MODE_TEXT_KEYS.indexOf(key) !== -1) return;
+			if (!editModeValuesEqual(snapshot[key], current[key])) {
+				patch[key] = snapshot[key];
+				changed = true;
+			}
+		});
+		Object.keys(current).forEach(function (key) {
+			if (Object.prototype.hasOwnProperty.call(snapshot, key) || current[key] === undefined) return;
+			if (keepText && EDIT_MODE_TEXT_KEYS.indexOf(key) !== -1) return;
+			patch[key] = undefined;
+			changed = true;
+		});
+		return changed ? patch : null;
+	}
+
+	/**
+	 * Whether an end of the edit mode puts the block back as it was.
+	 *
+	 * @param {string} reason 'saved', 'cancel', 'escape', 'closed',
+	 *                        'deselected', 'style-changed', 'block-removed', …
+	 * @return {boolean}
+	 */
+	function editModeEndRestores(reason) {
+		return !EDIT_MODE_KEEPS[reason];
+	}
+
+	/**
+	 * Whether the store says that the edit mode must end, and why.
+	 *
+	 * - 'block-removed': the block is gone (nothing to put back).
+	 * - 'deselected': another block, or none, is selected.
+	 * - 'style-changed': a whole-block mode, and the block no longer carries
+	 *   the style (Remove all styling, the toolbar's style browser). The
+	 *   author's later action wins, so nothing is put back. A mode on
+	 *   selected text cannot see its span's style here, so it does not check.
+	 *
+	 * @param {Object} mode  The mode (see createStyleEditRegistry()).
+	 * @param {Object} store {selectedClientId, attributes} (attributes of the
+	 *                       mode's block, null when it is gone).
+	 * @return {string} The reason, or '' to keep the mode.
+	 */
+	function resolveEditModeEnd(mode, store) {
+		if (!mode) return '';
+		var s = store || {};
+		if (!s.attributes) return 'block-removed';
+		if (s.selectedClientId !== mode.clientId) return 'deselected';
+		if (mode.blockScope) {
+			var styleClass = typeof s.attributes.styleClass === 'string' ? s.attributes.styleClass : '';
+			var match = styleClass.match(/(?:^|\s)typost-ps-([A-Za-z0-9_-]+)(?:\s|$)/);
+			if (!match || String(match[1]) !== String(mode.styleId)) return 'style-changed';
+		}
+		return '';
+	}
+
+	/**
+	 * The one edit mode of the editor (#467) and the panels that show it.
+	 *
+	 * A mode is {clientId, styleId, styleName, source, applyTo, blockScope,
+	 * snapshot}. Only one exists at a time: selecting another block ends it,
+	 * so the block sidebar and the Quick Feature Toggles of one block always
+	 * show the same mode. start() refuses a second mode; end() is safe to
+	 * call when no mode is on, so a listener that fires twice ends it once.
+	 * Listeners hear every start and end, with the reason of the end.
+	 *
+	 * The panels register while they are mounted, so a mode whose panel has
+	 * gone (its dialog closed) can be found: hasSourcePanel().
+	 *
+	 * @return {Object}
+	 */
+	function createStyleEditRegistry() {
+		var mode = null;
+		var listeners = [];
+		var panels = [];
+		var panelSeq = 0;
+
+		// Every listener hears the event, also after one that throws; the
+		// first error is thrown again once all have run, so it still shows
+		function notify(event) {
+			var failed = null;
+			listeners.slice().forEach(function (listener) {
+				try {
+					listener(event);
+				} catch (error) {
+					if (!failed) failed = { error: error };
+				}
+			});
+			if (failed) throw failed.error;
+		}
+
+		return {
+			get: function () {
+				return mode;
+			},
+			/**
+			 * @param {Object} next The mode.
+			 * @return {boolean} Whether it started.
+			 */
+			start: function (next) {
+				if (mode || !next || !next.clientId) return false;
+				mode = next;
+				notify({ type: 'start', mode: mode });
+				return true;
+			},
+			/**
+			 * @param {string} reason Why it ends.
+			 * @return {Object|null} The mode that ended, or null for none.
+			 */
+			end: function (reason) {
+				if (!mode) return null;
+				var ended = mode;
+				mode = null;
+				notify({ type: 'end', mode: ended, reason: reason || '' });
+				return ended;
+			},
+			subscribe: function (listener) {
+				listeners.push(listener);
+				return function () {
+					var index = listeners.indexOf(listener);
+					if (index !== -1) listeners.splice(index, 1);
+				};
+			},
+			/**
+			 * @param {string} clientId The panel's block.
+			 * @param {string} source   'inspector' | 'qft' | 'inline'.
+			 * @return {number} The token for unmountPanel().
+			 */
+			mountPanel: function (clientId, source) {
+				panelSeq += 1;
+				panels.push({ token: panelSeq, clientId: clientId || '', source: source || '' });
+				return panelSeq;
+			},
+			unmountPanel: function (token) {
+				panels = panels.filter(function (panel) {
+					return panel.token !== token;
+				});
+			},
+			// A panel of the mode's own editor shows it: false when the
+			// dialog or the sidebar the mode started in has gone
+			hasSourcePanel: function () {
+				if (!mode) return false;
+				return panels.some(function (panel) {
+					return panel.clientId === mode.clientId && panel.source === mode.source;
+				});
+			},
+		};
+	}
+
+	/**
+	 * End the edit mode (#467), in the order that keeps the editor usable
+	 * when a step fails.
+	 *
+	 * 1. effects.release(): remove the mode's listeners and unlock saving.
+	 *    First, so a panel listener that throws in step 2 cannot leave the
+	 *    post locked until a reload.
+	 * 2. registry.end(reason): the panels hear the end.
+	 * 3. effects.dispatch(mode, restores, reason): the
+	 *    typost-paragraph-style-edit-mode event, before the restore, so the
+	 *    editors drop their pending changes.
+	 * 4. effects.restore(mode): put the block back, unless the reason keeps
+	 *    it (editModeEndRestores()).
+	 *
+	 * Steps 3 and 4 run also when an earlier step throws; the error is then
+	 * thrown again.
+	 *
+	 * onlyMode ends the mode only when it is still that mode: a save that
+	 * comes back after its mode ended (Escape while the request ran) must
+	 * not end a newer mode on another block.
+	 *
+	 * @param {Object}      registry createStyleEditRegistry() result.
+	 * @param {string}      reason   Why it ends.
+	 * @param {Object|null} onlyMode End only this mode (null: the current one).
+	 * @param {Object}      effects  {release, dispatch, restore}, each optional.
+	 * @return {Object|null} The mode that ended, or null.
+	 */
+	function runEditModeEnd(registry, reason, onlyMode, effects) {
+		var mode = registry && typeof registry.get === 'function' ? registry.get() : null;
+		if (!mode || (onlyMode && onlyMode !== mode)) return null;
+		var fx = effects || {};
+		var restores = editModeEndRestores(reason);
+		try {
+			// The mode ends also when the release throws: a mode left in the
+			// registry would refuse every later "Edit Style"
+			try {
+				if (typeof fx.release === 'function') fx.release();
+			} finally {
+				registry.end(reason);
+			}
+		} finally {
+			try {
+				if (typeof fx.dispatch === 'function') fx.dispatch(mode, restores, reason);
+			} finally {
+				if (restores && typeof fx.restore === 'function') fx.restore(mode);
+			}
+		}
+		return mode;
+	}
+
+	/**
+	 * What the Paragraph Style panel shows while a style is active (#467).
+	 *
+	 * Out of the mode: "Edit Style" (not with the lock), "Save as New Style…"
+	 * while the text differs from its style, Detach, and "Browse styles…" in
+	 * the inline editor. "Update Style…" is part of the mode now. In the mode:
+	 * the banner, "Save Style…" and "Cancel"; the confirmation of the save
+	 * takes their place while it is open. Browse, Detach and Save as New are
+	 * hidden: another style in the middle of an edit is a different edit.
+	 *
+	 * @param {Object} args {editing, confirming, locked, modified, editorSource}
+	 * @return {Object} Flags for each part.
+	 */
+	function resolveStylePanelView(args) {
+		var a = args || {};
+		var editing = !!a.editing && !a.locked;
+		var actions = !(editing && a.confirming);
+		return {
+			banner: editing,
+			confirm: editing && !!a.confirming,
+			edit: !editing && !a.locked,
+			saveStyle: editing && actions,
+			cancelEdit: editing && actions,
+			browse: !editing && a.editorSource === 'inline',
+			saveAsNew: !editing && !a.locked && !!a.modified,
+			detach: !editing,
+			lockNote: !!a.locked && !!a.modified,
+			// The first change hint of the dialogs points to "Edit Style";
+			// in the mode the author is already there
+			hint: !editing && !a.locked && a.editorSource !== 'inspector',
+		};
+	}
+
+	/**
+	 * The detail of the typost-paragraph-style-edit-mode event: a mode
+	 * started (active) or ended, and whether the block is about to be put
+	 * back as it was (restored). The end event is sent before the restore,
+	 * so an editor can drop the changes it has not applied yet.
+	 *
+	 * @param {Object}  mode     The mode.
+	 * @param {boolean} active   True at the start.
+	 * @param {boolean} restored The block is put back (an end only).
+	 * @param {string}  [reason] Why it ended.
+	 * @return {Object}
+	 */
+	function buildEditModeEventDetail(mode, active, restored, reason) {
+		var m = mode || {};
+		return {
+			clientId: m.clientId || '',
+			styleId: m.styleId || 0,
+			source: m.source || '',
+			active: !!active,
+			restored: !active && !!restored,
+			reason: active ? '' : (reason || ''),
+		};
+	}
+
 	// The settings of a core Paragraph or Heading block that "Update Style"
 	// copies into the block's style (#452), in the order the panel lists them
 	var CORE_BLOCK_STYLE_KEYS = ['fontWeight', 'fontStyle', 'fontSize', 'lineHeight', 'letterSpacing', 'textCase'];
@@ -4568,6 +4891,14 @@
 		buildStyleUpdateProperties: buildStyleUpdateProperties,
 		isFlagEnabled: isFlagEnabled,
 		styleRequestErrorText: styleRequestErrorText,
+		buildEditModeSnapshot: buildEditModeSnapshot,
+		buildEditModeRestore: buildEditModeRestore,
+		editModeEndRestores: editModeEndRestores,
+		resolveEditModeEnd: resolveEditModeEnd,
+		createStyleEditRegistry: createStyleEditRegistry,
+		runEditModeEnd: runEditModeEnd,
+		resolveStylePanelView: resolveStylePanelView,
+		buildEditModeEventDetail: buildEditModeEventDetail,
 		CORE_BLOCK_STYLE_KEYS: CORE_BLOCK_STYLE_KEYS,
 		readCoreBlockTypography: readCoreBlockTypography,
 		isFluidTypography: isFluidTypography,

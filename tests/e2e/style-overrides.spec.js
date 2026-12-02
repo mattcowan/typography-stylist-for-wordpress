@@ -105,7 +105,9 @@ test('A sidebar change on a styled block is saved, survives Update Style from an
 	await spacing.fill('100');
 	await spacing.press('Tab');
 	await expect.poll(async () => (await attributes(page, second)).overrideKeys).toEqual([ 'letterSpacing' ]);
-	await page.getByRole('button', { name: /^Update Style/ }).first().click();
+	// "Update Style" is "Save Style…" in the edit mode since #467
+	await page.getByRole('button', { name: 'Edit Style' }).first().click();
+	await page.getByRole('button', { name: 'Save Style…' }).first().click();
 	// A confirmation, where the module asks first
 	const yes = page.getByRole('button', { name: 'Yes, Update Style' });
 	if (await yes.isVisible({ timeout: 3000 }).catch(() => false)) {
@@ -186,14 +188,16 @@ test('A block saved before its style changed follows the style without marking t
 	expect(edited).toBe(content.replace('"fontWeight":"700"', '"fontWeight":"300"'));
 	await selectBlock(page, block);
 	await expect(page.locator('.typost-ps-badge-name').first()).toHaveText(style.name);
-	await expect(page.getByRole('button', { name: /^Update Style/ })).toHaveCount(0);
+	// Not "(modified)" (since #467 no "Update Style…" shows on its own)
+	await expect(page.locator('.typost-ps-badge--modified')).toHaveCount(0);
 
 	// Undo after Update Style: the weight change is undone, and the
 	// block follows the style's new weight
 	await openPanel(page, 'Font Weight');
 	await page.getByRole('combobox', { name: 'Font Weight' }).selectOption('600');
 	await expect.poll(async () => (await attributes(page, block)).overrideKeys).toEqual([ 'fontWeight' ]);
-	await page.getByRole('button', { name: /^Update Style/ }).first().click();
+	await page.getByRole('button', { name: 'Edit Style' }).first().click();
+	await page.getByRole('button', { name: 'Save Style…' }).first().click();
 	const yes = page.getByRole('button', { name: 'Yes, Update Style' });
 	if (await yes.isVisible({ timeout: 3000 }).catch(() => false)) {
 		await yes.click();

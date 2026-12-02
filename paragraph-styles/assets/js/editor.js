@@ -10,8 +10,11 @@
  * - "Save Current Settings as Style" for new styles
  * - Style badge when a style is active, with a line that says when the text
  *   differs from the style
- * - "Update Style…" to overwrite the active style with current settings,
- *   after a confirmation (#452); also from core Paragraph and Heading blocks
+ * - "Edit Style" (#467): an edit mode in which the editor's controls change
+ *   the style. "Save Style…" overwrites the style with the current settings
+ *   after a confirmation (the "Update Style" request of #452); "Cancel"
+ *   puts the text back. Core Paragraph and Heading blocks keep their own
+ *   "Update Style…"
  * - "Save as New Style…" to create a new style from current settings
  * - With "Only administrators can change paragraph styles" on, a user
  *   without manage_options gets no button that creates or changes a style
@@ -367,8 +370,9 @@
 	}
 
 	/**
-	 * The confirmation of "Update Style…" (#452): the question, an error
-	 * after a failed request, "Cancel" and "Yes, Update Style".
+	 * The confirmation of "Update Style…" (#452; "Save Style…" in the edit
+	 * mode, #467): the question, an error after a failed request, "Cancel"
+	 * and "Yes, Update Style". Escape works as its "Cancel".
 	 *
 	 * @param {Object}   updater useStyleUpdate() result.
 	 * @param {Object}   style   The style.
@@ -384,7 +388,23 @@
 			? __('Update “%s” on all pages? The style changes to match this block. All text and blocks that use the style change. You cannot undo this.', 'typost-paragraph-styles')
 			/* translators: %s: paragraph style name. */
 			: __('Update “%s” on all pages? The style changes to match this text. All text and blocks that use the style change. You cannot undo this.', 'typost-paragraph-styles');
-		return el('div', { className: 'typost-ps-confirm' },
+		// Escape closes only the confirmation, as its Cancel does, and
+		// focus goes back to the button that opened it (#467 review).
+		// preventDefault() keeps the key from the edit mode's Escape in the
+		// block sidebar (onEditKeyDown) and from core's Modal, which both
+		// skip an event that is defaultPrevented (Modal: WordPress 7.1.5,
+		// handleEscapeKeyDown). While the request runs, cancel() does
+		// nothing, so Escape cannot end the mode in the middle of a save.
+		// Measured: without preventDefault() the closed confirmation takes
+		// the focused button out of the page before the key bubbles on, and
+		// neither listener acts; but on a busy confirmation nothing leaves
+		// the page, and the key ended the mode.
+		function onKeyDown(e) {
+			if (e.key !== 'Escape' || e.defaultPrevented) return;
+			e.preventDefault();
+			updater.cancel();
+		}
+		return el('div', { className: 'typost-ps-confirm', onKeyDown: onKeyDown },
 			el('p', { id: messageId, className: 'typost-ps-confirm-message' }, sprintf(question, style.name)),
 			error && el('p', { id: errorId, className: 'typost-ps-confirm-error' }, error),
 			el('div', { className: 'typost-ps-save-actions' },
@@ -623,6 +643,179 @@
 		return el(SelectControl, utils.buildStyleSelectProps(props));
 	}
 
+	// -------------------------------------------------------------------------
+	// Edit mode (#467): "Edit Style" changes the style with the editor's own
+	// controls. The controls keep writing the block (its attributes, or the
+	// spans of the selected text), so the text shows each change; the block
+	// is put back as it was when the mode ends without a save. While the mode
+	// is on, the post cannot be saved or autosaved: the staged values never
+	// reach the saved post.
+	// -------------------------------------------------------------------------
+
+	// The one mode of the editor; the panels subscribe to it
+	var editRegistry = utils.createStyleEditRegistry();
+	var EDIT_LOCK_NAME = 'typost-ps-style-edit';
+	// Listeners that live as long as a mode: added by startStyleEdit(),
+	// removed by endStyleEdit()
+	var editUnsubscribeStore = null;
+	var editStoreTimer = null;
+	var editPanelTimer = null;
+	var editKeyListening = false;
+
+	// Lock or unlock saving and autosaving the post. lockPostAutosaving()
+	// is newer than the plugin's oldest WordPress, so it is checked.
+	function setPostSavingLocked(locked) {
+		var editor = null;
+		try {
+			editor = window.wp && wp.data && wp.data.dispatch ? wp.data.dispatch('core/editor') : null;
+		} catch (e) {
+			editor = null;
+		}
+		if (!editor) return;
+		var save = locked ? editor.lockPostSaving : editor.unlockPostSaving;
+		var autosave = locked ? editor.lockPostAutosaving : editor.unlockPostAutosaving;
+		if (typeof save === 'function') save(EDIT_LOCK_NAME);
+		if (typeof autosave === 'function') autosave(EDIT_LOCK_NAME);
+	}
+
+	function dispatchEditModeEvent(mode, active, restored, reason) {
+		document.dispatchEvent(new CustomEvent('typost-paragraph-style-edit-mode', {
+			detail: utils.buildEditModeEventDetail(mode, active, restored, reason),
+		}));
+	}
+
+	// After a store change, once React has rendered it: another block
+	// selected, the block gone, or (a whole block) the style replaced. Not
+	// in the subscriber, which runs inside the dispatch.
+	function onEditStoreChange() {
+		if (editStoreTimer !== null) return;
+		editStoreTimer = setTimeout(function() {
+			editStoreTimer = null;
+			var mode = editRegistry.get();
+			if (!mode) return;
+			var store = wp.data.select('core/block-editor');
+			var reason = utils.resolveEditModeEnd(mode, {
+				selectedClientId: store.getSelectedBlockClientId(),
+				attributes: store.getBlockAttributes(mode.clientId),
+			});
+			if (reason) {
+				endStyleEdit(reason);
+			}
+		}, 0);
+	}
+
+	// Escape in the block sidebar ends a mode that began there. In the
+	// dialogs, Escape closes the dialog, and that ends the mode. A control
+	// that uses Escape itself (an open list) marks it as handled.
+	function onEditKeyDown(e) {
+		if (e.key !== 'Escape' || e.defaultPrevented) return;
+		var target = e.target;
+		if (!target || typeof target.closest !== 'function' || !target.closest('.block-editor-block-inspector')) return;
+		endStyleEdit('escape');
+	}
+
+	/**
+	 * Start the edit mode for a panel's style on the selected block.
+	 *
+	 * @param {string} source 'inspector' | 'qft' | 'inline'
+	 * @param {Object} style  The active style.
+	 * @param {Object} scope  resolvePanelScope() result at the click.
+	 * @return {boolean} Whether the mode started.
+	 */
+	function startStyleEdit(source, style, scope) {
+		if (!style || styleChangesLocked() || !window.wp || !wp.data) return false;
+		var store = wp.data.select('core/block-editor');
+		var clientId = store.getSelectedBlockClientId();
+		var snapshot = clientId ? utils.buildEditModeSnapshot(store.getBlockAttributes(clientId)) : null;
+		if (!snapshot) return false;
+		var mode = {
+			clientId: clientId,
+			styleId: style.id,
+			styleName: style.name,
+			source: source,
+			applyTo: scope ? scope.applyTo : undefined,
+			// The block's attributes hold the style's values: the block
+			// sidebar, and the Quick Feature Toggles with only a caret
+			blockScope: source !== 'inline' && !(scope && scope.applyTo === 'selection'),
+			snapshot: snapshot,
+		};
+		try {
+			editRegistry.start(mode);
+		} finally {
+			// Also when a panel's listener threw: the mode is on, so it gets
+			// its lock and the listeners that end it
+			if (editRegistry.get() === mode) {
+				setPostSavingLocked(true);
+				editUnsubscribeStore = wp.data.subscribe(onEditStoreChange);
+				if (source === 'inspector') {
+					document.addEventListener('keydown', onEditKeyDown);
+					editKeyListening = true;
+				}
+				dispatchEditModeEvent(mode, true, false);
+			}
+		}
+		return editRegistry.get() === mode;
+	}
+
+	/**
+	 * End the edit mode. Every end but a save (and a block that lost its
+	 * style or is gone) puts the block back as it was at the start. The
+	 * event goes first, so the editors drop changes they have not applied
+	 * yet, then the attributes go back in one change through the store
+	 * (not the block's own setter, which would list them as overrides).
+	 *
+	 * @param {string}      reason     Why it ends (see editModeEndRestores()).
+	 * @param {Object|null} [onlyMode] End only this mode: a save that comes
+	 *                                 back after its mode has ended leaves a
+	 *                                 newer mode alone.
+	 * @return {Object|null} The mode that ended.
+	 */
+	function endStyleEdit(reason, onlyMode) {
+		// The order and the failure handling are in runEditModeEnd(): the
+		// listeners and the lock go before the panels hear the end, so a
+		// panel that throws cannot leave the post locked
+		return utils.runEditModeEnd(editRegistry, reason, onlyMode || null, {
+			release: function() {
+				if (editUnsubscribeStore) {
+					editUnsubscribeStore();
+					editUnsubscribeStore = null;
+				}
+				clearTimeout(editStoreTimer);
+				editStoreTimer = null;
+				clearTimeout(editPanelTimer);
+				editPanelTimer = null;
+				if (editKeyListening) {
+					document.removeEventListener('keydown', onEditKeyDown);
+					editKeyListening = false;
+				}
+				setPostSavingLocked(false);
+			},
+			dispatch: function(mode, restores, why) {
+				dispatchEditModeEvent(mode, false, restores, why);
+			},
+			restore: function(mode) {
+				var store = wp.data.select('core/block-editor');
+				var patch = utils.buildEditModeRestore(mode.snapshot, store.getBlockAttributes(mode.clientId));
+				if (patch) {
+					wp.data.dispatch('core/block-editor').updateBlockAttributes(mode.clientId, patch);
+				}
+			},
+		});
+	}
+
+	// A panel left the page. When none of the mode's own editor is back
+	// after the current task (a remount: StrictMode, the sidebar's extra
+	// render), its dialog or the sidebar has closed, and the mode ends.
+	function checkEditSourcePanel() {
+		clearTimeout(editPanelTimer);
+		editPanelTimer = setTimeout(function() {
+			editPanelTimer = null;
+			if (editRegistry.get() && !editRegistry.hasSourcePanel()) {
+				endStyleEdit('closed');
+			}
+		}, 0);
+	}
+
 	/**
 	 * ParagraphStylesPanel component.
 	 *
@@ -680,8 +873,52 @@
 		savingRef.current   = isSaving;
 		// "Update Style…" and its confirmation (#452)
 		var updater         = useStyleUpdate(panelRef);
-		// The dialogs speak "use Update Style at the top" once (#452)
+		// The dialogs speak "use Edit Style at the top" once (#452, #467)
 		var hintSpokenRef   = useRef(false);
+
+		// The edit mode (#467). The panel belongs to the block selected when
+		// it mounted (the block sidebar and the dialogs show one block). The
+		// mode is the editor's one mode, shown here when it is on this block.
+		var panelClientIdRef = useRef(null);
+		if (panelClientIdRef.current === null) {
+			var blockStore = window.wp && wp.data ? wp.data.select('core/block-editor') : null;
+			panelClientIdRef.current = (blockStore && blockStore.getSelectedBlockClientId()) || '';
+		}
+		var registryModeState = useState(editRegistry.get());
+		var registryMode      = registryModeState[0];
+		var setRegistryMode   = registryModeState[1];
+		var editMode = registryMode && registryMode.clientId === panelClientIdRef.current && !styleChangesLocked()
+			? registryMode
+			: null;
+		var editingRef = useRef(false);
+		editingRef.current = !!editMode;
+		// Registered once, so the listener keeps the first render's updater.
+		// That works because updater.dismiss() and updater.focusTo() use only
+		// state setters and refs, which React keeps stable. A value read
+		// from a render (state, props) added to them would be stale here.
+		useEffect(function() {
+			var token = editRegistry.mountPanel(panelClientIdRef.current, editorSource);
+			setRegistryMode(editRegistry.get());
+			var unsubscribe = editRegistry.subscribe(function(event) {
+				setRegistryMode(editRegistry.get());
+				// A save ends the mode inside "Update Style"'s own success
+				// path, which shows the result and focuses the badge
+				if (event.type !== 'end' || event.reason === 'saved' || event.mode.clientId !== panelClientIdRef.current) return;
+				updater.dismiss();
+				// Save Style… and Cancel leave with the mode: focus that was
+				// on them goes to "Edit Style"
+				var panel = panelRef.current;
+				if (panel && panel.contains(panel.ownerDocument.activeElement)) {
+					updater.focusTo('.typost-ps-edit-btn');
+				}
+			});
+			return function() {
+				unsubscribe();
+				editRegistry.unmountPanel(token);
+				checkEditSourcePanel();
+			};
+		}, []); // eslint-disable-line react-hooks/exhaustive-deps -- one registration per mounted panel
+
 		function keepFocusInPanel() {
 			refocusRef.current = true;
 		}
@@ -851,6 +1088,21 @@
 			return null;
 		}, [activeStyleId, currentStyles]);
 
+		// In the edit mode the panel shows the mode's style and reads the
+		// editor the mode began in (#467): a whole-block mode begun in the
+		// sidebar stays whole-block in the Quick Feature Toggles
+		var modeStyleId = editMode ? editMode.styleId : 0;
+		var shownStyle = useMemo(function() {
+			if (!modeStyleId) return activeStyle;
+			for (var i = 0; i < currentStyles.length; i++) {
+				if (String(currentStyles[i].id) === String(modeStyleId)) {
+					return currentStyles[i];
+				}
+			}
+			return activeStyle;
+		}, [modeStyleId, activeStyle, currentStyles]);
+		var scopeSource = editMode ? editMode.source : editorSource;
+
 		// Is the editor state modified from the active style?
 		//
 		// Computed live, not memoized on [activeStyle, editorSource]: that memo
@@ -871,35 +1123,38 @@
 		var setBlockScope   = blockScopeState[1];
 
 		useEffect(function() {
-			if (!activeStyle || !window.typostHooks) {
+			if (!shownStyle || !window.typostHooks) {
 				setModified(false);
 				return undefined;
 			}
-			var editorType = editorSource === 'inspector' ? 'qft' : editorSource;
+			var editorType = scopeSource === 'inspector' ? 'qft' : scopeSource;
 			var cancelled = false;
 			// The dialogs show the panel at their top, out of view when the
 			// author changes a setting further down. The first time the text
 			// becomes different from its style, a polite message says where
-			// "Update Style" is (#452). Only a change the author makes counts:
-			// not text that differed when the dialog opened, and not the apply
-			// that made the style active (settled after the 150 ms check).
+			// "Edit Style" is (#452, #467). Only a change the author makes
+			// counts: not text that differed when the dialog opened, and not
+			// the apply that made the style active (settled after the 150 ms
+			// check). Not in the edit mode: the author is already there.
 			var settled = false;
 			var last = null;
 			var compute = function() {
 				if (cancelled) return;
 				var state = window.typostHooks.applyFilters('typost_current_editor_state', {}, editorType);
-				var scope = resolvePanelScope(editorSource, state);
-				var next = isStyleModified(scope.state, activeStyle.properties);
-				if (settled && last === false && next && editorSource !== 'inspector' && !hintSpokenRef.current && !styleChangesLocked()) {
+				var scope = resolvePanelScope(scopeSource, state);
+				var next = isStyleModified(scope.state, shownStyle.properties);
+				// .hint: a dialog (not the block sidebar) and not locked
+				if (settled && last === false && next && !editingRef.current && !hintSpokenRef.current &&
+					utils.resolveStylePanelView({ editorSource: editorSource, locked: styleChangesLocked() }).hint) {
 					hintSpokenRef.current = true;
 					speak(sprintf(
 						/* translators: %s: paragraph style name. */
-						__('This text is different from the style “%s”. To change the style, use “Update Style” at the top of this dialog.', 'typost-paragraph-styles'),
-						activeStyle.name
+						__('This text is different from the style “%s”. To change the style, use “Edit Style” at the top of this dialog.', 'typost-paragraph-styles'),
+						shownStyle.name
 					), 'polite');
 				}
 				last = next;
-				var block = editorSource !== 'inline' && scope.applyTo !== 'selection';
+				var block = scopeSource !== 'inline' && scope.applyTo !== 'selection';
 				setBlockScope(function(prev) { return prev === block ? prev : block; });
 				setModified(function(prev) { return prev === next ? prev : next; });
 			};
@@ -939,7 +1194,7 @@
 				clearTimeout(changeTimer);
 				unsubscribe();
 			};
-		}, [activeStyle, editorSource]);
+		}, [shownStyle, scopeSource]);
 
 		// A result belongs to the moment after an update: once the text
 		// differs from its style again, the panel says that instead
@@ -960,10 +1215,12 @@
 			}
 		}, [activeStyleId]); // eslint-disable-line react-hooks/exhaustive-deps -- reacts to a new style only
 
-		// Get current editor state for saving
-		function getCurrentState() {
+		// Get current editor state for saving: this panel's editor, or the
+		// one an edit mode began in
+		function getCurrentState(source) {
 			if (window.typostHooks) {
-				var editorType = editorSource === 'inspector' ? 'qft' : editorSource;
+				var from = source || editorSource;
+				var editorType = from === 'inspector' ? 'qft' : from;
 				return window.typostHooks.applyFilters('typost_current_editor_state', {}, editorType);
 			}
 			return {};
@@ -1042,20 +1299,28 @@
 			});
 		}, [styleName, currentStyles, editorSource]);
 
-		// "Yes, Update Style" in the confirmation: write the text's look into
-		// the style, with one PATCH (#452; the request is sendStyleUpdate())
+		// "Yes, Update Style" in the confirmation of "Save Style…": write the
+		// text's look into the style, with one PATCH (#452; the request is
+		// sendStyleUpdate()). Part of the edit mode since #467: the mode's
+		// style, read from the editor the mode began in.
 		var onUpdateStyle = function() {
-			if (!activeStyle || styleChangesLocked()) return;
+			if (!shownStyle || styleChangesLocked()) return;
+			var style = shownStyle;
+			var source = scopeSource;
+			// The mode this save belongs to. The request can come back after
+			// it has ended (Escape, another block, the dialog closed) and a
+			// new mode has started; the save must not end that one
+			var savedMode = editRegistry.get();
 			// Read when the author confirms, not when the confirmation opened
-			var scope = resolvePanelScope(editorSource, getCurrentState());
-			updater.run(activeStyle, function() {
+			var scope = resolvePanelScope(source, getCurrentState(source));
+			updater.run(style, function() {
 				// Keeps block-only properties (the hang) the inline editor
 				// cannot report, nor a selection in the Quick Feature Toggles
 				// (#303). A style based on another sends only what differs from
 				// its parent (#200), so values equal to the parent's stay
 				// inherited.
-				return buildStyleUpdateProperties(scope.state, activeStyle, currentStyles, getNewFontSizeUnit());
-			}, currentStyles, editorSource, function(result) {
+				return buildStyleUpdateProperties(scope.state, style, currentStyles, getNewFontSizeUnit());
+			}, currentStyles, source, function(result) {
 				setCurrentStyles(result.styles);
 				// The text carries the change as its own values: a declaration
 				// that beats the style's class (the Quick Feature Toggles, and
@@ -1069,13 +1334,33 @@
 				// apply goes to the host's saved selection, which is gone once
 				// its dialog closed, and an apply then would land on whatever
 				// text is selected by now.
-				if (scope.applyTo === 'selection' || editorSource === 'inline') {
+				if (scope.applyTo === 'selection' || source === 'inline') {
 					// A cancelled apply puts this style back on the badge
 					rememberActive();
-					dispatchApply(result.style, editorSource, undefined, scope.applyTo, true);
+					dispatchApply(result.style, source, undefined, scope.applyTo, true);
+				}
+			}, function() {
+				// The style holds the staged values now: the mode ends and the
+				// block keeps them (also when the panel has gone meanwhile).
+				// A mode that already ended was put back then; the style still
+				// takes the values the author confirmed.
+				if (savedMode) {
+					endStyleEdit('saved', savedMode);
 				}
 			});
 		};
+
+		// "Edit Style" (#467): the mode starts on this panel's style. The
+		// controls start from the text as it is, so text that already
+		// differs from the style starts as "(modified)". Focus goes to the
+		// banner, which a screen reader then reads once.
+		function onEditStyle() {
+			if (!activeStyle) return;
+			if (startStyleEdit(editorSource, activeStyle, resolvePanelScope(editorSource, getCurrentState()))) {
+				updater.dismiss();
+				updater.focusTo('.typost-ps-edit-banner');
+			}
+		}
 
 		// Handle "Save as New"
 		var onSaveAsNew = useCallback(function() {
@@ -1148,27 +1433,29 @@
 		// ---- Render ----
 
 		// Active style badge + actions
-		if (activeStyle) {
+		if (shownStyle) {
 			var locked = styleChangesLocked();
-			// One line under the badge (#452): how to change the style, that
-			// the text differs from it, or the result of an update
+			// Which parts show, in and out of the edit mode (#467)
+			var view = utils.resolveStylePanelView({
+				editing: !!editMode,
+				confirming: updater.confirming,
+				locked: locked,
+				modified: modified,
+				editorSource: editorSource,
+			});
+			// One line under the badge (#452): that the text differs from the
+			// style (in the edit mode: a change not saved to the style yet),
+			// or the result of an update
 			var statusText = '';
-			var statusClass = 'typost-ps-help';
 			if (modified) {
-				statusClass = 'typost-ps-status';
 				statusText = isBlockScope
 					? __('This block is different from the style.', 'typost-paragraph-styles')
 					: __('This text is different from the style.', 'typost-paragraph-styles');
 			} else if (updater.status && updater.status.type === 'success') {
-				statusClass = 'typost-ps-status';
 				statusText = updater.status.text;
-			} else if (!locked) {
-				statusText = isBlockScope
-					? __('To change this style on all pages, change this block. Then click “Update Style”.', 'typost-paragraph-styles')
-					: __('To change this style on all pages, change the text. Then click “Update Style”.', 'typost-paragraph-styles');
 			}
 
-			return el('div', { className: 'typost-ps-panel', ref: panelRef },
+			return el('div', { className: 'typost-ps-panel' + (editMode ? ' typost-ps-panel--editing' : ''), ref: panelRef },
 				el('div', { className: 'typost-ps-panel-inner' },
 					el('div', { className: 'typost-ps-panel-label' },
 						__('Paragraph Style', 'typost-paragraph-styles')
@@ -1177,33 +1464,58 @@
 					// land on it (and a screen reader read the style) after
 					// the action that showed it
 					el('div', { className: 'typost-ps-badge' + (modified ? ' typost-ps-badge--modified' : ''), tabIndex: -1 },
-						el('span', { className: 'typost-ps-badge-name' }, activeStyle.name)
+						el('span', { className: 'typost-ps-badge-name' }, shownStyle.name)
 					),
-					statusText && el('p', { className: statusClass }, statusText),
-					modified && locked && el('p', { className: 'typost-ps-help' },
+					// The edit mode's banner. A plain paragraph, not a live
+					// region: the panel that started the mode focuses it, so a
+					// screen reader reads it once, and the block's other panel
+					// stays silent
+					view.banner && el('p', { className: 'typost-ps-edit-banner', tabIndex: -1 },
+						sprintf(
+							/* translators: %s: paragraph style name. */
+							__('Editing the style “%s”. Changes apply to all pages when you save.', 'typost-paragraph-styles'),
+							shownStyle.name
+						)
+					),
+					statusText && el('p', { className: 'typost-ps-status' }, statusText),
+					view.lockNote && el('p', { className: 'typost-ps-help' },
 						__('Only an administrator can change this style.', 'typost-paragraph-styles')),
-					// The confirmation of "Update Style…" takes the place of the
+					// The confirmation of "Save Style…" takes the place of the
 					// actions while it is open
-					updater.confirming && !locked
-						? renderStyleUpdateConfirm(updater, activeStyle, isBlockScope, onUpdateStyle)
+					view.confirm
+						? renderStyleUpdateConfirm(updater, shownStyle, isBlockScope, onUpdateStyle)
 						: el('div', { className: 'typost-ps-style-actions' },
-							editorSource === 'inline' && el(Button, {
+							view.browse && el(Button, {
 								variant: 'secondary',
 								onClick: openBrowserFromPanel,
 								size: 'small',
 							}, __('Browse styles…', 'typost-paragraph-styles')),
-							modified && !locked && el(Button, {
+							view.edit && el(Button, {
+								variant: 'secondary',
+								className: 'typost-ps-edit-btn',
+								onClick: onEditStyle,
+								size: 'small',
+							}, __('Edit Style', 'typost-paragraph-styles')),
+							// Keeps the class of "Update Style…": the confirmation's
+							// Cancel gives focus back to it
+							view.saveStyle && el(Button, {
 								variant: 'primary',
 								className: 'typost-ps-update-btn',
 								onClick: updater.open,
 								size: 'small',
-							}, __('Update Style…', 'typost-paragraph-styles')),
-							modified && !locked && el(Button, {
+							}, __('Save Style…', 'typost-paragraph-styles')),
+							view.cancelEdit && el(Button, {
+								variant: 'secondary',
+								className: 'typost-ps-edit-cancel',
+								onClick: function() { endStyleEdit('cancel'); },
+								size: 'small',
+							}, __('Cancel', 'typost-paragraph-styles')),
+							view.saveAsNew && el(Button, {
 								variant: 'secondary',
 								onClick: function() { setIsSaveAsNew(true); },
 								size: 'small',
 							}, __('Save as New Style…', 'typost-paragraph-styles')),
-							el(Button, {
+							view.detach && el(Button, {
 								variant: 'link',
 								onClick: onDetachStyle,
 								size: 'small',
@@ -1211,7 +1523,7 @@
 							}, __('Detach Style', 'typost-paragraph-styles'))
 						),
 					// "Save as New" name input
-					isSaveAsNew && !locked && el('div', { className: 'typost-ps-save-form' },
+					isSaveAsNew && !locked && !editMode && el('div', { className: 'typost-ps-save-form' },
 						el(TextControl, {
 							placeholder: __('New style name…', 'typost-paragraph-styles'),
 							value: saveAsNewName,
@@ -1972,6 +2284,9 @@
 	function openBrowser(context) {
 		injectStyles();
 		closeBrowser();
+		// Another style is another edit: an edit mode ends, and its block
+		// goes back as it was, before the browser can apply anything (#467)
+		endStyleEdit('browser');
 		browserOnClosed = (context && typeof context.onClosed === 'function') ? context.onClosed : null;
 		browserRoot = document.createElement('div');
 		browserRoot.className = 'typost-ps-browser-root';
@@ -2450,6 +2765,19 @@
 			'.typost-ps-confirm { margin-top: 2px; padding: 10px 12px; border: 1px solid #e0c8a0; border-radius: 4px; background: #fffdf8; }',
 			'.typost-ps-confirm-message { font-size: 13px; color: #1e1e1e; margin: 0 0 10px; }',
 			'.typost-ps-confirm-error { font-size: 13px; color: #cc1818; margin: 0 0 10px; }',
+			// Edit mode (#467). The banner is focused when the mode starts.
+			// In the two dialogs the panel is at the top and the controls the
+			// author changes are further down: the panel's root is in a hook
+			// container only as tall as the panel, so the container itself
+			// sticks to the top of the scrolled dialog, and "(modified)", Save
+			// and Cancel stay in view. Above the dialogs' sticky tips bar
+			// (z-index 10). Not in the block sidebar: its tab bar is sticky
+			// at the same place, and there the container also holds other
+			// extensions' panels (measured). Without :has() the panel stays
+			// in its place.
+			'.typost-ps-edit-banner { font-size: 13px; color: #1e1e1e; margin: 0 0 10px; padding: 8px 12px; background: #f0f6fc; border-left: 4px solid #3858e9; }',
+			'.typost-ps-edit-banner:focus { outline: 2px solid #007cba; outline-offset: 1px; }',
+			'.typost-modal-content .typost-hook-point:has(> .typost-ps-root .typost-ps-panel--editing) { position: sticky; top: 0; z-index: 11; background: #fff; }',
 			// Style actions row
 			'.typost-ps-style-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }',
 			// QFT override — no horizontal margin (parent wrapper handles padding)
@@ -2761,6 +3089,17 @@
 		window.typostHooks.addAction('typost_inline_modal_opened', function(state) {
 			if (inlineTopContainer && inlineTopContainer.isConnected) {
 				renderPanel(inlineTopContainer, 'inline', state);
+			}
+		}, 10);
+
+		// The inline dialog closed (Escape, Close, or a second dialog such as
+		// the style browser or the Glyphs panel): an edit mode begun in it
+		// ends and the text goes back as it was (#467). The panel's unmount
+		// finds it too; endStyleEdit() ends a mode once.
+		window.typostHooks.addAction('typost_inline_modal_closed', function() {
+			var mode = editRegistry.get();
+			if (mode && mode.source === 'inline') {
+				endStyleEdit('closed');
 			}
 		}, 10);
 
