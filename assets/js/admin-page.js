@@ -2691,6 +2691,8 @@ jQuery(document).ready(function($) {
                 boldguard: $boldguard.length ? $boldguard.is(':checked') : null,
                 // Checkbox only rendered when the WP Font Library is available
                 auto_register_wp_fonts: $autoRegister.length ? $autoRegister.is(':checked') : null,
+                // Adobe Fonts loading (#488): the checked radio button, null when absent
+                adobe_fonts_loading: $form.find('input[name="typost_adobe_fonts_loading"]:checked').val() || null,
                 color_scheme: $('#typost_admin_color_scheme').val()
             })),
             beforeSend: function(xhr) {

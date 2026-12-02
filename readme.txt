@@ -58,7 +58,7 @@ Set the typography of a whole block, or of one word or one letter in it.
 * **Spacing and style:** You can set the letter spacing, line height, weight, and italic.
 * **No fake bold or italic (Boldguard):** When a font has no face for a weight or for italic, the page shows the nearest real face of the font. The browser does not draw a fake bold or a fake italic. The weight and font style controls tell you when the font has no face for the weight or for italic that you choose. This setting is on by default.
 
-Your site’s front end gets CSS only. The plugin adds no JavaScript to your pages.
+Your site’s front end gets CSS only. The plugin adds no JavaScript to your pages. One exception: when you select “Show text first” for Adobe Fonts, each Adobe Fonts link that does not wait has a one-line onload attribute.
 
 = Two ways to style text =
 
@@ -306,6 +306,8 @@ The plugin is for the WordPress block editor. It works in a page builder only if
 = Will this slow down my site? =
 
 The front end gets CSS only, with no JavaScript. A font loads only on the pages that use it. Font file size is the main cost, as with any web font. The JavaScript loads only in the block editor.
+
+Adobe Fonts stylesheets make a page wait by default. To show the text first, go to Settings → Typography Stylist → Options and select “Show text first” in “Adobe Fonts Loading”. Each Adobe Fonts link that does not wait then has a one-line onload attribute. A page that uses an Adobe font for fit-to-width text or a First Letter Hang still waits for that font.
 
 = How do I know which features my font supports? =
 

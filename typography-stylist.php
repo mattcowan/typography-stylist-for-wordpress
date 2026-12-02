@@ -4957,6 +4957,15 @@ class Typost {
             }
         }
 
+        // "Show text first" (#488): on the frontend, a kit that no measured
+        // text on this page uses loads without blocking the first paint
+        // (filter_adobe_kit_style_tag()). With the default ('wait') none of
+        // this runs, so the markup is the same as before.
+        $blocking_kit_ids = null;
+        if (!$is_editor && !empty($css_urls_to_load) && 'swap' === $this->get_adobe_fonts_loading()) {
+            $blocking_kit_ids = $this->get_blocking_adobe_kit_ids($adobe_fonts, array_keys($css_urls_to_load), $forced_font_ids);
+        }
+
         // Enqueue each unique CSS URL once
         foreach ($css_urls_to_load as $handle_id => $css_url) {
             wp_enqueue_style(
@@ -4965,7 +4974,386 @@ class Typost {
                 array(),
                 $handle_id  // Use kit ID as version for cache busting when Adobe updates fonts
             );
+            if (null !== $blocking_kit_ids && !in_array((string) $handle_id, $blocking_kit_ids, true)) {
+                $this->adobe_kit_handles_shown_first['typost-adobe-' . $handle_id] = true;
+            }
         }
+
+        if (!empty($this->adobe_kit_handles_shown_first) && !has_filter('style_loader_tag', array($this, 'filter_adobe_kit_style_tag'))) {
+            add_filter('style_loader_tag', array($this, 'filter_adobe_kit_style_tag'), 10, 2);
+        }
+    }
+
+    /**
+     * How Adobe Fonts kits load on the frontend (#488).
+     *
+     * 'wait' (the default): every kit stylesheet blocks the first paint.
+     * 'swap' ("Show text first"): a kit blocks only when the page uses one
+     * of its fonts for text whose layout was measured with that font.
+     *
+     * @since 2.4.0
+     * @return string 'wait' or 'swap'.
+     */
+    public function get_adobe_fonts_loading() {
+        return Typost_Admin_Options::sanitize(Typost_Admin_Options::ADOBE_FONTS_LOADING, get_option('typost_adobe_fonts_loading', 'wait'));
+    }
+
+    /**
+     * Style handles of the Adobe Fonts kits that load without blocking the
+     * first paint on this request ("Show text first", #488), keyed by
+     * handle. Set by enqueue_adobe_fonts(), read by
+     * filter_adobe_kit_style_tag().
+     * @since 2.4.0
+     * @var array<string,bool>
+     */
+    private $adobe_kit_handles_shown_first = array();
+
+    /**
+     * The markup that get_rendered_block_font_ids() read on this request,
+     * kept for get_measured_layout_markup() ("Show text first", #488).
+     * get_rendered_block_font_ids() frees the collected markup after its
+     * one read, and the font CSS can read it before enqueue_adobe_fonts()
+     * runs, so it keeps this copy when the mode is 'swap'. With 'wait' the
+     * copy stays empty and the markup is freed as before.
+     * @since 2.4.0
+     * @var string[]
+     */
+    private $rendered_block_markup_read = array();
+
+    /**
+     * The kits that must keep blocking the first paint on this page with
+     * "Show text first" (#488).
+     *
+     * A kit blocks when the page uses one of its fonts for text whose
+     * layout was measured with the real font: a fit-to-width heading (its
+     * line sizes are ratios measured with the font) or a First Letter Hang
+     * (an em offset set for the real letter shape). With a fallback font
+     * the same values make a fit line too wide or too narrow, and the
+     * hang misses the text edge. A measured element that sets no font of
+     * its own takes its font from the theme, which can be a kit that loads
+     * on all pages or that typost_force_enqueue_font_ids forces: those kits
+     * then block too.
+     *
+     * @since 2.4.0
+     * @param array    $adobe_fonts     get_adobe_fonts().
+     * @param string[] $kit_ids         The kits this page loads (the handle
+     *                                  IDs of enqueue_adobe_fonts()).
+     * @param int[]    $forced_font_ids typost_force_enqueue_font_ids IDs,
+     *                                  before replacement.
+     * @return string[] The kit IDs of $kit_ids that block.
+     */
+    private function get_blocking_adobe_kit_ids($adobe_fonts, $kit_ids, $forced_font_ids) {
+        $refs = array();
+        $inherits = false;
+        foreach ($this->get_measured_layout_markup() as $markup) {
+            $this->collect_measured_font_refs($markup, $refs, $inherits);
+        }
+
+        $ids = array();
+        $families = array();
+        foreach (array_unique($refs) as $ref) {
+            if (0 === strpos($ref, 'id:')) {
+                $ids[] = (int) substr($ref, 3);
+            } else {
+                $families[] = $ref;
+            }
+        }
+        // A replacement target from the stored map can be a string
+        $ids = array_map('intval', $this->resolve_used_font_replacements($ids));
+        $families = empty($families) ? array() : array_unique($this->parse_font_family_list($families));
+        $forced = empty($forced_font_ids) ? array() : array_map('intval', $this->resolve_used_font_replacements($forced_font_ids));
+
+        return $this->select_blocking_adobe_kits($adobe_fonts, $kit_ids, $ids, $families, $inherits, $forced);
+    }
+
+    /**
+     * The kits that block, from the fonts measured text uses (#488).
+     *
+     * The same font matching as enqueue_adobe_fonts(): a font ID, the
+     * `font_family` name, or a legacy `font_families` name.
+     *
+     * @since 2.4.0
+     * @param array    $adobe_fonts get_adobe_fonts().
+     * @param string[] $kit_ids     The kits this page loads.
+     * @param int[]    $ids         Font IDs measured text uses (replacements resolved).
+     * @param string[] $families    Family names measured text uses.
+     * @param bool     $inherits    Whether a measured element sets no font of its own.
+     * @param int[]    $forced_ids  Forced font IDs (replacements resolved).
+     * @return string[] The kit IDs of $kit_ids that block, in $kit_ids order.
+     */
+    private function select_blocking_adobe_kits($adobe_fonts, $kit_ids, $ids, $families, $inherits, $forced_ids) {
+        $kit_ids = array_map('strval', (array) $kit_ids);
+        $blocking = array();
+        foreach ((array) $adobe_fonts as $font) {
+            if (!is_array($font)) {
+                continue;
+            }
+            $kit = (string) (!empty($font['kit_id']) ? $font['kit_id'] : (isset($font['id']) ? $font['id'] : ''));
+            if ('' === $kit || isset($blocking[$kit]) || !in_array($kit, $kit_ids, true)) {
+                continue;
+            }
+            $font_id = isset($font['font_id']) ? (int) $font['font_id'] : 0;
+            $names = array();
+            if (!empty($font['font_family'])) {
+                $names[] = $font['font_family'];
+            }
+            if (!empty($font['font_families']) && is_array($font['font_families'])) {
+                $names = array_merge($names, $font['font_families']);
+            }
+
+            $used = ($font_id > 0 && in_array($font_id, $ids, true)) || array_intersect($names, $families);
+            // A measured element with no font of its own renders in a font
+            // the theme sets, which only a kit that loads on every page or a
+            // forced one can be.
+            $inherited = $inherits && (!empty($font['load_on_all_pages']) || ($font_id > 0 && in_array($font_id, $forced_ids, true)));
+            if ($used || $inherited) {
+                $blocking[$kit] = true;
+            }
+        }
+        return array_values(array_intersect($kit_ids, array_keys($blocking)));
+    }
+
+    /**
+     * The markup whose measured text decides which kits block (#488).
+     *
+     * - In a block theme, the template rendered before wp_head (template
+     *   parts, the post content, query loops), as collected for #481.
+     * - The saved content of the queried post, or of each post a list page
+     *   shows (get_archive_post_content()), with the synced patterns it
+     *   references. Saved markup already holds the fit and hang markers of
+     *   Typography Stylist blocks and the style classes of core blocks.
+     * - In a classic theme, the rendered content of a post that shows
+     *   content from elsewhere (a Query Loop, a template part, a pattern):
+     *   one detection render, shared with the font scan of the request.
+     *
+     * Not read, as in the font scan: classic theme widgets and other markup
+     * that renders after wp_head.
+     *
+     * @since 2.4.0
+     * @return string[]
+     */
+    private function get_measured_layout_markup() {
+        global $wp_query;
+
+        // Reads the rest of the collected markup; the copy is kept in
+        // $rendered_block_markup_read.
+        $this->get_rendered_block_font_ids();
+        $markup = $this->rendered_block_markup_read;
+
+        $sources = array();
+        if (is_singular()) {
+            $post = get_queried_object();
+            if ($post && isset($post->post_content) && is_string($post->post_content)) {
+                $sources[] = $post->post_content;
+            }
+        } elseif (!empty($wp_query->posts)) {
+            foreach ($wp_query->posts as $loop_post) {
+                if (is_object($loop_post) && isset($loop_post->post_content)) {
+                    $sources[] = (string) $this->get_archive_post_content($loop_post);
+                }
+            }
+        }
+
+        foreach ($sources as $raw) {
+            if ('' === $raw) {
+                continue;
+            }
+            $markup[] = $raw;
+            $visited = array();
+            $markup[] = $this->get_synced_pattern_content($raw, $visited);
+            if (!$this->collects_rendered_block_fonts && $this->content_names_content_from_elsewhere($raw)) {
+                $markup[] = (string) $this->render_content_for_detection($raw);
+            }
+        }
+
+        return array_values(array_filter($markup, function ($piece) {
+            return is_string($piece) && '' !== $piece;
+        }));
+    }
+
+    /**
+     * Collect the fonts of the measured elements in a piece of markup (#488).
+     *
+     * A measured element is an element whose layout was measured with the
+     * real font: it has the `typost-fit` class (a fit-to-width heading), an
+     * inline `--typost-hang` above 0 (a First Letter Hang), or a class that
+     * the typost_measured_layout_classes filter adds (the Paragraph Styles
+     * module adds the classes of styles that have a hang). Its fonts are
+     * the `--font-N`, `data-font-id`, `data-font` and
+     * typost_content_font_ids references in its whole element, so an
+     * inline span inside a fit line counts. An element whose opening tag
+     * names no font sets $inherits.
+     *
+     * The element ends at the matching end tag of the same name. Markup
+     * whose end tag is missing runs to the end of the string, which can
+     * count more fonts, never fewer.
+     *
+     * @since 2.4.0
+     * @param string   $html     Markup (saved or rendered).
+     * @param string[] $refs     Font references, 'id:N' or a family (by reference).
+     * @param bool     $inherits Set to true when a measured element sets no font (by reference).
+     */
+    private function collect_measured_font_refs($html, array &$refs, &$inherits) {
+        if (!is_string($html) || '' === $html) {
+            return;
+        }
+
+        /**
+         * Filters the classes that mark an element whose layout depends on
+         * measurements of its font (#488).
+         *
+         * With "Show text first", the Adobe Fonts kit of a font such an
+         * element uses still blocks the first paint.
+         *
+         * @since 2.4.0
+         * @param string[] $classes Class names. Core gives `typost-fit`.
+         * @param string   $html    The markup being scanned.
+         */
+        $classes = apply_filters('typost_measured_layout_classes', array('typost-fit'), $html);
+        $classes = array_values(array_filter(is_array($classes) ? $classes : array(), function ($class) {
+            return is_string($class) && '' !== $class && preg_match('/^[A-Za-z0-9_-]+$/', $class);
+        }));
+
+        $has_marker = false !== strpos($html, '--typost-hang');
+        foreach ($classes as $class) {
+            if (false !== strpos($html, $class)) {
+                $has_marker = true;
+                break;
+            }
+        }
+        if (!$has_marker || !preg_match_all('/<([A-Za-z][A-Za-z0-9-]*)(\s[^>]*)?>/', $html, $tags, PREG_SET_ORDER | PREG_OFFSET_CAPTURE)) {
+            return;
+        }
+
+        foreach ($tags as $tag) {
+            $attributes = isset($tag[2]) ? $tag[2][0] : '';
+            if ('' === $attributes || !$this->is_measured_element($attributes, $classes)) {
+                continue;
+            }
+
+            $open_tag = $tag[0][0];
+            $element = $this->element_outer_html($html, strtolower($tag[1][0]), $tag[0][1], strlen($open_tag));
+
+            $own = $this->font_refs_in_markup($open_tag);
+            $this->collect_extension_font_ids($open_tag, $own);
+            if (empty($own)) {
+                $inherits = true;
+            }
+
+            $found = $this->font_refs_in_markup($element);
+            $this->collect_extension_font_ids($element, $found);
+            foreach (array_merge($own, $found) as $ref) {
+                $refs[] = $ref;
+            }
+        }
+    }
+
+    /**
+     * Whether an element's attributes mark measured text (#488).
+     *
+     * @since 2.4.0
+     * @param string   $attributes The attribute part of an opening tag.
+     * @param string[] $classes    Classes that mark measured text.
+     * @return bool
+     */
+    private function is_measured_element($attributes, $classes) {
+        if (preg_match('/\sstyle\s*=\s*(["\'])(.*?)\1/s', $attributes, $style)
+            && preg_match_all('/--typost-hang\s*:\s*([0-9.]+)/', $style[2], $hangs)) {
+            foreach ($hangs[1] as $hang) {
+                if ((float) $hang > 0) {
+                    return true;
+                }
+            }
+        }
+        if (!empty($classes) && preg_match('/\sclass\s*=\s*(["\'])(.*?)\1/s', $attributes, $class)) {
+            $tokens = preg_split('/\s+/', trim($class[2]));
+            return (bool) array_intersect($classes, $tokens);
+        }
+        return false;
+    }
+
+    /**
+     * The whole element that starts with an opening tag (#488).
+     *
+     * @since 2.4.0
+     * @param string $html     Markup.
+     * @param string $name     Lowercase tag name.
+     * @param int    $start    Offset of the opening tag.
+     * @param int    $open_len Length of the opening tag.
+     * @return string From the opening tag to its end tag, or to the end of
+     *                the markup when there is none.
+     */
+    private function element_outer_html($html, $name, $start, $open_len) {
+        $depth = 1;
+        $offset = $start + $open_len;
+        $pattern = '/<(\/?)' . preg_quote($name, '/') . '(?=[\s>\/])[^>]*>/i';
+        while ($depth > 0 && preg_match($pattern, $html, $match, PREG_OFFSET_CAPTURE, $offset)) {
+            $offset = $match[0][1] + strlen($match[0][0]);
+            if ('/' === $match[1][0]) {
+                $depth--;
+            } elseif ('/' !== substr($match[0][0], -2, 1)) {
+                $depth++;
+            }
+        }
+        return $depth > 0 ? substr($html, $start) : substr($html, $start, $offset - $start);
+    }
+
+    /**
+     * The font references written in markup: `--font-N` and `data-font-id`
+     * as 'id:N', `data-font` as its value (#488). The patterns of the
+     * frontend content scan (get_used_fonts_in_content()).
+     *
+     * @since 2.4.0
+     * @param string $markup Markup.
+     * @return string[]
+     */
+    private function font_refs_in_markup($markup) {
+        $refs = array();
+        if (preg_match_all(self::FONT_VARIABLE_PATTERN, $markup, $matches)) {
+            foreach ($matches[1] as $font_id) {
+                $refs[] = 'id:' . $font_id;
+            }
+        }
+        if (preg_match_all('/data-font-id=["\'](\d+)["\']/', $markup, $matches)) {
+            foreach ($matches[1] as $font_id) {
+                $refs[] = 'id:' . $font_id;
+            }
+        }
+        if (preg_match_all('/data-font=["\']([^"\']+)["\']/', $markup, $matches)) {
+            $refs = array_merge($refs, $matches[1]);
+        }
+        return $refs;
+    }
+
+    /**
+     * Load a "Show text first" kit stylesheet without blocking the first
+     * paint (#488).
+     *
+     * Hooked to style_loader_tag only on a request that has such a kit.
+     * The link gets media="print", which does not block, and a one-line
+     * onload handler that switches it to all media once it has loaded; a
+     * <noscript> copy of the original link (without its id, which the
+     * first link keeps) loads the kit without JavaScript. The kit's @import of the page-view stylesheet
+     * (p.typekit.net) is in the kit, so it still loads. A tag in another
+     * form (no media="all", changed by another filter) is left as it is,
+     * so the kit blocks as before.
+     *
+     * @since 2.4.0
+     * @param string $tag    The link tag.
+     * @param string $handle The style handle.
+     * @return string
+     */
+    public function filter_adobe_kit_style_tag($tag, $handle) {
+        if (!is_string($tag) || !isset($this->adobe_kit_handles_shown_first[$handle])) {
+            return $tag;
+        }
+        $deferred = preg_replace('/\smedia=([\'"])all\1/', ' media="print" onload="this.onload=null;this.media=\'all\'"', $tag, 1, $count);
+        if (1 !== $count || !is_string($deferred)) {
+            return $tag;
+        }
+        // Without JavaScript both links are elements, so the copy has no id
+        $copy = preg_replace('/\sid=([\'"])[^\'"]*\1/', '', trim($tag), 1);
+        return $deferred . '<noscript>' . (is_string($copy) ? $copy : trim($tag)) . "</noscript>\n";
     }
 
     /**
@@ -5734,6 +6122,12 @@ class Typost {
             // A line break between two outputs, so no match spans both
             $markup = implode("\n", $this->rendered_block_markup);
             $this->rendered_block_markup = array();
+            // A copy for the "Show text first" decision (#488), kept only in
+            // that mode. Checked here, not set by enqueue_adobe_fonts(): the
+            // font CSS reads this markup before the kits are enqueued.
+            if ('swap' === $this->get_adobe_fonts_loading()) {
+                $this->rendered_block_markup_read[] = $markup;
+            }
 
             // Only a reference inside a tag counts: a template shows the text
             // of other posts (a post excerpt in a query loop), and a text
@@ -6222,6 +6616,12 @@ class Typost {
             // The Font Library checkbox is rendered only when the Library is available.
             if ($this->font_library_bridge()->is_available()) {
                 $checkboxes[] = 'typost_auto_register_wp_fonts';
+            }
+            // Adobe Fonts loading (#488) is a pair of radio buttons, not a
+            // checkbox: one of them is always in a full form POST. Without
+            // it the form had no control, so the stored value stays.
+            if (isset($_POST['typost_adobe_fonts_loading'])) {
+                update_option('typost_adobe_fonts_loading', Typost_Admin_Options::sanitize('typost_adobe_fonts_loading', wp_unslash($_POST['typost_adobe_fonts_loading'])));
             }
             // Extension-registered checkbox options (see typost_admin_options_rows).
             // A full form POST always carries every rendered checkbox, so an

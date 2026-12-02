@@ -13,11 +13,17 @@ import deprecated from './deprecated';
 import { analyzeInlineFeatures, stripInlineFeatures, detectBlockComputedWeight, getNewFontSizeUnit } from './utils';
 import { isEmptyBlockContent, buildEmptySourceBlockAttributes } from '../../assets/js/theme-look.js';
 import { resetEmptySourceBlock } from './strip-styles/empty-source';
+import { dropCopiedFontSize } from './transforms/drop-copied-font-size';
 
 // A block made from an empty Paragraph or Heading gets the theme's look
 // (#412). WordPress's own filters copy the source's extra CSS class and
 // colors at the default priority 10; this one runs after them.
 addFilter('blocks.switchToBlockType.transformedBlock', 'typost/block/empty-source', resetEmptySourceBlock, 20);
+
+// A core Heading or Paragraph made from this block gets no font size class
+// from it (#423): WordPress's font size filter copies this block's fontSize
+// ('inherit', 'responsive', 'fit', '48'), which is not a theme size slug.
+addFilter('blocks.switchToBlockType.transformedBlock', 'typost/block/drop-copied-font-size', dropCopiedFontSize, 20);
 
 /**
  * The weight the block being transformed is currently rendering at.

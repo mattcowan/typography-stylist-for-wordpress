@@ -108,6 +108,17 @@ Connect an Adobe Fonts project with its embed code.
 - The fonts load from Adobe’s servers, not from your WordPress site.
 - The plugin stores only the embed code and the font names.
 
+**Adobe Fonts loading:**
+
+By default, a page waits for its Adobe Fonts stylesheets before the browser shows it. On a slow connection, this delays the page. To show the text first, go to Settings → Typography Stylist → Options. In “Adobe Fonts Loading”, select “Show text first”, then click “Save Options”.
+
+- With “Show text first”, the browser shows the page before the Adobe Fonts stylesheets load. Text in an Adobe font shows in its fallback font. When the font loads, the text changes to the Adobe font.
+- A page still waits for an Adobe Fonts project when it uses one of the project’s fonts for fit-to-width text or a First Letter Hang. The plugin measured those sizes with the real font, so a fallback font would make the line too wide or too narrow.
+- Set “font-display” to “swap” in the settings of your web project in Adobe Fonts. With the default (“auto”) or “block”, the browser can hide text in that font for up to 3 seconds while the font loads. With “swap”, the browser shows the fallback font immediately.
+- “Show text first” adds a one-line JavaScript handler (an `onload` attribute) to each Adobe Fonts stylesheet link. A `<noscript>` copy of the link loads the fonts when JavaScript is off.
+- A strict Content Security Policy blocks inline handlers. Then the Adobe fonts do not show. Do not use “Show text first” on such a site.
+- The block editor and the settings page load Adobe Fonts as before.
+
 ### Method 3: Custom Font Definitions
 
 Define a font that your theme, a different plugin, or a CDN (for example Google Fonts) already loads.

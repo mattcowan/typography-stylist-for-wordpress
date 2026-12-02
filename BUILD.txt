@@ -132,6 +132,7 @@ Source:  assets/js/hook-container.js
 Source:  assets/js/inline-apply-rules.js
 Source:  assets/js/modal-drag-resize.js
 Source:  assets/js/new-block-tag.js
+Source:  assets/js/span-attributes.js
 Source:  assets/js/text-case.js
 Source:  assets/js/text-offsets.js
 Source:  assets/js/theme-look.js
@@ -154,6 +155,7 @@ Source:  blocks/typography-stylist/components/inspector/*.js
 Source:  blocks/typography-stylist/hooks/*.js
 Source:  blocks/typography-stylist/qft/*.js
 Source:  blocks/typography-stylist/strip-styles/*.js
+Source:  blocks/typography-stylist/transforms/*.js
 Source:  assets/js/inline-editor/sanitize.js
 Source:  assets/js/font-options.js
 Source:  assets/js/font-picker.js

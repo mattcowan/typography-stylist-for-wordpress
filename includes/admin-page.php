@@ -1400,6 +1400,31 @@ function typost_render_admin_template($instance, $presets, $custom_fonts, $adobe
                             </td>
                         </tr>
                         <?php endif; ?>
+                        <tr>
+                            <th scope="row">
+                                <?php esc_html_e('Adobe Fonts Loading', 'typography-stylist'); ?>
+                            </th>
+                            <td>
+                                <?php $typost_adobe_loading = $instance->get_adobe_fonts_loading(); ?>
+                                <fieldset aria-describedby="typost_adobe_fonts_loading_description">
+                                    <legend class="screen-reader-text"><?php esc_html_e('Adobe Fonts loading', 'typography-stylist'); ?></legend>
+                                    <label>
+                                        <input type="radio" name="typost_adobe_fonts_loading" value="wait" <?php checked($typost_adobe_loading, 'wait'); ?> />
+                                        <?php esc_html_e('Wait for the font', 'typography-stylist'); ?>
+                                    </label>
+                                    <br />
+                                    <label>
+                                        <input type="radio" name="typost_adobe_fonts_loading" value="swap" <?php checked($typost_adobe_loading, 'swap'); ?> />
+                                        <?php esc_html_e('Show text first', 'typography-stylist'); ?>
+                                    </label>
+                                </fieldset>
+                                <p class="description" id="typost_adobe_fonts_loading_description">
+                                    <?php esc_html_e('“Wait for the font” (the default): the browser shows a page only after its Adobe Fonts stylesheets have loaded. “Show text first”: the browser shows the page before they load. Text in an Adobe font then shows in its fallback font and changes to the Adobe font when the font loads. A page that uses an Adobe font for fit-to-width text or a First Letter Hang still waits for that font, because those sizes were measured with the real font.', 'typography-stylist'); ?>
+                                    <?php esc_html_e('The font-display setting of each project in Adobe Fonts also has an effect. With “auto” or “block”, the browser can hide text in that font for up to 3 seconds. With “swap” or “fallback”, it shows the fallback font immediately.', 'typography-stylist'); ?>
+                                    <?php esc_html_e('“Show text first” adds a one-line JavaScript handler (an onload attribute) to each Adobe Fonts stylesheet link. A strict Content Security Policy blocks inline handlers, and then the Adobe fonts do not show. Do not use this choice on such a site.', 'typography-stylist'); ?>
+                                </p>
+                            </td>
+                        </tr>
                         <?php
                         /**
                          * Fires inside the Options tab settings table, after the core rows.

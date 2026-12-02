@@ -9,10 +9,12 @@
  *
  * @since 2.4.0
  */
-const { caseDeclarations, buildInlineCaseAttributes, buildInlineCasePatch } = require('../text-case.js');
+const { buildInlineCasePatch } = require('../text-case.js');
 const { buildInlineFontSizeValue, buildInlineFontSizeAttributes, getNewFontSizeUnit, findStyleById } = require('../font-size-units.js');
 const { sanitizeFontVariationSettings } = require('../font-variation-settings.js');
 const { resolveStyleSpanAttributes } = require('../inline-apply-rules.js');
+// featuresToCSS() is exported again below, under the same name
+const { buildSpanAttributes, INLINE_SPAN_OPTIONS, featuresToCSS } = require('../span-attributes.js');
 
 /**
  * Whether the live selection collapsed because the modal took focus, while
@@ -73,16 +75,6 @@ function resolveRawFeatureSettings(format, pendingChanges, shared) {
 }
 
 /**
- * Convert features array to CSS string
- *
- * @param {string[]} features Feature tags
- * @return {string} font-feature-settings value
- */
-function featuresToCSS(features) {
-    return features.map(f => `"${f}" 1`).join(', ');
-}
-
-/**
  * Whether the popover state describes no styling at all, so the apply
  * removes the format instead of writing an empty span.
  *
@@ -106,140 +98,30 @@ function isEmptyFormatState(state, opts) {
  * buildStyleSpanAttributes() instead, which writes a declaration for each
  * changed key (#450).
  *
+ * The span is built by buildSpanAttributes() (span-attributes.js, #472),
+ * which a partial Convert to block shares, with the inline editor's
+ * options: the family name in data-font, the paragraph style case, the
+ * animation ID, the case declarations before the letter spacing, and no
+ * value sanitized but the axes.
+ *
  * @param {Object} state Component state
  * @param {Object} opts  { weightToWrite, caseValue, rawFeatureSettings, sizeUnit }
  * @return {Object} Format attributes
  */
 function buildFormatAttributes(state, opts) {
-    const { selectedFeatures, selectedFont, selectedFontId, fontSize, fontSizeMin, fontSizePreferred, fontSizeMax, fontStyle, fakeSmallCaps, letterSpacing, lineHeight, paragraphStyleId, animationId, fontVariationSettings } = state;
-    const { weightToWrite, caseValue, rawFeatureSettings, sizeUnit } = opts;
-    // Build attributes
-    const attributes = {};
-    let styleString = '';
-    // Appends one declaration, '; '-separated, unless a style is active
-    const declare = (declaration) => {
-        if (styleString) styleString += '; ';
-        styleString += declaration;
-    };
+    const span = buildSpanAttributes(state, {
+        weight: opts.weightToWrite,
+        textCase: opts.caseValue,
+        rawFeatureSettings: opts.rawFeatureSettings,
+        sizeUnit: opts.sizeUnit
+    }, INLINE_SPAN_OPTIONS);
+    const attributes = span.attributes;
 
-    // When a paragraph style is applied, the CSS class provides rendering.
-    // We still set data attributes for font detection but skip inline style
-    // (the author's own changes go through buildStyleSpanAttributes()).
-    const hasActiveStyle = paragraphStyleId && paragraphStyleId !== 0;
-
-    if (hasActiveStyle) {
-        attributes['data-style-id'] = String(paragraphStyleId);
-    }
-
-    // Animation config reference (Animations extension) — the
-    // extension's render_block transform consumes it on the frontend
-    if (animationId) {
-        attributes['data-animation-id'] = String(animationId);
-    }
-
-    // Add features. Raw feature settings (indexed alternates) take
-    // precedence; toggled tags not already present are appended.
-    if (rawFeatureSettings || selectedFeatures.length > 0) {
-        let cssValue;
-        if (rawFeatureSettings) {
-            attributes['data-feature-settings'] = rawFeatureSettings;
-            const extraTags = selectedFeatures.filter((tag) => rawFeatureSettings.indexOf('"' + tag + '"') === -1);
-            cssValue = rawFeatureSettings + (extraTags.length > 0 ? ', ' + featuresToCSS(extraTags) : '');
-        } else {
-            cssValue = featuresToCSS(selectedFeatures);
-        }
-        if (selectedFeatures.length > 0) {
-            attributes['data-features'] = selectedFeatures.join(',');
-        }
-        if (!hasActiveStyle) {
-            styleString += `font-feature-settings: ${cssValue}`;
-        }
-    }
-
-    // Add font family - use CSS variable if fontId is available
-    if (selectedFontId) {
-        attributes['data-font'] = selectedFont;
-        attributes['data-font-id'] = String(selectedFontId);
-        if (!hasActiveStyle) {
-            declare(`font-family: var(--font-${selectedFontId})`);
-        }
-    } else if (selectedFont) {
-        attributes['data-font'] = selectedFont;
-        if (!hasActiveStyle) {
-            declare(`font-family: ${selectedFont}`);
-        }
-    }
-
-    // Add font weight — only a stored or author-picked one (QA E-2)
-    if (weightToWrite) {
-        attributes['data-fontweight'] = weightToWrite;
-        if (!hasActiveStyle) {
-            declare(`font-weight: ${weightToWrite}`);
-        }
-    }
-
-    // Add font style (visual italic — semantic emphasis stays <em>)
-    if (fontStyle) {
-        attributes['data-fontstyle'] = fontStyle;
-        if (!hasActiveStyle) {
-            declare(`font-style: ${fontStyle}`);
-        }
-    }
-
-    // Add case (#214) — how the letters look; the text keeps its case
-    if (caseValue) {
-        Object.assign(attributes, buildInlineCaseAttributes(caseValue, fakeSmallCaps));
-        if (!hasActiveStyle) {
-            caseDeclarations(caseValue, fakeSmallCaps).forEach(([property, declared]) => {
-                declare(`${property}: ${declared}`);
-            });
-        }
-    }
-
-    // Add letter spacing
-    if (letterSpacing !== 0) {
-        attributes['data-letterspacing'] = letterSpacing.toString();
-        if (!hasActiveStyle) {
-            declare(`letter-spacing: ${letterSpacing / 1000}em`);
-        }
-    }
-
-    // Add line height
-    if (lineHeight !== 0) {
-        attributes['data-lineheight'] = lineHeight.toString();
-        if (!hasActiveStyle) {
-            declare(`line-height: ${lineHeight}`);
-        }
-    }
-
-    // Add font size. 'fit' (from a fit-mode paragraph style) has no
-    // inline meaning — spans serialize its fallback clamp as responsive.
-    // A fixed size (64, from a paragraph style) is written as a
-    // length in the span's unit, not as a clamp() of the sliders,
-    // which showed it at their 32px (#255).
-    const sizeValue = buildInlineFontSizeValue(fontSize, fontSizeMin, fontSizePreferred, fontSizeMax, sizeUnit);
-    if (sizeValue) {
-        Object.assign(attributes, buildInlineFontSizeAttributes(fontSize, fontSizeMin, fontSizePreferred, fontSizeMax));
-
-        if (!hasActiveStyle) {
-            declare(`font-size: ${sizeValue}`);
-        }
-    }
-
-    // Add font variation settings (variable font axes)
-    if (fontVariationSettings) {
-        const safeFontVariationSettings = sanitizeFontVariationSettings(fontVariationSettings);
-        if (safeFontVariationSettings) {
-            attributes['data-font-variation-settings'] = safeFontVariationSettings;
-            if (!hasActiveStyle) {
-                declare(`font-variation-settings: ${safeFontVariationSettings}`);
-            }
-        }
-    }
-
-    // Only set inline style when no paragraph style is active
-    if (!hasActiveStyle) {
-        attributes['style'] = styleString;
+    // Only set inline style when no paragraph style is active: the style's
+    // CSS class renders the span (the author's own changes go through
+    // buildStyleSpanAttributes())
+    if (!span.styleActive) {
+        attributes['style'] = span.styleString;
     }
 
     return attributes;
