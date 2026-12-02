@@ -880,6 +880,37 @@ msgstr "Enregistrer automatiquement les polices nouvellement téléversées dans
 msgid "When enabled, the plugin also registers fonts from new webfont kits in the WordPress Font Library, so WordPress can use them like any other Library font. Either way, the plugin’s --font-N variables keep working, so existing content does not change. To register fonts that you uploaded before, go to the Custom Fonts tab. You can register them one at a time or all together."
 msgstr "Si cette option est activée, l’extension enregistre aussi les polices des nouveaux kits de polices web dans la Bibliothèque de polices WordPress, afin que WordPress puisse les utiliser comme toute autre police de la Bibliothèque. Dans les deux cas, les variables --font-N de l’extension continuent de fonctionner, donc le contenu existant ne change pas. Pour enregistrer les polices que vous avez téléversées auparavant, allez dans l’onglet Polices Personnalisées. Vous pouvez les enregistrer une par une ou toutes ensemble."
 
+#: includes/admin-page.php:1384
+msgid "Adobe Fonts Loading"
+msgstr "Chargement d’Adobe Fonts"
+
+#: includes/admin-page.php:1389
+#: includes/class-typost-admin-options.php:81
+msgid "Adobe Fonts loading"
+msgstr "Chargement d’Adobe Fonts"
+
+#: includes/admin-page.php:1392
+#: includes/class-typost-admin-options.php:85
+msgid "Wait for the font"
+msgstr "Attendre la police"
+
+#: includes/admin-page.php:1397
+#: includes/class-typost-admin-options.php:86
+msgid "Show text first"
+msgstr "Afficher d’abord le texte"
+
+#: includes/admin-page.php:1401
+msgid "“Wait for the font” (the default): the browser shows a page only after its Adobe Fonts stylesheets have loaded. “Show text first”: the browser shows the page before they load. Text in an Adobe font then shows in its fallback font and changes to the Adobe font when the font loads. A page that uses an Adobe font for fit-to-width text or a First Letter Hang still waits for that font, because those sizes were measured with the real font."
+msgstr "« Attendre la police » (par défaut) : le navigateur n’affiche une page qu’après le chargement de ses feuilles de style Adobe Fonts. « Afficher d’abord le texte » : le navigateur affiche la page avant leur chargement. Le texte dans une police Adobe s’affiche alors dans sa police de secours, puis passe à la police Adobe quand celle-ci est chargée. Une page qui utilise une police Adobe pour du texte ajusté à la largeur ou pour un Débord de la Première Lettre attend toujours cette police, car ces tailles ont été mesurées avec la vraie police."
+
+#: includes/admin-page.php:1402
+msgid "The font-display setting of each project in Adobe Fonts also has an effect. With “auto” or “block”, the browser can hide text in that font for up to 3 seconds. With “swap” or “fallback”, it shows the fallback font immediately."
+msgstr "Le réglage font-display de chaque projet dans Adobe Fonts a aussi un effet. Avec « auto » ou « block », le navigateur peut masquer le texte dans cette police jusqu’à 3 secondes. Avec « swap » ou « fallback », il affiche immédiatement la police de secours."
+
+#: includes/admin-page.php:1403
+msgid "“Show text first” adds a one-line JavaScript handler (an onload attribute) to each Adobe Fonts stylesheet link. A strict Content Security Policy blocks inline handlers, and then the Adobe fonts do not show. Do not use this choice on such a site."
+msgstr "« Afficher d’abord le texte » ajoute un gestionnaire JavaScript d’une ligne (un attribut onload) à chaque lien de feuille de style Adobe Fonts. Une politique de sécurité du contenu (Content Security Policy) stricte bloque les gestionnaires en ligne, et les polices Adobe ne s’affichent alors pas. N’utilisez pas ce choix sur un tel site."
+
 #: includes/admin-page.php:1403
 msgid "Save Options"
 msgstr "Enregistrer les options"
@@ -2312,6 +2343,17 @@ msgstr "Votre sélection coupe un mot. Les lecteurs d’écran lisent générale
 msgid "Block could not be converted. Features were applied directly."
 msgstr "Le bloc n'a pas pu être converti. Les fonctionnalités ont été appliquées directement."
 
+#: assets/js/block-editor.js:2424
+msgid "You can convert the block when you have saved or canceled the style edit."
+msgstr "Vous pourrez convertir le bloc après avoir enregistré ou annulé la modification du style."
+
+#. translators: 1: the chosen font weight, for example 700; 2: the weight of the font that the page shows instead, for example 400
+#: assets/js/block-editor.js
+#: blocks/typography-stylist/build/index.js:4
+#, js-format
+msgid "This font has no %1$s weight. The page shows its nearest weight, %2$s."
+msgstr "Cette police n’a pas de graisse %1$s. La page affiche sa graisse la plus proche, %2$s."
+
 #. translators: %s: OpenType feature name.
 #: assets/js/block-editor.js:3335
 #, js-format
@@ -2417,6 +2459,21 @@ msgstr "Italique"
 #: blocks/typography-stylist/build/index.js:7
 msgid "Visual style only. This uses the font’s italic face and does not add emphasis. To add semantic emphasis that screen readers can announce, use the editor’s Italic button instead."
 msgstr "Style visuel uniquement. Cette option utilise la variante italique de la police et n’ajoute pas d’emphase. Pour ajouter une emphase sémantique que les lecteurs d’écran peuvent annoncer, utilisez plutôt le bouton « Italique » de l’éditeur."
+
+#: assets/js/block-editor.js
+#: blocks/typography-stylist/build/index.js:3
+msgid "This font has no italic face. The page shows the upright face."
+msgstr "Cette police n’a pas de variante italique. La page affiche la variante droite."
+
+#: assets/js/block-editor.js
+#: blocks/typography-stylist/build/index.js:3
+msgid "To add semantic emphasis that screen readers can announce, use the editor’s Italic button instead."
+msgstr "Pour ajouter une emphase sémantique que les lecteurs d’écran peuvent annoncer, utilisez plutôt le bouton « Italique » de l’éditeur."
+
+#: assets/js/block-editor.js
+#: blocks/typography-stylist/build/index.js:3
+msgid "While Boldguard is on, a font with no italic face shows the upright face."
+msgstr "Tant que Boldguard est activé, une police sans variante italique affiche la variante droite."
 
 #: assets/js/block-editor.js:3950
 #: assets/js/block-editor.js:3952
@@ -3044,6 +3101,19 @@ msgstr "Cette taille ne double pas quand un lecteur zoome à 500%%. Réglez Tail
 #: includes/admin-page.php:1334
 msgid "With this setting on, new font sizes do not grow with browser zoom: a new responsive size keeps the slope you set and may not double at 500% zoom, and fit-to-width lines keep the same size on screen."
 msgstr "Quand ce réglage est activé, les nouvelles tailles de police ne grandissent pas avec le zoom du navigateur : une nouvelle taille fluide garde la pente que vous réglez et peut ne pas doubler à 500 % de zoom, et les lignes ajustées à la largeur gardent la même taille à l’écran."
+
+#: includes/admin-page.php:1342
+msgid "Fake Bold and Italic"
+msgstr "Faux gras et fausse italique"
+
+#: includes/admin-page.php:1354
+#: includes/class-typost-admin-options.php:71
+msgid "Boldguard: show only the real faces of a font"
+msgstr "Boldguard : n’afficher que les vraies variantes d’une police"
+
+#: includes/admin-page.php:1357
+msgid "When a font has no face for a weight or for italic, the browser draws a fake bold or a fake italic, which looks thick or slanted and uneven. When this setting is on (the default), the browser does not do this for text that Typography Stylist styles, and shows the nearest real face of the font instead. The weight controls also tell you when the font has no face for the weight you choose, and name the weight the page shows. A font with no list of weights gets no message. Turn this off to let the browser draw fake bold and italic again. Saved content does not change."
+msgstr "Quand une police n’a pas de variante pour une graisse ou pour l’italique, le navigateur dessine un faux gras ou une fausse italique, qui paraît épais ou penché et irrégulier. Quand ce réglage est activé (par défaut), le navigateur ne le fait pas pour le texte que Typography Stylist met en forme, et affiche à la place la vraie variante la plus proche de la police. Les réglages de graisse vous indiquent aussi quand la police n’a pas de variante pour la graisse choisie, et nomment la graisse que la page affiche. Une police sans liste de graisses n’affiche aucun message. Désactivez ce réglage pour laisser le navigateur dessiner à nouveau un faux gras et une fausse italique. Le contenu enregistré ne change pas."
 
 #: assets/js/block-editor.js:3910
 #: assets/js/block-editor.js:3912

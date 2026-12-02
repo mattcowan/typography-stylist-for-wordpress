@@ -302,16 +302,18 @@ msgstr "Este texto es distinto del estilo."
 msgid "To change this style on all pages, change this block. Then click “Update Style”."
 msgstr "Para cambiar este estilo en todas las páginas, cambia este bloque. Después haz clic en «Actualizar estilo»."
 
-#: assets/js/editor.js:1146
-msgid "To change this style on all pages, change the text. Then click “Update Style”."
-msgstr "Para cambiar este estilo en todas las páginas, cambia el texto. Después haz clic en «Actualizar estilo»."
-
 #: assets/js/editor.js:529
 #: assets/js/editor.js:596
 #: assets/js/editor.js:610
 #: assets/js/editor.js:1247
 msgid "Paragraph Style"
 msgstr "Estilo de párrafo"
+
+#. translators: %s: paragraph style name.
+#: assets/js/editor.js:1476
+#, js-format
+msgid "Editing the style “%s”. Changes apply to all pages when you save."
+msgstr "Editando el estilo «%s». Los cambios se aplican a todas las páginas cuando guardas."
 
 #: assets/js/editor.js:1162
 #: assets/js/editor.js:2162
@@ -323,6 +325,14 @@ msgstr "Solo un administrador puede cambiar este estilo."
 #: assets/js/editor.js:1264
 msgid "Browse styles…"
 msgstr "Explorar estilos…"
+
+#: assets/js/editor.js:1498
+msgid "Edit Style"
+msgstr "Editar estilo"
+
+#: assets/js/editor.js:1506
+msgid "Save Style…"
+msgstr "Guardar estilo…"
 
 #: assets/js/editor.js:1178
 #: assets/js/editor.js:2208
@@ -696,6 +706,20 @@ msgstr "Un estilo no puede basarse en sí mismo ni en un estilo basado en él."
 #, php-format
 msgid "A chain of Based On styles can hold at most %d styles."
 msgstr "Una cadena de estilos «Basado en» puede contener como máximo %d estilos."
+
+#. translators: 1: the chosen font weight, for example 700; 2: the weight of the font that the page shows instead, for example 400
+#: assets/js/admin.js:364
+#, js-format
+msgid "This font has no %1$s weight. The page shows its nearest weight, %2$s."
+msgstr "Esta fuente no tiene el peso %1$s. La página muestra su peso más cercano, %2$s."
+
+#: assets/js/admin.js:422
+msgid "This font has no italic face. The page shows the upright face."
+msgstr "Esta fuente no tiene variante cursiva. La página muestra la variante recta."
+
+#: assets/js/admin.js:423
+msgid "While Boldguard is on, a font with no italic face shows the upright face."
+msgstr "Mientras Boldguard está activado, una fuente sin variante cursiva muestra la variante recta."
 
 #. translators: %s: style name
 #: assets/js/admin.js:1003
@@ -1466,10 +1490,10 @@ msgid "Some indents or spacing now follow the text size as it changes with the s
 msgstr "Algunas sangrías o espaciados ahora siguen el tamaño del texto, que cambia con el ancho de la pantalla. La barra lateral del bloque los muestra vacíos: escribe allí un valor para reemplazar uno."
 
 #. translators: %s: paragraph style name.
-#: assets/js/editor.js:897
+#: assets/js/editor.js:1152
 #, js-format
-msgid "This text is different from the style “%s”. To change the style, use “Update Style” at the top of this dialog."
-msgstr "Este texto es distinto del estilo «%s». Para cambiar el estilo, usa «Actualizar estilo» en la parte superior de este cuadro de diálogo."
+msgid "This text is different from the style “%s”. To change the style, use “Edit Style” at the top of this dialog."
+msgstr "Este texto es distinto del estilo «%s». Para cambiar el estilo, usa «Editar estilo» en la parte superior de este cuadro de diálogo."
 
 #: assets/js/editor.js:208
 msgid "first letter hang"

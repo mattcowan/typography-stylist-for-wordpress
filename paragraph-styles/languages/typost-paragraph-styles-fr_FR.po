@@ -302,16 +302,18 @@ msgstr "Ce texte diffère du style."
 msgid "To change this style on all pages, change this block. Then click “Update Style”."
 msgstr "Pour modifier ce style sur toutes les pages, modifiez ce bloc. Cliquez ensuite sur « Mettre à jour le style »."
 
-#: assets/js/editor.js:1146
-msgid "To change this style on all pages, change the text. Then click “Update Style”."
-msgstr "Pour modifier ce style sur toutes les pages, modifiez le texte. Cliquez ensuite sur « Mettre à jour le style »."
-
 #: assets/js/editor.js:529
 #: assets/js/editor.js:596
 #: assets/js/editor.js:610
 #: assets/js/editor.js:1247
 msgid "Paragraph Style"
 msgstr "Style de paragraphe"
+
+#. translators: %s: paragraph style name.
+#: assets/js/editor.js:1476
+#, js-format
+msgid "Editing the style “%s”. Changes apply to all pages when you save."
+msgstr "Modification du style « %s ». Les modifications s’appliquent à toutes les pages quand vous enregistrez."
 
 #: assets/js/editor.js:1162
 #: assets/js/editor.js:2162
@@ -323,6 +325,14 @@ msgstr "Seul un administrateur peut modifier ce style."
 #: assets/js/editor.js:1264
 msgid "Browse styles…"
 msgstr "Parcourir les styles…"
+
+#: assets/js/editor.js:1498
+msgid "Edit Style"
+msgstr "Modifier le style"
+
+#: assets/js/editor.js:1506
+msgid "Save Style…"
+msgstr "Enregistrer le style…"
 
 #: assets/js/editor.js:1178
 #: assets/js/editor.js:2208
@@ -696,6 +706,20 @@ msgstr "Un style ne peut pas être basé sur lui-même ni sur un style basé sur
 #, php-format
 msgid "A chain of Based On styles can hold at most %d styles."
 msgstr "Une chaîne de styles « Basé sur » peut contenir au plus %d styles."
+
+#. translators: 1: the chosen font weight, for example 700; 2: the weight of the font that the page shows instead, for example 400
+#: assets/js/admin.js:364
+#, js-format
+msgid "This font has no %1$s weight. The page shows its nearest weight, %2$s."
+msgstr "Cette police n’a pas de graisse %1$s. La page affiche sa graisse la plus proche, %2$s."
+
+#: assets/js/admin.js:422
+msgid "This font has no italic face. The page shows the upright face."
+msgstr "Cette police n’a pas de variante italique. La page affiche la variante droite."
+
+#: assets/js/admin.js:423
+msgid "While Boldguard is on, a font with no italic face shows the upright face."
+msgstr "Tant que Boldguard est activé, une police sans variante italique affiche la variante droite."
 
 #. translators: %s: style name
 #: assets/js/admin.js:1003
@@ -1466,10 +1490,10 @@ msgid "Some indents or spacing now follow the text size as it changes with the s
 msgstr "Certains retraits ou espacements suivent maintenant la taille du texte, qui change avec la largeur de l’écran. La barre latérale du bloc les affiche vides : saisissez-y une valeur pour en remplacer un."
 
 #. translators: %s: paragraph style name.
-#: assets/js/editor.js:897
+#: assets/js/editor.js:1152
 #, js-format
-msgid "This text is different from the style “%s”. To change the style, use “Update Style” at the top of this dialog."
-msgstr "Ce texte diffère du style « %s ». Pour modifier le style, utilisez « Mettre à jour le style » en haut de cette fenêtre."
+msgid "This text is different from the style “%s”. To change the style, use “Edit Style” at the top of this dialog."
+msgstr "Ce texte diffère du style « %s ». Pour modifier le style, utilisez « Modifier le style » en haut de cette fenêtre."
 
 #: assets/js/editor.js:208
 msgid "first letter hang"
