@@ -11,7 +11,7 @@
  * @since 2.4.0
  */
 const { caseStyleObject } = require('../text-case.js');
-const { getMissingWeightFallback, isBoldguardEnabled } = require('../font-weights.js');
+const { getMissingWeightFallback, isBoldguardEnabled, isMissingItalic } = require('../font-weights.js');
 
 /**
  * Group the features this font shows by category.
@@ -134,6 +134,40 @@ function getWeightFaceHelp(fontId, fontIdMap, weight, data) {
 }
 
 /**
+ * The help text of the Font Style control (Boldguard, #466).
+ *
+ * The sentence on visual style and semantic emphasis always. While
+ * Boldguard is on, it is followed by a line that says a font with no
+ * italic face shows the upright face; when italic or oblique is chosen in
+ * a font known to have no italic face (fontIdMap hasItalic === false),
+ * the warning comes instead, followed by the emphasis sentence only (the
+ * visual-style sentence says the font's italic face is used, which the
+ * warning contradicts).
+ *
+ * The block has a copy (getFontStyleHelp() in blocks/typography-stylist/
+ * components/weight-face-help.js); assets/js/__tests__/boldguard-italic.test.js
+ * holds the two to the same text.
+ *
+ * @param {number} fontId    Selected font ID
+ * @param {Object} fontIdMap Font ID -> { hasItalic }
+ * @param {*}      fontStyle The chosen style
+ * @param {Object} data      typostData (boldguard)
+ * @return {string} The text
+ */
+function getFontStyleHelp(fontId, fontIdMap, fontStyle, data) {
+    const { __ } = wp.i18n;
+    const base = __('Visual style only. This uses the font’s italic face and does not add emphasis. To add semantic emphasis that screen readers can announce, use the editor’s Italic button instead.', 'typography-stylist');
+    if (!isBoldguardEnabled(data)) {
+        return base;
+    }
+    const font = fontId && fontIdMap ? fontIdMap[fontId] : null;
+    if (font && isMissingItalic(fontStyle, font.hasItalic)) {
+        return __('This font has no italic face. The page shows the upright face.', 'typography-stylist') + ' ' + __('To add semantic emphasis that screen readers can announce, use the editor’s Italic button instead.', 'typography-stylist');
+    }
+    return base + ' ' + __('While Boldguard is on, a font with no italic face shows the upright face.', 'typography-stylist');
+}
+
+/**
  * Style of a feature's preview button: with this feature AND all currently
  * selected features, in the font the text shows.
  *
@@ -173,5 +207,6 @@ module.exports = {
     getCategoryTitle: getCategoryTitle,
     getFilteredWeightOptions: getFilteredWeightOptions,
     getWeightFaceHelp: getWeightFaceHelp,
+    getFontStyleHelp: getFontStyleHelp,
     buildFeaturePreviewStyle: buildFeaturePreviewStyle
 };

@@ -76,6 +76,8 @@ Typography Stylist is a WordPress plugin. It adds OpenType features, variable fo
 - When a font has no face for a weight or for italic, the browser draws a fake bold or a fake italic. Boldguard stops this for the text that the plugin styles. The page shows the nearest real face of the font.
 - It is on by default. To turn it off, clear “Boldguard: show only the real faces of a font” in Settings → Typography Stylist → Options.
 - The weight controls show a message when the font has no face for the weight that you choose. The message names the weight that the page shows. A font with no list of weights gets no message.
+- The Font Style controls say that a font with no italic face shows the upright face. For an uploaded font or a WordPress Font Library font with no italic face, the message says so when you choose Italic.
+- Boldguard never hides a real face. Text in a theme font, or in a fallback font for another script (for example Chinese, Japanese or Korean), shows the regular face for Bold when the page has no bold face for that font. Turn off Boldguard to let the browser draw a fake bold there again.
 - Saved content does not change. The plugin adds the CSS when the page shows, so the setting applies to old and new content.
 
 ### Glyphs Panel (built in)

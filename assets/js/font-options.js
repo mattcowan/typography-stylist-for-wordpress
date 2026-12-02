@@ -19,6 +19,26 @@
 var WP_VALUE_PREFIX = 'wp:';
 
 /**
+ * Whether a font has an italic face, from the `has_italic` that PHP adds
+ * to a font entry where it knows the faces (Boldguard, #466;
+ * Typost::get_font_has_italic()). true or false, or null when unknown: the
+ * key is missing (Adobe Fonts, manual fonts) or the value is not a boolean.
+ * "1" and "0" are read too, in case a value arrives as a string.
+ *
+ * @param {*} value The entry's has_italic
+ * @return {?boolean} Whether the font has an italic face, or null
+ */
+function readHasItalic(value) {
+	if (value === true || value === '1' || value === 1) {
+		return true;
+	}
+	if (value === false || value === '0' || value === 0) {
+		return false;
+	}
+	return null;
+}
+
+/**
  * Build picker options and the fontId lookup map from typostData-shaped data.
  *
  * @param {Object} data {fonts, adobeFonts, manualFonts, wpFontLibraryFonts,
@@ -56,7 +76,8 @@ function buildFontOptions(data) {
 				fontIdMap[font.font_id] = {
 					family: face.family,
 					fallbacks: font.fallbacks,
-					availableWeights: font.available_weights || []
+					availableWeights: font.available_weights || [],
+					hasItalic: readHasItalic(font.has_italic)
 				};
 			});
 		}
@@ -75,7 +96,8 @@ function buildFontOptions(data) {
 			fontIdMap[font.font_id] = {
 				family: font.font_family,
 				fallbacks: font.fallbacks,
-				availableWeights: font.available_weights || []
+				availableWeights: font.available_weights || [],
+				hasItalic: readHasItalic(font.has_italic)
 			};
 		}
 		// Legacy structure: font_families (plural array - multiple families per entry)
@@ -90,7 +112,8 @@ function buildFontOptions(data) {
 				fontIdMap[font.font_id] = {
 					family: family,
 					fallbacks: font.fallbacks,
-					availableWeights: font.available_weights || []
+					availableWeights: font.available_weights || [],
+					hasItalic: readHasItalic(font.has_italic)
 				};
 			});
 		}
@@ -108,7 +131,8 @@ function buildFontOptions(data) {
 			fontIdMap[font.font_id] = {
 				family: font.font_family,
 				fallbacks: font.fallbacks,
-				availableWeights: font.available_weights || []
+				availableWeights: font.available_weights || [],
+				hasItalic: readHasItalic(font.has_italic)
 			};
 		}
 	});
@@ -134,7 +158,8 @@ function buildFontOptions(data) {
 			fontIdMap[adopted.font_id] = {
 				family: adopted.font_family || wpl.font_family,
 				fallbacks: adopted.fallbacks || '',
-				availableWeights: adopted.available_weights || []
+				availableWeights: adopted.available_weights || [],
+				hasItalic: readHasItalic(adopted.has_italic)
 			};
 		} else {
 			options.push({
@@ -317,6 +342,7 @@ function resolveFontIdFromFamily(familyStack, fontIdMap) {
 
 module.exports = {
 	buildFontOptions: buildFontOptions,
+	readHasItalic: readHasItalic,
 	isWpLibraryValue: isWpLibraryValue,
 	wpSlugFromValue: wpSlugFromValue,
 	adoptWpFont: adoptWpFont,

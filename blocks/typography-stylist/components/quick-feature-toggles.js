@@ -15,7 +15,7 @@ import { adoptWpFont, isWpLibraryValue, wpSlugFromValue } from '../../../assets/
 import { FontPicker } from '../../../assets/js/font-picker.js';
 import { hookContainerRef } from '../../../assets/js/hook-container.js';
 import ZoomNotice from './zoom-notice';
-import getWeightFaceHelp from './weight-face-help';
+import getWeightFaceHelp, { getFontStyleHelp } from './weight-face-help';
 import { caseStyleObject, isSmallCapsCase, isValidFontSizeRange, normalizeTextCase, resolveBlockFontFamilyStyle } from '../utils';
 
 /**
@@ -345,7 +345,7 @@ export default function renderQuickFeatureToggles(props) {
 								resetFontStyle();
 							}
 						}}
-						help={__('Visual style only. This uses the font’s italic face and does not add emphasis. To add semantic emphasis that screen readers can announce, use the editor’s Italic button instead.', 'typography-stylist')}
+						help={getFontStyleHelp(inlineFontFamilyAtSelection || fontId, fontIdMap, inlineFontStyle || fontStyle, window.typostData)}
 					/>
 					{inlineFontStyle && (
 						<Button

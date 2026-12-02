@@ -693,7 +693,7 @@ export default function Edit({ attributes, setAttributes: setBlockAttributes, cl
 				})} />
 
 				{renderFontStylePanel({
-					fontStyle, overrideControls, setAttributes
+					fontId, fontIdMap, fontStyle, overrideControls, setAttributes
 				})}
 
 				{renderCasePanel({

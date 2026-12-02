@@ -19,8 +19,13 @@ class FakeAdminTypost {
     public $manual  = array();
     public $adopted = array();
     public $mappings = array();
+    /** @var array Font ID => has an italic face (Boldguard, #466); absent = unknown */
+    public $italics = array();
 
     public function get_custom_fonts() { return $this->custom; }
+    public function get_font_has_italic($font) {
+        return isset($font['font_id'], $this->italics[$font['font_id']]) ? $this->italics[$font['font_id']] : null;
+    }
     public function get_adobe_fonts() { return $this->adobe; }
     public function get_manual_fonts() { return $this->manual; }
     public function get_adopted_wp_fonts_by_slug() { return $this->adopted; }
@@ -112,6 +117,20 @@ class ParagraphStylesAdminEditFormTest extends TestCase {
 
         $this->assertSame(array(36 => array('400', '700'), 50 => array('300', '900')), $context['weights']);
         $this->assertSame(array(), \Typost_Paragraph_Styles::build_admin_font_context(null)['weights']);
+    }
+
+    /**
+     * Boldguard (#466), italic: whether each font has an italic face, from
+     * core's get_font_has_italic(). Unknown (Adobe, manual) has no entry.
+     */
+    public function test_font_context_lists_which_fonts_have_an_italic_face() {
+        $this->freshInstance();
+        $instance = $this->fontsInstance();
+        $instance->italics = array(36 => false, 50 => true);
+        $context = \Typost_Paragraph_Styles::build_admin_font_context($instance);
+
+        $this->assertSame(array(36 => false, 50 => true), $context['italics']);
+        $this->assertSame(array(), \Typost_Paragraph_Styles::build_admin_font_context(null)['italics']);
     }
 
     public function test_font_context_without_an_instance_is_empty() {
@@ -355,6 +374,22 @@ class ParagraphStylesAdminEditFormTest extends TestCase {
         // No list of weights: no attribute, so no warning
         $this->assertStringContainsString('<option value="12">Bookmania</option>', $html);
         $this->assertStringContainsString('<span class="typost-ps-edit-help typost-ps-edit-weight-face" id="typost-ps-edit-weight-face" hidden></span>', $html);
+    }
+
+    /**
+     * Boldguard (#466), italic: a font option says whether the font has an
+     * italic face, and the Font style field has the element its help goes in.
+     */
+    public function test_font_options_say_whether_the_font_has_an_italic_face() {
+        $instance = $this->fontsInstance();
+        $instance->italics = array(36 => false, 50 => true);
+        $html = $this->renderTab(array(array('id' => 1, 'name' => 'Body', 'properties' => array())), $instance);
+
+        $this->assertStringContainsString('<option value="36" data-italic="0">Fraunces</option>', $html);
+        $this->assertStringContainsString('<option value="50" data-italic="1">Inter</option>', $html);
+        // Unknown: no attribute
+        $this->assertStringContainsString('<option value="12">Bookmania</option>', $html);
+        $this->assertStringContainsString('<span class="typost-ps-edit-help typost-ps-edit-italic-face" id="typost-ps-edit-italic-face" hidden></span>', $html);
     }
 
     public function test_card_buttons_carry_the_escaped_style_name() {

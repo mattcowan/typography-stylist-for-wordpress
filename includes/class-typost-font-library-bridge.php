@@ -701,6 +701,57 @@ class Typost_Font_Library_Bridge {
     }
 
     /**
+     * Collect the font-face style declarations for a Library font (#466)
+     *
+     * The style twin of get_library_font_face_weights(): the merged
+     * theme.json fontFace declarations first, then the wp_font_face child
+     * posts. A face with no fontStyle is upright ('normal'). The result
+     * feeds Typost_Font_Sources::derive_has_italic_from_faces().
+     *
+     * @since 2.4.0
+     * @param string $slug Library font slug
+     * @return array[] Each entry: {style: string}; empty when nothing found
+     */
+    public function get_library_font_face_styles($slug) {
+        $slug = sanitize_title($slug);
+        if ('' === $slug) {
+            return array();
+        }
+
+        $faces = array();
+
+        // Source 1: merged theme.json fontFace declarations (as the weights)
+        if (class_exists('WP_Theme_JSON_Resolver')) {
+            $settings   = WP_Theme_JSON_Resolver::get_merged_data()->get_settings();
+            $all_groups = isset($settings['typography']['fontFamilies']) ? $settings['typography']['fontFamilies'] : array();
+            foreach ($all_groups as $families) {
+                if (!is_array($families)) {
+                    continue;
+                }
+                foreach ($families as $family) {
+                    if (empty($family['slug']) || sanitize_title($family['slug']) !== $slug || empty($family['fontFace'])) {
+                        continue;
+                    }
+                    foreach ((array) $family['fontFace'] as $face) {
+                        if (is_array($face)) {
+                            $faces[] = array('style' => isset($face['fontStyle']) ? (string) $face['fontStyle'] : 'normal');
+                        }
+                    }
+                }
+            }
+        }
+
+        // Source 2: wp_font_face child posts
+        if (empty($faces)) {
+            foreach ($this->get_library_font_face_settings($slug) as $data) {
+                $faces[] = array('style' => isset($data['fontStyle']) ? (string) $data['fontStyle'] : 'normal');
+            }
+        }
+
+        return $faces;
+    }
+
+    /**
      * Decoded font_face_settings of every published wp_font_face child of
      * a Library family, looked up by family slug
      *

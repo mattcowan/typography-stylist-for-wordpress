@@ -1,0 +1,103 @@
+<?php
+namespace TypographyStylist\Tests\Unit;
+
+use TypographyStylist\Tests\TestCase;
+use Brain\Monkey\Functions;
+
+/**
+ * Boldguard italic data (#466): which fonts have an italic face.
+ *
+ * The weight controls know a font's weights from available_weights; the
+ * Font Style controls warn when italic is chosen in a font known to have no
+ * italic face. The plugin knows the faces of uploaded kits (each parsed
+ * face stores its style) and of WordPress Font Library fonts (fontStyle);
+ * Adobe Fonts and manual fonts have no face data, so they are unknown
+ * (null) and get no per-font warning. The editors receive the answer as
+ * `has_italic` on each font entry of typostData, the way they receive
+ * available_weights.
+ */
+class BoldguardItalicTest extends TestCase {
+
+    protected function setUp(): void {
+        parent::setUp();
+        static $loaded = false;
+        if (!$loaded) {
+            require_once TYPOST_PLUGIN_DIR . '/typography-stylist.php';
+            $loaded = true;
+        }
+    }
+
+    private function sources() {
+        return new \Typost_Font_Sources();
+    }
+
+    /**
+     * @dataProvider face_lists
+     */
+    public function test_derive_has_italic_from_faces($faces, $expected) {
+        $this->assertSame($expected, $this->sources()->derive_has_italic_from_faces($faces));
+    }
+
+    public function face_lists() {
+        return array(
+            'no faces: unknown'                         => array(array(), null),
+            'upright faces only'                        => array(array(array('weight' => '400', 'style' => 'normal'), array('weight' => '700', 'style' => 'normal')), false),
+            'an italic face (kit key)'                  => array(array(array('weight' => '400', 'style' => 'normal'), array('weight' => '400', 'style' => 'italic')), true),
+            'an italic face (Font Library key)'         => array(array(array('fontWeight' => '400', 'fontStyle' => 'normal'), array('fontWeight' => '400', 'fontStyle' => 'Italic')), true),
+            'an oblique face with an angle'             => array(array(array('style' => 'oblique 10deg')), true),
+            'a face with no style is upright (CSS default)' => array(array(array('weight' => '400')), false),
+            // A kit record can name an italic file as a second src of an
+            // upright face. The browser loads the first src that works, so
+            // the page never shows that file: the font has no italic face.
+            'an italic file as a later src of an upright face' => array(array(array('weight' => '900', 'style' => 'normal', 'src' => "url('Black.otf') format('opentype'), url('BlackItalic.otf') format('opentype')")), false),
+            'entries that are not faces are skipped'    => array(array('x', null, array('style' => 'normal')), false),
+            'only entries that are not faces: unknown'  => array(array('x', 5), null),
+        );
+    }
+
+    private function plugin($bridge = null) {
+        $reflection = new \ReflectionClass(\Typost::class);
+        $plugin = $reflection->newInstanceWithoutConstructor();
+        if ($bridge) {
+            $property = $reflection->getProperty('font_library_bridge');
+            $property->setAccessible(true);
+            $property->setValue($plugin, $bridge);
+        }
+        return $plugin;
+    }
+
+    public function test_an_uploaded_kit_reads_its_faces() {
+        $kit = array('font_id' => 25, 'font_faces' => array(array('weight' => '400', 'style' => 'normal')));
+        $this->assertFalse($this->plugin()->get_font_has_italic($kit));
+        $kit['font_faces'][] = array('weight' => '400', 'style' => 'italic');
+        $this->assertTrue($this->plugin()->get_font_has_italic($kit));
+    }
+
+    public function test_an_adopted_library_font_reads_its_library_faces() {
+        $bridge = new class {
+            public function is_available() { return true; }
+            public function get_library_font_face_styles($slug) {
+                return 'with-italic' === $slug
+                    ? array(array('style' => 'normal'), array('style' => 'italic'))
+                    : ('upright' === $slug ? array(array('style' => 'normal')) : array());
+            }
+        };
+        $plugin = $this->plugin($bridge);
+        $this->assertTrue($plugin->get_font_has_italic(array('id' => 'wpl-with-italic', 'wp_slug' => 'with-italic', 'font_id' => 50)));
+        $this->assertFalse($plugin->get_font_has_italic(array('id' => 'wpl-upright', 'wp_slug' => 'upright', 'font_id' => 51)));
+        $this->assertNull($plugin->get_font_has_italic(array('id' => 'wpl-none', 'wp_slug' => 'none', 'font_id' => 52)));
+    }
+
+    public function test_adobe_and_manual_fonts_are_unknown() {
+        $plugin = $this->plugin();
+        $this->assertNull($plugin->get_font_has_italic(array('id' => 'adobe-abc-bookmania', 'font_family' => 'bookmania', 'kit_id' => 'adobe-abc', 'font_id' => 12)));
+        $this->assertNull($plugin->get_font_has_italic(array('id' => 'manual-x', 'font_family' => 'Georgia', 'font_id' => 40)));
+        $this->assertNull($plugin->get_font_has_italic('not an entry'));
+    }
+
+    public function test_the_editor_data_carries_has_italic_on_fonts_and_adopted_fonts() {
+        $assets = file_get_contents(TYPOST_PLUGIN_DIR . '/includes/class-typost-assets.php');
+        $this->assertStringContainsString("'fonts' => \$this->with_italic_flags(\$this->typost->get_custom_fonts())", $assets);
+        $this->assertStringContainsString("'adoptedWpFonts' => \$this->with_italic_flags(\$this->typost->get_adopted_wp_fonts_by_slug())", $assets);
+    }
+}

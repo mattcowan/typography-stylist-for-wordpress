@@ -56,7 +56,7 @@ Set the typography of a whole block, or of one word or one letter in it.
 * **Size:** The text can keep the size it inherits, use a responsive size (a CSS `clamp()` between a minimum and a maximum), or use fit-to-width.
 * **Fit-to-width:** Each line of a Typography Stylist block fills the width of the block, as on a poster or a wedding invitation. In a fitted line, you can make one glyph smaller or move it up or down, and the line still fills the width.
 * **Spacing and style:** You can set the letter spacing, line height, weight, and italic.
-* **No fake bold or italic (Boldguard):** When a font has no face for a weight or for italic, the page shows the nearest real face of the font. The browser does not draw a fake bold or a fake italic. The weight controls tell you when the font has no face for the weight that you choose. This setting is on by default.
+* **No fake bold or italic (Boldguard):** When a font has no face for a weight or for italic, the page shows the nearest real face of the font. The browser does not draw a fake bold or a fake italic. The weight and font style controls tell you when the font has no face for the weight or for italic that you choose. This setting is on by default.
 
 Your site’s front end gets CSS only. The plugin adds no JavaScript to your pages.
 
@@ -318,6 +318,8 @@ Yes. When you upload a variable font, the plugin reads its axes from the font fi
 = Why does bold text look the same as regular text in my font? =
 
 The font has no bold face. When a font has no face for a weight, the browser draws a fake bold, which is thick and uneven. The Boldguard setting stops this for the text that the plugin styles, and the page shows the nearest real face. The same is true for italic. The weight controls in the editor name the weight that the page shows. To see a real bold, use a font with a bold face, or add the bold face to the font kit. To let the browser draw a fake bold again, turn off “Boldguard: show only the real faces of a font” in Settings → Typography Stylist → Options.
+
+Boldguard never hides a real face. Text in a theme font, or in a fallback font for another script (for example Chinese, Japanese or Korean), shows the regular face for Bold when the page has no bold face for that font. Turn off Boldguard to let the browser draw a fake bold there again.
 
 = What does “register in the WordPress Font Library” do? =
 

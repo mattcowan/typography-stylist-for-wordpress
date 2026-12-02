@@ -1,7 +1,8 @@
 /**
  * Typography Stylist Block - the Boldguard help text of a weight control
  * (#466), used by the sidebar Font Weight panel and the Quick Feature
- * Toggles.
+ * Toggles, and of a Font Style control (getFontStyleHelp(), the sidebar
+ * Font Style panel and the Quick Feature Toggles).
  *
  * A plain function, not a hook: the render functions that call it must not
  * call hooks (__tests__/render-functions-no-hooks.test.js). The inline
@@ -12,7 +13,36 @@
  */
 
 import { __, sprintf } from '@wordpress/i18n';
-import { getMissingWeightFallback, isBoldguardEnabled } from '../../../assets/js/font-weights.js';
+import { getMissingWeightFallback, isBoldguardEnabled, isMissingItalic } from '../../../assets/js/font-weights.js';
+
+/**
+ * The help text of a Font Style control (Boldguard, #466): the sentence on
+ * visual style and semantic emphasis; while Boldguard is on, a line that
+ * says a font with no italic face shows the upright face, or, when italic
+ * or oblique is chosen in a font known to have no italic face, the warning
+ * followed by the emphasis sentence only (the visual-style sentence says
+ * the font's italic face is used, which the warning contradicts). Copy of
+ * getFontStyleHelp() in
+ * assets/js/inline-editor/feature-options.js
+ * (assets/js/__tests__/boldguard-italic.test.js).
+ *
+ * @param {number|string} fontId    The font the style applies to.
+ * @param {Object}        fontIdMap Font ID -> { hasItalic }.
+ * @param {*}             fontStyle The chosen style.
+ * @param {Object}        data      typostData (boldguard).
+ * @return {string} The text.
+ */
+export function getFontStyleHelp(fontId, fontIdMap, fontStyle, data) {
+	const base = __('Visual style only. This uses the font’s italic face and does not add emphasis. To add semantic emphasis that screen readers can announce, use the editor’s Italic button instead.', 'typography-stylist');
+	if (!isBoldguardEnabled(data)) {
+		return base;
+	}
+	const font = fontId && fontIdMap ? fontIdMap[fontId] : null;
+	if (font && isMissingItalic(fontStyle, font.hasItalic)) {
+		return __('This font has no italic face. The page shows the upright face.', 'typography-stylist') + ' ' + __('To add semantic emphasis that screen readers can announce, use the editor’s Italic button instead.', 'typography-stylist');
+	}
+	return base + ' ' + __('While Boldguard is on, a font with no italic face shows the upright face.', 'typography-stylist');
+}
 
 /**
  * The help text for a weight the font has no face for, or ''.

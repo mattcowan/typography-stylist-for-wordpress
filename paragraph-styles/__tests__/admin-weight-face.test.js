@@ -133,3 +133,71 @@ describe('updateWeightFaceHelp', () => {
 		expect(form.querySelector('[data-field="fontWeight"]').hasAttribute('aria-describedby')).toBe(false);
 	});
 });
+
+describe('updateItalicFaceHelp (Boldguard, #466)', () => {
+	const { updateItalicFaceHelp } = require('../assets/js/admin.js');
+	const WARNING = 'This font has no italic face. The page shows the upright face.';
+	const GENERAL = 'While Boldguard is on, a font with no italic face shows the upright face.';
+
+	function italicForm() {
+		const form = document.createElement('form');
+		form.innerHTML = `
+			<select id="typost-ps-edit-font-7" data-field="fontId">
+				<option value="0">Default (theme font)</option>
+				<option value="12" data-italic="0">Upright only</option>
+				<option value="13" data-italic="1">Has italic</option>
+				<option value="14">Unknown</option>
+			</select>
+			<select id="typost-ps-edit-font-style-7" data-field="fontStyle">
+				<option value="">Default</option><option value="normal">Normal</option>
+				<option value="italic">Italic</option><option value="oblique">Oblique</option>
+			</select>
+			<span class="typost-ps-edit-help typost-ps-edit-italic-face" id="typost-ps-edit-italic-face-7" hidden></span>
+		`;
+		document.body.appendChild(form);
+		return form;
+	}
+	function choose(form, fontId, style) {
+		form.querySelector('[data-field="fontId"]').value = fontId;
+		form.querySelector('[data-field="fontStyle"]').value = style;
+	}
+	const help = (form) => form.querySelector('.typost-ps-edit-italic-face');
+	const select = (form) => form.querySelector('[data-field="fontStyle"]');
+
+	afterEach(() => {
+		document.body.innerHTML = '';
+	});
+
+	test.each([
+		[ 'italic in a font with no italic face', '12', 'italic', WARNING ],
+		[ 'oblique in a font with no italic face', '12', 'oblique', WARNING ],
+		[ 'upright in a font with no italic face', '12', 'normal', GENERAL ],
+		[ 'italic in a font with an italic face', '13', 'italic', GENERAL ],
+		[ 'italic in a font with no face data', '14', 'italic', GENERAL ],
+		[ 'italic in the theme font', '0', 'italic', GENERAL ],
+	])('Boldguard on, %s', (label, fontId, style, text) => {
+		const form = italicForm();
+		choose(form, fontId, style);
+		updateItalicFaceHelp(form, true);
+		expect(help(form).hidden).toBe(false);
+		expect(help(form).textContent).toBe(text);
+		expect(select(form).getAttribute('aria-describedby')).toBe('typost-ps-edit-italic-face-7');
+	});
+
+	test('Boldguard off: no help, and the select is not described by the hidden element', () => {
+		const form = italicForm();
+		choose(form, '12', 'italic');
+		updateItalicFaceHelp(form, true);
+		updateItalicFaceHelp(form, false);
+		expect(help(form).hidden).toBe(true);
+		expect(help(form).textContent).toBe('');
+		expect(select(form).hasAttribute('aria-describedby')).toBe(false);
+	});
+
+	test('a form without the help element is left alone', () => {
+		const form = italicForm();
+		help(form).remove();
+		expect(() => updateItalicFaceHelp(form, true)).not.toThrow();
+		expect(select(form).hasAttribute('aria-describedby')).toBe(false);
+	});
+});

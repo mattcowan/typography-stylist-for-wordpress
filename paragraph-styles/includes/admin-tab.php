@@ -162,8 +162,8 @@ $render_palette_options = function () use ( $form_palette, $form_palette_groups 
 						<select id="typost-ps-edit-font" data-field="fontId">
 							<option value="0"><?php esc_html_e( 'Default (theme font)', 'typost-paragraph-styles' ); ?></option>
 							<?php foreach ( $font_context['options'] as $option_id => $option_name ) : ?>
-								<?php // The font's weights, for the Boldguard warning (#466); none: no list, no warning. ?>
-								<option value="<?php echo esc_attr( $option_id ); ?>"<?php if ( ! empty( $font_context['weights'][ $option_id ] ) ) : ?> data-weights="<?php echo esc_attr( implode( ',', $font_context['weights'][ $option_id ] ) ); ?>"<?php endif; ?>><?php echo esc_html( $option_name ); ?></option>
+								<?php // The font's weights and whether it has an italic face, for the Boldguard help (#466); none: unknown, no warning. ?>
+								<option value="<?php echo esc_attr( $option_id ); ?>"<?php if ( ! empty( $font_context['weights'][ $option_id ] ) ) : ?> data-weights="<?php echo esc_attr( implode( ',', $font_context['weights'][ $option_id ] ) ); ?>"<?php endif; ?><?php if ( isset( $font_context['italics'][ $option_id ] ) ) : ?> data-italic="<?php echo $font_context['italics'][ $option_id ] ? '1' : '0'; ?>"<?php endif; ?>><?php echo esc_html( $option_name ); ?></option>
 							<?php endforeach; ?>
 						</select>
 					</p>
@@ -186,6 +186,8 @@ $render_palette_options = function () use ( $form_palette, $form_palette_groups 
 							<option value="italic"><?php esc_html_e( 'Italic', 'typost-paragraph-styles' ); ?></option>
 							<option value="oblique"><?php esc_html_e( 'Oblique', 'typost-paragraph-styles' ); ?></option>
 						</select>
+						<?php // Boldguard (#466): admin.js fills it and describes the select by it while it shows. ?>
+						<span class="typost-ps-edit-help typost-ps-edit-italic-face" id="typost-ps-edit-italic-face" hidden></span>
 					</p>
 				</div>
 			</fieldset>

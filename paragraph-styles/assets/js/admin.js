@@ -366,19 +366,62 @@
 					: format.replace('%1$s', weightSelect.value).replace('%2$s', fallback);
 			}
 		}
+		showFieldHelp(weightSelect, help, text);
+	}
+
+	/**
+	 * Show a help element under a select, or hide it, and describe the
+	 * select by it only while it shows (a hidden element named in
+	 * aria-describedby is still read). Other descriptions are kept.
+	 *
+	 * @param {Element} select The select
+	 * @param {Element} help   The help element
+	 * @param {string}  text   The text, '' to hide
+	 */
+	function showFieldHelp(select, help, text) {
 		help.textContent = text;
 		help.hidden = !text;
-		var refs = (weightSelect.getAttribute('aria-describedby') || '').split(/\s+/).filter(function(ref) {
+		var refs = (select.getAttribute('aria-describedby') || '').split(/\s+/).filter(function(ref) {
 			return ref && ref !== help.id;
 		});
 		if (text && help.id) {
 			refs.push(help.id);
 		}
 		if (refs.length) {
-			weightSelect.setAttribute('aria-describedby', refs.join(' '));
+			select.setAttribute('aria-describedby', refs.join(' '));
 		} else {
-			weightSelect.removeAttribute('aria-describedby');
+			select.removeAttribute('aria-describedby');
 		}
+	}
+
+	/**
+	 * Show or hide the Font style help of an Edit form (Boldguard, #466).
+	 *
+	 * While Boldguard is on, the help says that a font with no italic face
+	 * shows the upright face; when Italic or Oblique is chosen in a font
+	 * whose option says it has no italic face (data-italic="0"), it says so
+	 * for this font instead. A font with no data-italic is unknown (Adobe
+	 * Fonts, manual fonts) and gets the general line. Off: no help.
+	 *
+	 * @param {Element} form    The Edit form
+	 * @param {boolean} enabled Whether Boldguard is on
+	 */
+	function updateItalicFaceHelp(form, enabled) {
+		var help = form ? form.querySelector('.typost-ps-edit-italic-face') : null;
+		var styleSelect = form ? field(form, 'fontStyle') : null;
+		if (!help || !styleSelect) {
+			return;
+		}
+		var text = '';
+		if (enabled) {
+			var fontSelect = field(form, 'fontId');
+			var option = fontSelect && fontSelect.selectedIndex >= 0 ? fontSelect.options[fontSelect.selectedIndex] : null;
+			var noItalic = option && option.getAttribute('data-italic') === '0';
+			text = noItalic && /^(italic|oblique)\b/.test(styleSelect.value)
+				? __('This font has no italic face. The page shows the upright face.', 'typost-paragraph-styles')
+				: __('While Boldguard is on, a font with no italic face shows the upright face.', 'typost-paragraph-styles');
+		}
+		showFieldHelp(styleSelect, help, text);
 	}
 
 	/**
@@ -2350,6 +2393,7 @@
 		sizeModeOf: sizeModeOf,
 		missingWeightFallback: missingWeightFallback,
 		updateWeightFaceHelp: updateWeightFaceHelp,
+		updateItalicFaceHelp: updateItalicFaceHelp,
 		updateConditionalFields: updateConditionalFields,
 		updateColorFields: updateColorFields,
 		applyColorPicker: applyColorPicker,
@@ -2528,6 +2572,7 @@
 		var unit    = resolveEditFontSizeUnit(style.properties, newUnit);
 		fillEditForm(form, style, details ? details.getAttribute('data-font-label') : '', unit, styles, typostPSAdmin.grep, typostPSAdmin.nested);
 		updateWeightFaceHelp(form, boldguardOn());
+		updateItalicFaceHelp(form, boldguardOn());
 		$(form).data('baseline', readEditForm(form));
 
 		$card.find('.typost-ps-style-actions').hide();
@@ -2587,9 +2632,12 @@
 		updateColorFields(form);
 	});
 
-	// Boldguard (#466): the weight warning follows the font and the weight
-	$(document).on('change', '.typost-ps-edit-form [data-field="fontId"], .typost-ps-edit-form [data-field="fontWeight"]', function() {
-		updateWeightFaceHelp($(this).closest('form')[0], boldguardOn());
+	// Boldguard (#466): the weight and Font style help follow the font, the
+	// weight and the style
+	$(document).on('change', '.typost-ps-edit-form [data-field="fontId"], .typost-ps-edit-form [data-field="fontWeight"], .typost-ps-edit-form [data-field="fontStyle"]', function() {
+		var form = $(this).closest('form')[0];
+		updateWeightFaceHelp(form, boldguardOn());
+		updateItalicFaceHelp(form, boldguardOn());
 	});
 
 	$(document).on('change', '.typost-ps-edit-form [data-field="sizeMode"], .typost-ps-edit-form [data-field="textCase"], .typost-ps-edit-form [data-field="alignment"], .typost-ps-edit-form [data-field="hyphens"]', function() {

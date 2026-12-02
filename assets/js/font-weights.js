@@ -172,8 +172,25 @@ function getMissingWeightFallback(weight, availableWeights) {
 	return order[0].label;
 }
 
+/**
+ * Whether the chosen font style asks for an italic face that the font is
+ * known not to have (Boldguard, #466). Italic and oblique both count: with
+ * no italic face, both show the upright face once font-synthesis-style is
+ * none. Only a font known to have no italic face (hasItalic === false)
+ * counts; unknown (null) gives no warning.
+ *
+ * @param {*}        fontStyle The chosen style ('italic', 'oblique', 'oblique 10deg')
+ * @param {?boolean} hasItalic fontIdMap's hasItalic for the font
+ * @return {boolean} Whether to warn
+ */
+function isMissingItalic(fontStyle, hasItalic) {
+	if (hasItalic !== false || typeof fontStyle !== 'string') return false;
+	return /^(italic|oblique)\b/.test(fontStyle.trim().toLowerCase());
+}
+
 module.exports = {
 	getClosestWeight: getClosestWeight,
+	isMissingItalic: isMissingItalic,
 	getMissingWeightFallback: getMissingWeightFallback,
 	isBoldguardEnabled: isBoldguardEnabled,
 	normalizeRenderedWeight: normalizeRenderedWeight,

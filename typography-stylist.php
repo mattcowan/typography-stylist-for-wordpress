@@ -2606,6 +2606,36 @@ class Typost {
     }
 
     /**
+     * Whether a font entry has an italic face (Boldguard, #466).
+     *
+     * The Font Style controls warn when italic is chosen in a font known to
+     * have no italic face. Known for an uploaded kit (its parsed faces) and
+     * for an adopted WordPress Font Library font (the Library's faces, by
+     * `wp_slug`). Adobe Fonts and manual fonts store no faces: unknown.
+     *
+     * @since 2.4.0
+     * @param mixed $font A font entry (uploaded kit, adopted, Adobe, manual).
+     * @return bool|null True or false, or null when unknown.
+     */
+    public function get_font_has_italic($font) {
+        if (!is_array($font)) {
+            return null;
+        }
+        if (!empty($font['font_faces']) && is_array($font['font_faces'])) {
+            return $this->font_sources()->derive_has_italic_from_faces($font['font_faces']);
+        }
+        $is_adopted = isset($font['id']) && 0 === strpos((string) $font['id'], 'wpl-');
+        if ($is_adopted && !empty($font['wp_slug'])) {
+            $bridge = $this->font_library_bridge();
+            if (method_exists($bridge, 'is_available') && !$bridge->is_available()) {
+                return null;
+            }
+            return $this->font_sources()->derive_has_italic_from_faces($bridge->get_library_font_face_styles($font['wp_slug']));
+        }
+        return null;
+    }
+
+    /**
      * Register REST API routes
      *
      * Delegates to Typost_Rest_Controller::register_rest_routes().

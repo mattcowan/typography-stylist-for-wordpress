@@ -3586,6 +3586,10 @@ final class Typost_Paragraph_Styles {
 	 *                             (available_weights, numbers only), for the
 	 *                             Boldguard warning of the edit form (#466).
 	 *                             A font with no list has no entry.
+	 *     @type array $italics    Numeric font ID => whether the font has an
+	 *                             italic face (core get_font_has_italic()),
+	 *                             for the Font style help of the edit form
+	 *                             (#466). Unknown (Adobe, manual) has no entry.
 	 * }
 	 */
 	public static function build_admin_font_context( $instance ) {
@@ -3593,7 +3597,8 @@ final class Typost_Paragraph_Styles {
 		$options    = array();
 		$manual_ids = array();
 		$weights    = array();
-		$add_font   = function ( $font ) use ( &$lookup, &$options, &$weights ) {
+		$italics    = array();
+		$add_font   = function ( $font ) use ( &$lookup, &$options, &$weights, &$italics, $instance ) {
 			if ( ! is_array( $font ) || ! isset( $font['name'] ) ) {
 				return;
 			}
@@ -3610,6 +3615,12 @@ final class Typost_Paragraph_Styles {
 						}
 						if ( $list ) {
 							$weights[ absint( $font['font_id'] ) ] = $list;
+						}
+					}
+					if ( is_object( $instance ) && method_exists( $instance, 'get_font_has_italic' ) ) {
+						$has_italic = $instance->get_font_has_italic( $font );
+						if ( is_bool( $has_italic ) ) {
+							$italics[ absint( $font['font_id'] ) ] = $has_italic;
 						}
 					}
 				}
@@ -3669,6 +3680,7 @@ final class Typost_Paragraph_Styles {
 			'mappings'   => $mappings,
 			'manual_ids' => $manual_ids,
 			'weights'    => $weights,
+			'italics'    => $italics,
 		);
 	}
 
