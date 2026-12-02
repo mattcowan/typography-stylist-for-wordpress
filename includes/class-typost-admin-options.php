@@ -23,9 +23,20 @@ final class Typost_Admin_Options {
     const COLOR_SCHEME = 'typost_admin_color_scheme';
 
     /**
+     * @var string Option that holds how Adobe Fonts kits load on the
+     *             frontend (#488): 'wait' (the default, every kit blocks the
+     *             first paint) or 'swap' ("Show text first")
+     */
+    const ADOBE_FONTS_LOADING = 'typost_adobe_fonts_loading';
+
+    /** @var string[] Values the Adobe Fonts loading option accepts, the default first */
+    const ADOBE_FONTS_LOADING_VALUES = array('wait', 'swap');
+
+    /**
      * The settings, keyed by option name.
      *
-     * Each is {label, type: bool|scheme, default}. Labels are the ones the
+     * Each is {label, type: bool|scheme|choice, default}; a choice also
+     * has `choices` (value => label). Labels are the ones the
      * tabs show next to the control. Extension checkboxes registered with
      * `typost_admin_options_checkboxes` are included; an extension can give
      * them a label and a default with `typost_export_option_details`.
@@ -65,6 +76,15 @@ final class Typost_Admin_Options {
                 'label'   => __('Automatically register newly uploaded fonts in the WordPress Font Library (recommended)', 'typography-stylist'),
                 'type'    => 'bool',
                 'default' => true,
+            ),
+            self::ADOBE_FONTS_LOADING              => array(
+                'label'   => __('Adobe Fonts loading', 'typography-stylist'),
+                'type'    => 'choice',
+                'default' => 'wait',
+                'choices' => array(
+                    'wait' => __('Wait for the font', 'typography-stylist'),
+                    'swap' => __('Show text first', 'typography-stylist'),
+                ),
             ),
             'typost_disable_accessibility_warning' => array(
                 'label'   => __('Skip the warning when applying features to partial words', 'typography-stylist'),
@@ -113,7 +133,8 @@ final class Typost_Admin_Options {
      * The value to store for an option.
      *
      * A checkbox is '1' or '0' (rest_sanitize_boolean(), so "false" and "0"
-     * are off); the color scheme is one of COLOR_SCHEMES, else 'default'.
+     * are off); the color scheme is one of COLOR_SCHEMES, else 'default';
+     * Adobe Fonts loading is one of ADOBE_FONTS_LOADING_VALUES, else 'wait'.
      *
      * @param string $name  Option name.
      * @param mixed  $value Value from a request, a form or a file.
@@ -123,6 +144,11 @@ final class Typost_Admin_Options {
         if (self::COLOR_SCHEME === $name) {
             $value = is_scalar($value) ? sanitize_key((string) $value) : '';
             return in_array($value, self::COLOR_SCHEMES, true) ? $value : 'default';
+        }
+        if (self::ADOBE_FONTS_LOADING === $name) {
+            // A boolean is scalar: true would become '1', which is not a value.
+            $value = is_string($value) ? sanitize_key($value) : '';
+            return in_array($value, self::ADOBE_FONTS_LOADING_VALUES, true) ? $value : self::ADOBE_FONTS_LOADING_VALUES[0];
         }
         if (is_array($value) || is_object($value)) {
             return '0';
@@ -138,7 +164,7 @@ final class Typost_Admin_Options {
      * @return string
      */
     public static function current($name, $definition) {
-        $default = 'scheme' === $definition['type'] ? $definition['default'] : ($definition['default'] ? '1' : '0');
+        $default = 'bool' !== $definition['type'] ? $definition['default'] : ($definition['default'] ? '1' : '0');
         $value = get_option($name, $default);
         // Older code stored real booleans for some of these.
         if (true === $value) {
@@ -166,6 +192,9 @@ final class Typost_Admin_Options {
                 'high-contrast' => __('High Contrast', 'typography-stylist'),
             );
             return isset($labels[$value]) ? $labels[$value] : $value;
+        }
+        if ('choice' === $definition['type']) {
+            return isset($definition['choices'][$value]) ? $definition['choices'][$value] : $value;
         }
         return '1' === $value ? __('On', 'typography-stylist') : __('Off', 'typography-stylist');
     }

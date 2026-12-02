@@ -184,7 +184,7 @@ PHPUnit: `npm run test:php` (`tests/Unit/`). Playwright: `npm run test:e2e` (`te
 - **Inline styling uses CSS variables (v1.1.6+):** Both block-level and inline fonts use `var(--font-ID)` format for consistent PHP detection and @font-face loading
 - **Data attribute naming (v1.1.6+):** Standardized to `data-font-id` (inline) matching `fontId` (block-level) for consistency
 - Uploaded font files stored in `wp-content/uploads/typography-stylist/fonts/` with .htaccess protection
-- Frontend has zero JavaScript - purely CSS-based rendering
+- Frontend loads no JavaScript files - purely CSS-based rendering. One exception: with Options → "Adobe Fonts loading" set to "Show text first", each Adobe Fonts kit link that does not wait has a one-line inline `onload` handler, plus a `<noscript>` copy (#488, [font-loading.md](docs/decisions/font-loading.md))
 - Block editor UI uses WordPress components (Modal, Button, ToggleControl, SelectControl, PanelBody, RangeControl, Notice)
 - **Plugin supports two usage methods:**
   1. **Inline Format** - For complete words/phrases in any heading block (H1-H6)

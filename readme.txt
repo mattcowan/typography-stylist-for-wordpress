@@ -57,7 +57,7 @@ Set the typography of a whole block, or of one word or one letter in it.
 * **Fit-to-width:** Each line of a Typography Stylist block fills the width of the block, as on a poster or a wedding invitation. In a fitted line, you can make one glyph smaller or move it up or down, and the line still fills the width.
 * **Spacing and style:** You can set the letter spacing, line height, weight, and italic.
 
-Your site’s front end gets CSS only. The plugin adds no JavaScript to your pages.
+Your site’s front end gets CSS only. The plugin adds no JavaScript to your pages. One exception: when you select “Show text first” for Adobe Fonts, each Adobe Fonts link that does not wait has a one-line onload attribute.
 
 = Two ways to style text =
 
@@ -305,6 +305,8 @@ The plugin is for the WordPress block editor. It works in a page builder only if
 = Will this slow down my site? =
 
 The front end gets CSS only, with no JavaScript. A font loads only on the pages that use it. Font file size is the main cost, as with any web font. The JavaScript loads only in the block editor.
+
+Adobe Fonts stylesheets make a page wait by default. To show the text first, go to Settings → Typography Stylist → Options and select “Show text first” in “Adobe Fonts Loading”. Each Adobe Fonts link that does not wait then has a one-line onload attribute. A page that uses an Adobe font for fit-to-width text or a First Letter Hang still waits for that font.
 
 = How do I know which features my font supports? =
 

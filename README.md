@@ -503,6 +503,8 @@ The plugin is for the WordPress block editor. It works in a page builder only if
 
 The front end gets CSS only, with no JavaScript. A font loads only on the pages that use it. Font file size is the main cost, as with any web font. The plugin JavaScript loads only in the block editor.
 
+Exception: when you select “Show text first” for Adobe Fonts (Options tab, “Adobe Fonts Loading”), each Adobe Fonts link that does not wait has a one-line `onload` attribute. Then a page shows its text before the Adobe Fonts stylesheets load.
+
 ## Changelog
 
 ### Version 2.3.6

@@ -305,6 +305,9 @@ final class Typost_Paragraph_Styles {
 		// Content styled only through a style class names no font; tell core's
 		// frontend font detection which fonts those classes stand for.
 		add_filter( 'typost_content_font_ids', array( $this, 'font_ids_from_content' ), 10, 2 );
+		// A style with a First Letter Hang marks text measured with its font
+		// (#488: "Show text first" keeps that font's Adobe Fonts kit blocking).
+		add_filter( 'typost_measured_layout_classes', array( $this, 'measured_layout_classes' ), 10, 2 );
 		// Styles forced onto every page need their fonts on every page too.
 		add_filter( 'typost_force_enqueue_font_ids', array( $this, 'font_ids_from_forced_styles' ) );
 
@@ -2677,6 +2680,47 @@ final class Typost_Paragraph_Styles {
 		}
 
 		return array_values( array_unique( array_map( 'intval', $ids ) ) );
+	}
+
+	/**
+	 * Add the classes of the styles in content that have a First Letter
+	 * Hang (#488).
+	 *
+	 * The hang is an em offset set for the real letter shape, so core's
+	 * "Show text first" keeps the Adobe Fonts kit of such text blocking.
+	 * Core finds a hang that a Typography Stylist block writes inline
+	 * (`--typost-hang`), but a core Paragraph or Heading block with a style
+	 * carries only the class. The hang is resolved through the parent chain
+	 * (#200). Both class forms of a style with a legacy id are added.
+	 * Hooked to `typost_measured_layout_classes`.
+	 *
+	 * @param string[] $classes Classes that mark measured text.
+	 * @param string   $content Markup being scanned.
+	 * @return string[]
+	 */
+	public function measured_layout_classes( $classes, $content ) {
+		if ( ! is_array( $classes ) ) {
+			$classes = array();
+		}
+		$refs = $this->style_refs_from_content( $content );
+		if ( empty( $refs ) ) {
+			return $classes;
+		}
+		$styles = $this->get_styles();
+		foreach ( $this->styles_for_refs( $refs ) as $style ) {
+			$props = empty( $style['basedOn'] )
+				? ( isset( $style['properties'] ) && is_array( $style['properties'] ) ? $style['properties'] : array() )
+				: self::resolve_properties( $style, $styles );
+			if ( ! isset( $props['initialHang'] ) || self::normalize_hang( $props['initialHang'] ) <= 0 ) {
+				continue;
+			}
+			foreach ( array( 'id', 'legacyId' ) as $key ) {
+				if ( isset( $style[ $key ] ) && '' !== (string) $style[ $key ] ) {
+					$classes[] = 'typost-ps-' . $style[ $key ];
+				}
+			}
+		}
+		return array_values( array_unique( $classes ) );
 	}
 
 	/**
