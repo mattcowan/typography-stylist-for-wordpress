@@ -51,7 +51,7 @@ async function fakeStyle(page, name, properties, parent) {
 
 // Answer the style update with a made-up success, after a delay that lets
 // the test see the busy state. Records each request's properties.
-async function fakeUpdates(page) {
+async function fakeUpdates(page, delay = 600) {
 	const sent = [];
 	await page.route(/paragraph-styles(%2F|\/)\d+/, async (route) => {
 		const request = route.request();
@@ -63,7 +63,7 @@ async function fakeUpdates(page) {
 		const body = request.postDataJSON() || {};
 		sent.push(body.properties);
 		const style = await page.evaluate((styleId) => window.typostData.paragraphStyles.find((s) => s.id === styleId), id);
-		await new Promise((resolve) => setTimeout(resolve, 600));
+		await new Promise((resolve) => setTimeout(resolve, delay));
 		const answer = Object.assign({}, style, { properties: body.properties });
 		if (style.basedOn) {
 			answer.ownProperties = body.properties;
@@ -286,6 +286,118 @@ test('A style based on another saves only what differs from its parent', async (
 	await panel.getByRole('button', { name: 'Yes, Update Style' }).click();
 	await expect.poll(() => sent.length).toBe(1);
 	expect(sent[0]).toEqual({ letterSpacing: 40, lineHeight: 2 });
+});
+
+test('Block sidebar: Escape on the Save Style… confirmation closes only the confirmation @firefox', async ({ page }) => {
+	await openNewPost(page);
+	await countModeEvents(page);
+	const writes = trackWrites(page);
+	const style = await fakeStyle(page, 'confirm escape', { fontWeight: '300', letterSpacing: 20 });
+	const clientId = await insertStyledBlock(page, style, 'Confirmation escape block');
+	const panel = sidebarPanel(page);
+	await panel.getByRole('button', { name: 'Edit Style' }).click();
+	await setSidebarNumber(page, 'Letter Spacing', 60);
+	await expect.poll(async () => (await attributesOf(page, clientId)).letterSpacing).toBe(60);
+	await panel.getByRole('button', { name: 'Save Style…' }).click();
+	await expect.poll(() => focused(page)).toContain('typost-ps-confirm-cancel');
+
+	await page.keyboard.press('Escape');
+	await expect(panel.locator('.typost-ps-confirm')).toHaveCount(0);
+	await expect.poll(() => focused(page)).toContain('typost-ps-update-btn');
+	await expect(panel.locator('.typost-ps-edit-banner')).toBeVisible();
+	expect((await attributesOf(page, clientId)).letterSpacing).toBe(60);
+	expect(await locks(page)).toEqual({ saving: true, autosaving: true });
+	expect(await modeEvents(page)).toEqual({ start: 1, end: 0, ends: [] });
+	expect(writes).toEqual([]);
+
+	// A second Escape, now on "Save Style…", ends the mode as before
+	await page.keyboard.press('Escape');
+	await expect(panel.getByRole('button', { name: 'Edit Style' })).toBeVisible();
+	expect(await modeEvents(page)).toEqual({ start: 1, end: 1, ends: ['escape:true'] });
+});
+
+test('Block sidebar: Escape while the save request runs changes nothing, and the save completes', async ({ page }) => {
+	await openNewPost(page);
+	await countModeEvents(page);
+	const writes = trackWrites(page);
+	const sent = await fakeUpdates(page, 3000);
+	const style = await fakeStyle(page, 'busy escape', { fontWeight: '300', letterSpacing: 20 });
+	const clientId = await insertStyledBlock(page, style, 'Busy escape block');
+	const panel = sidebarPanel(page);
+	await panel.getByRole('button', { name: 'Edit Style' }).click();
+	await setSidebarNumber(page, 'Letter Spacing', 70);
+	await panel.getByRole('button', { name: 'Save Style…' }).click();
+	const yes = panel.getByRole('button', { name: 'Yes, Update Style' });
+	await yes.click();
+	await expect(yes).toHaveAttribute('aria-disabled', 'true');
+	await expect.poll(() => focused(page)).toContain('typost-ps-confirm-yes');
+	await page.keyboard.press('Escape');
+	await page.keyboard.press('Escape');
+	await expect(yes).toHaveAttribute('aria-disabled', 'true');
+	expect(await modeEvents(page)).toEqual({ start: 1, end: 0, ends: [] });
+
+	await expect(panel.locator('.typost-ps-status')).toHaveText(`“${style.name}” is updated. All text that uses this style changed.`, { timeout: 15000 });
+	expect(writes).toHaveLength(1);
+	expect(sent[0].letterSpacing).toBe(70);
+	expect(await modeEvents(page)).toEqual({ start: 1, end: 1, ends: ['saved:false'] });
+	expect((await attributesOf(page, clientId)).letterSpacing).toBe(70);
+});
+
+test('Quick Feature Toggles: Escape on the confirmation closes only it; a second Escape closes the dialog and ends the mode @firefox', async ({ page }) => {
+	await openNewPost(page);
+	await countModeEvents(page);
+	const style = await fakeStyle(page, 'qft confirm', { fontWeight: '300', letterSpacing: 20 });
+	const clientId = await insertStyledBlock(page, style, 'Quick toggles confirmation');
+	const before = await attributesOf(page, clientId);
+	await canvas(page).locator(`[data-block="${clientId}"]`).click();
+	const modal = await openQuickFeatureToggles(page);
+	await modal.getByRole('button', { name: 'Edit Style' }).click();
+	await page.evaluate((id) => wp.data.dispatch('core/block-editor').updateBlockAttributes(id, { lineHeight: 2.2, overrideKeys: ['lineHeight'] }), clientId);
+	await modal.getByRole('button', { name: 'Save Style…' }).click();
+	await expect.poll(() => focused(page)).toContain('typost-ps-confirm-cancel');
+
+	await page.keyboard.press('Escape');
+	await expect(modal.locator('.typost-ps-confirm')).toHaveCount(0);
+	await expect(modal).toBeVisible();
+	await expect(modal.locator('.typost-ps-edit-banner')).toBeVisible();
+	await expect.poll(() => focused(page)).toContain('typost-ps-update-btn');
+	expect(await modeEvents(page)).toEqual({ start: 1, end: 0, ends: [] });
+
+	await page.keyboard.press('Escape');
+	await expect(modal).toHaveCount(0);
+	await expect.poll(() => modeEvents(page)).toEqual({ start: 1, end: 1, ends: ['closed:true'] });
+	expect(await attributesOf(page, clientId)).toEqual(before);
+});
+
+test('Inline dialog: Escape on the confirmation closes only it; a second Escape closes the dialog and ends the mode', async ({ page }) => {
+	await openNewPost(page);
+	await countModeEvents(page);
+	const style = await fakeStyle(page, 'inline confirm', { fontWeight: '300' });
+	const clientId = await page.evaluate((id) => {
+		const block = wp.blocks.createBlock('core/paragraph', { content: `Lead <span class="typost-styled" data-style-id="${id}">styled words</span> tail` });
+		wp.data.dispatch('core/block-editor').insertBlocks(block);
+		return block.clientId;
+	}, style.id);
+	await select(page, clientId, 5, 17);
+	const before = await attributesOf(page, clientId);
+	const dialog = await openInlineDialog(page);
+	await dialog.getByRole('button', { name: 'Edit Style' }).click();
+	await dialog.getByLabel('Case', { exact: true }).selectOption('uppercase');
+	await expect.poll(async () => (await attributesOf(page, clientId)).content).toContain('uppercase');
+	await dialog.getByRole('button', { name: 'Save Style…' }).click();
+	await expect.poll(() => focused(page)).toContain('typost-ps-confirm-cancel');
+
+	await page.keyboard.press('Escape');
+	await expect(dialog.locator('.typost-ps-confirm')).toHaveCount(0);
+	await expect(dialog).toBeVisible();
+	await expect.poll(() => focused(page)).toContain('typost-ps-update-btn');
+	expect((await attributesOf(page, clientId)).content).toContain('uppercase');
+	expect(await modeEvents(page)).toEqual({ start: 1, end: 0, ends: [] });
+
+	await page.keyboard.press('Escape');
+	await expect(dialog).toHaveCount(0);
+	await expect.poll(() => modeEvents(page)).toEqual({ start: 1, end: 1, ends: ['closed:true'] });
+	await expect.poll(async () => (await attributesOf(page, clientId)).content).toBe(before.content);
 });
 
 test('Block sidebar: Escape and selecting another block end the mode and put the block back', async ({ page }) => {

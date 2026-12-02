@@ -370,8 +370,9 @@
 	}
 
 	/**
-	 * The confirmation of "Update Style…" (#452): the question, an error
-	 * after a failed request, "Cancel" and "Yes, Update Style".
+	 * The confirmation of "Update Style…" (#452; "Save Style…" in the edit
+	 * mode, #467): the question, an error after a failed request, "Cancel"
+	 * and "Yes, Update Style". Escape works as its "Cancel".
 	 *
 	 * @param {Object}   updater useStyleUpdate() result.
 	 * @param {Object}   style   The style.
@@ -387,7 +388,23 @@
 			? __('Update “%s” on all pages? The style changes to match this block. All text and blocks that use the style change. You cannot undo this.', 'typost-paragraph-styles')
 			/* translators: %s: paragraph style name. */
 			: __('Update “%s” on all pages? The style changes to match this text. All text and blocks that use the style change. You cannot undo this.', 'typost-paragraph-styles');
-		return el('div', { className: 'typost-ps-confirm' },
+		// Escape closes only the confirmation, as its Cancel does, and
+		// focus goes back to the button that opened it (#467 review).
+		// preventDefault() keeps the key from the edit mode's Escape in the
+		// block sidebar (onEditKeyDown) and from core's Modal, which both
+		// skip an event that is defaultPrevented (Modal: WordPress 7.1.5,
+		// handleEscapeKeyDown). While the request runs, cancel() does
+		// nothing, so Escape cannot end the mode in the middle of a save.
+		// Measured: without preventDefault() the closed confirmation takes
+		// the focused button out of the page before the key bubbles on, and
+		// neither listener acts; but on a busy confirmation nothing leaves
+		// the page, and the key ended the mode.
+		function onKeyDown(e) {
+			if (e.key !== 'Escape' || e.defaultPrevented) return;
+			e.preventDefault();
+			updater.cancel();
+		}
+		return el('div', { className: 'typost-ps-confirm', onKeyDown: onKeyDown },
 			el('p', { id: messageId, className: 'typost-ps-confirm-message' }, sprintf(question, style.name)),
 			error && el('p', { id: errorId, className: 'typost-ps-confirm-error' }, error),
 			el('div', { className: 'typost-ps-save-actions' },
@@ -875,6 +892,10 @@
 			: null;
 		var editingRef = useRef(false);
 		editingRef.current = !!editMode;
+		// Registered once, so the listener keeps the first render's updater.
+		// That works because updater.dismiss() and updater.focusTo() use only
+		// state setters and refs, which React keeps stable. A value read
+		// from a render (state, props) added to them would be stale here.
 		useEffect(function() {
 			var token = editRegistry.mountPanel(panelClientIdRef.current, editorSource);
 			setRegistryMode(editRegistry.get());
@@ -1122,6 +1143,7 @@
 				var state = window.typostHooks.applyFilters('typost_current_editor_state', {}, editorType);
 				var scope = resolvePanelScope(scopeSource, state);
 				var next = isStyleModified(scope.state, shownStyle.properties);
+				// .hint: a dialog (not the block sidebar) and not locked
 				if (settled && last === false && next && !editingRef.current && !hintSpokenRef.current &&
 					utils.resolveStylePanelView({ editorSource: editorSource, locked: styleChangesLocked() }).hint) {
 					hintSpokenRef.current = true;
