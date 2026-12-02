@@ -117,9 +117,11 @@ function FontFamilyPanel({ fontOptions, selectedFontId, onChange, adoptError, on
  *
  * The component's render() applies the filter and reads the options
  * (controlType, weightOptions), so the extension's filter runs at the same
- * point of the render pass as before #357.
+ * point of the render pass as before #357. help is the Boldguard text
+ * (#466, getWeightFaceHelp()), '' for none; the help prop of SelectControl
+ * ties it to the select with aria-describedby.
  */
-function FontWeightPanel({ state, fontWeight, controlType, weightOptions, onChange }) {
+function FontWeightPanel({ state, fontWeight, controlType, weightOptions, help, onChange }) {
     const { SelectControl } = wp.components;
     const { __ } = wp.i18n;
     const weightControlType = controlType;
@@ -154,15 +156,18 @@ function FontWeightPanel({ state, fontWeight, controlType, weightOptions, onChan
                 value={fontWeight}
                 options={options}
                 onChange={onChange}
+                help={help || undefined}
             />
         </div>
     );
 }
 
 /**
- * Font Style Control (visual italic — semantic emphasis stays <em>)
+ * Font Style Control (visual italic — semantic emphasis stays <em>).
+ * help is getFontStyleHelp()'s text (#466); without it, the sentence on
+ * visual style and semantic emphasis.
  */
-function FontStylePanel({ fontStyle, onChange }) {
+function FontStylePanel({ fontStyle, help, onChange }) {
     const { SelectControl } = wp.components;
     const { __ } = wp.i18n;
     return (
@@ -178,7 +183,7 @@ function FontStylePanel({ fontStyle, onChange }) {
                     { label: __('Italic', 'typography-stylist'), value: 'italic' }
                 ]}
                 onChange={onChange}
-                help={__('Visual style only. This uses the font’s italic face and does not add emphasis. To add semantic emphasis that screen readers can announce, use the editor’s Italic button instead.', 'typography-stylist')}
+                help={help || __('Visual style only. This uses the font’s italic face and does not add emphasis. To add semantic emphasis that screen readers can announce, use the editor’s Italic button instead.', 'typography-stylist')}
             />
         </div>
     );

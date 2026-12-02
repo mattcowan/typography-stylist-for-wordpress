@@ -782,6 +782,82 @@
 			"css": ".typost-ps-8,\n.typost-styled.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8,\n.typost-styled[data-style-id=\"8\"][data-style-id][data-style-id][data-style-id][data-style-id],\n.typost-ps-old_7,\n.typost-styled.typost-ps-old_7.typost-ps-old_7.typost-ps-old_7.typost-ps-old_7.typost-ps-old_7,\n.typost-styled[data-style-id=\"old_7\"][data-style-id][data-style-id][data-style-id][data-style-id] {\n    --typost-hang: 0.2;\n    text-wrap: balance;\n    text-wrap-mode: inherit;\n}\n\n.typost-styled.typost-ps-8:is(p, h1, h2, h3, h4, h5, h6):not(.wp-block-typost *, .has-drop-cap, .block-editor-rich-text__editable, [style*=\"text-indent\"])::first-letter {\n    margin-inline-start: calc(var(--typost-hang, 0) * var(--typost-hang-on, 1) * (1 - var(--typost-plain, 0)) * -1em);\n}\n\n.typost-styled.typost-ps-8.block-editor-rich-text__editable:is(p, h1, h2, h3, h4, h5, h6):not(.wp-block-typost *, .has-drop-cap, [style*=\"text-indent\"]) {\n    text-indent: calc(var(--typost-hang, 0) * var(--typost-hang-on, 1) * -1em);\n}\n\n.typost-styled.typost-ps-8.has-text-align-center {\n    --typost-hang-on: 0;\n}\n\n.typost-styled.typost-ps-8.has-text-align-right:dir(ltr) {\n    --typost-hang-on: 0;\n}\n\n.typost-styled.typost-ps-8.has-text-align-left:dir(rtl) {\n    --typost-hang-on: 0;\n}\n\n.typost-styled.typost-ps-8.has-text-align-right:is([style*=\"direction: ltr\"], [style*=\"direction:ltr\"]) {\n    --typost-hang-on: 0;\n}\n\n.typost-styled.typost-ps-8.has-text-align-left:is([style*=\"direction: rtl\"], [style*=\"direction:rtl\"]) {\n    --typost-hang-on: 0;\n}\n\n.typost-styled.typost-ps-8.has-text-align-right:is([style*=\"direction: rtl\"], [style*=\"direction:rtl\"]) {\n    --typost-hang-on: 1;\n}\n\n.typost-styled.typost-ps-8.has-text-align-left:is([style*=\"direction: ltr\"], [style*=\"direction:ltr\"]) {\n    --typost-hang-on: 1;\n}"
 		},
 		{
+			"label": "Boldguard (#466): the longhands end the main rule, after the case and its font-synthesis-small-caps",
+			"boldguard": true,
+			"style": {
+				"id": 8,
+				"properties": {
+					"textCase": "small-caps",
+					"fakeSmallCaps": false
+				}
+			},
+			"css": ".typost-ps-8,\n.typost-styled.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8,\n.typost-styled[data-style-id=\"8\"][data-style-id][data-style-id][data-style-id][data-style-id] {\n    text-transform: none;\n    font-variant-caps: small-caps;\n    font-synthesis-small-caps: none;\n    font-synthesis-weight: none;\n    font-synthesis-style: none;\n}"
+		},
+		{
+			"label": "Boldguard (#466): every main-rule property, then the longhands",
+			"boldguard": true,
+			"style": {
+				"id": 8,
+				"properties": {
+					"fontId": 3,
+					"fontWeight": "600",
+					"fontStyle": "italic",
+					"features": [
+						"liga",
+						"onum"
+					],
+					"letterSpacing": 20,
+					"lineHeight": 1.4,
+					"fontVariationSettings": "\"wght\" 600",
+					"fontSize": "responsive",
+					"fontSizeUnit": "rem",
+					"fontSizeMin": 18,
+					"fontSizePreferred": 20,
+					"fontSizeMax": 28,
+					"initialHang": 0.05,
+					"textCase": "capitalize",
+					"wordSpacing": 50,
+					"textWrap": "pretty",
+					"hyphens": "auto",
+					"textColor": "#336699"
+				}
+			},
+			"css": ".typost-ps-8,\n.typost-styled.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8,\n.typost-styled[data-style-id=\"8\"][data-style-id][data-style-id][data-style-id][data-style-id] {\n    font-family: var(--font-3);\n    font-weight: 600;\n    font-style: italic;\n    font-feature-settings: \"liga\" 1, \"onum\" 1;\n    letter-spacing: 0.02em;\n    --typost-fit-letter-spacing: 0.02em;\n    line-height: 1.4;\n    font-variation-settings: \"wght\" 600;\n    font-size: clamp(1.125rem, 1.25rem + 0.625vw, 1.75rem);\n    --typost-hang: 0.05;\n    text-transform: capitalize;\n    font-variant-caps: normal;\n    word-spacing: 0.05em;\n    text-wrap: pretty;\n    text-wrap-mode: inherit;\n    -webkit-hyphens: auto;\n    hyphens: auto;\n    color: #336699;\n    font-synthesis-weight: none;\n    font-synthesis-style: none;\n}\n\n.wp-block-typost.has-text-color > .typost-styled.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8 {\n    color: inherit;\n}\n\n.typost-styled.typost-ps-8:is(p, h1, h2, h3, h4, h5, h6):not(.wp-block-typost *, .has-drop-cap, .block-editor-rich-text__editable, [style*=\"text-indent\"])::first-letter {\n    margin-inline-start: calc(var(--typost-hang, 0) * var(--typost-hang-on, 1) * (1 - var(--typost-plain, 0)) * -1em);\n}\n\n.typost-styled.typost-ps-8.block-editor-rich-text__editable:is(p, h1, h2, h3, h4, h5, h6):not(.wp-block-typost *, .has-drop-cap, [style*=\"text-indent\"]) {\n    text-indent: calc(var(--typost-hang, 0) * var(--typost-hang-on, 1) * -1em);\n}\n\n.typost-styled.typost-ps-8.has-text-align-center {\n    --typost-hang-on: 0;\n}\n\n.typost-styled.typost-ps-8.has-text-align-right:dir(ltr) {\n    --typost-hang-on: 0;\n}\n\n.typost-styled.typost-ps-8.has-text-align-left:dir(rtl) {\n    --typost-hang-on: 0;\n}\n\n.typost-styled.typost-ps-8.has-text-align-right:is([style*=\"direction: ltr\"], [style*=\"direction:ltr\"]) {\n    --typost-hang-on: 0;\n}\n\n.typost-styled.typost-ps-8.has-text-align-left:is([style*=\"direction: rtl\"], [style*=\"direction:rtl\"]) {\n    --typost-hang-on: 0;\n}\n\n.typost-styled.typost-ps-8.has-text-align-right:is([style*=\"direction: rtl\"], [style*=\"direction:rtl\"]) {\n    --typost-hang-on: 1;\n}\n\n.typost-styled.typost-ps-8.has-text-align-left:is([style*=\"direction: ltr\"], [style*=\"direction:ltr\"]) {\n    --typost-hang-on: 1;\n}\n\n.typost-styled.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8:not([style*=\"font-weight\"]) :is(strong, b):not(.typost-styled.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8 [style*=\"font-weight\"] *),\n.typost-styled[data-style-id=\"8\"][data-style-id][data-style-id][data-style-id][data-style-id][data-style-id]:not([style*=\"font-weight\"]) :is(strong, b):not(.typost-styled[data-style-id=\"8\"][data-style-id][data-style-id][data-style-id][data-style-id][data-style-id] [style*=\"font-weight\"] *),\n:is(strong, b) .typost-styled[data-style-id=\"8\"][data-style-id][data-style-id][data-style-id][data-style-id] {\n    font-weight: 900;\n}"
+		},
+		{
+			"label": "Boldguard (#466): only the main rule gets them, not the bold and emphasis rules",
+			"boldguard": true,
+			"style": {
+				"id": 8,
+				"legacyId": "body-light",
+				"properties": {
+					"fontWeight": "300",
+					"fontStyle": "normal"
+				}
+			},
+			"css": ".typost-ps-8,\n.typost-styled.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8,\n.typost-styled[data-style-id=\"8\"][data-style-id][data-style-id][data-style-id][data-style-id],\n.typost-ps-body-light,\n.typost-styled.typost-ps-body-light.typost-ps-body-light.typost-ps-body-light.typost-ps-body-light.typost-ps-body-light,\n.typost-styled[data-style-id=\"body-light\"][data-style-id][data-style-id][data-style-id][data-style-id] {\n    font-weight: 300;\n    font-style: normal;\n    font-synthesis-weight: none;\n    font-synthesis-style: none;\n}\n\n.typost-styled.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8:not([style*=\"font-weight\"]) :is(strong, b):not(.typost-styled.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8 [style*=\"font-weight\"] *),\n.typost-styled[data-style-id=\"8\"][data-style-id][data-style-id][data-style-id][data-style-id][data-style-id]:not([style*=\"font-weight\"]) :is(strong, b):not(.typost-styled[data-style-id=\"8\"][data-style-id][data-style-id][data-style-id][data-style-id][data-style-id] [style*=\"font-weight\"] *),\n:is(strong, b) .typost-styled[data-style-id=\"8\"][data-style-id][data-style-id][data-style-id][data-style-id],\n.typost-styled.typost-ps-body-light.typost-ps-body-light.typost-ps-body-light.typost-ps-body-light.typost-ps-body-light:not([style*=\"font-weight\"]) :is(strong, b):not(.typost-styled.typost-ps-body-light.typost-ps-body-light.typost-ps-body-light.typost-ps-body-light.typost-ps-body-light [style*=\"font-weight\"] *),\n.typost-styled[data-style-id=\"body-light\"][data-style-id][data-style-id][data-style-id][data-style-id][data-style-id]:not([style*=\"font-weight\"]) :is(strong, b):not(.typost-styled[data-style-id=\"body-light\"][data-style-id][data-style-id][data-style-id][data-style-id][data-style-id] [style*=\"font-weight\"] *),\n:is(strong, b) .typost-styled[data-style-id=\"body-light\"][data-style-id][data-style-id][data-style-id][data-style-id] {\n    font-weight: 700;\n}\n\n:is(em, i) .typost-styled[data-style-id=\"8\"][data-style-id][data-style-id][data-style-id][data-style-id],\n:is(em, i) .typost-styled[data-style-id=\"body-light\"][data-style-id][data-style-id][data-style-id][data-style-id] {\n    font-style: italic;\n}"
+		},
+		{
+			"label": "Boldguard (#466): a style with no properties still writes nothing",
+			"boldguard": true,
+			"style": {
+				"id": 8,
+				"properties": {}
+			},
+			"css": ""
+		},
+		{
+			"label": "Boldguard (#466) off: the rule is the same as before",
+			"boldguard": false,
+			"style": {
+				"id": 8,
+				"properties": {
+					"fontWeight": 700
+				}
+			},
+			"css": ".typost-ps-8,\n.typost-styled.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8,\n.typost-styled[data-style-id=\"8\"][data-style-id][data-style-id][data-style-id][data-style-id] {\n    font-weight: 700;\n}\n\n.typost-styled.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8:not([style*=\"font-weight\"]) :is(strong, b):not(.typost-styled.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8 [style*=\"font-weight\"] *),\n.typost-styled[data-style-id=\"8\"][data-style-id][data-style-id][data-style-id][data-style-id][data-style-id]:not([style*=\"font-weight\"]) :is(strong, b):not(.typost-styled[data-style-id=\"8\"][data-style-id][data-style-id][data-style-id][data-style-id][data-style-id] [style*=\"font-weight\"] *),\n:is(strong, b) .typost-styled[data-style-id=\"8\"][data-style-id][data-style-id][data-style-id][data-style-id] {\n    font-weight: 900;\n}"
+		},
+		{
 			"label": "differs: a feature tag that is not a word (JS drops it, PHP writes it)",
 			"style": {
 				"id": 8,

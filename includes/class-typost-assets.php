@@ -124,18 +124,26 @@ class Typost_Assets {
         // a save can make it stale without a flush (#505).
         $cache_key = $this->typost->get_editor_data_cache_key(get_current_user_id());
         $localized_data = get_transient($cache_key);
+        // A face saved on a Font Library family rotates the face version but
+        // leaves this transient alone (see editor_data_is_current()), so the
+        // cached face data is checked against it here
+        $face_version = (string) get_option('typost_font_face_version', '0');
+        if (false !== $localized_data && !self::editor_data_is_current($localized_data, $face_version)) {
+            $localized_data = false;
+        }
 
         if (false === $localized_data) {
             $localized_data = array(
                 'presets' => $this->typost->get_presets(),
                 'features' => $this->typost->get_available_features(),
-                'fonts' => $this->typost->get_custom_fonts(),
+                // has_italic on each entry (Boldguard, #466): see with_italic_flags()
+                'fonts' => $this->with_italic_flags($this->typost->get_custom_fonts()),
                 'adobeFonts' => $this->typost->get_adobe_fonts(),
                 'manualFonts' => $this->typost->get_manual_fonts(),
                 'fontFeatureVisibility' => $this->typost->get_font_feature_visibility(),
                 'fontOrder' => $this->typost->get_font_order(),
                 'wpFontLibraryFonts' => $this->typost->get_wp_font_library_fonts(),
-                'adoptedWpFonts' => $this->typost->get_adopted_wp_fonts_by_slug(),
+                'adoptedWpFonts' => $this->with_italic_flags($this->typost->get_adopted_wp_fonts_by_slug()),
                 'pluginRegisteredSlugs' => $this->typost->get_plugin_registered_slugs(),
                 // Deleted font ID => replacement font ID. editor-font-kits.js
                 // loads the replacement's Adobe kit for content that still
@@ -158,12 +166,20 @@ class Typost_Assets {
                 // default (#233), 'px' when "Write new font sizes in px" is on.
                 // A string, not a bool, so it can never arrive as a truthy "0".
                 'newFontSizeUnit' => $this->typost->get_new_font_size_unit(),
-                'settingsUrl' => admin_url('options-general.php?page=typography-stylist')
+                // Boldguard (#466): a real boolean. A transient cached before
+                // the option existed has no key; isBoldguardEnabled() reads
+                // that as on, the option's default.
+                'boldguard' => $this->typost->is_boldguard_enabled(),
+                'settingsUrl' => admin_url('options-general.php?page=typography-stylist'),
+                // The face version this data was built with (#466): read by
+                // editor_data_is_current(), removed before localizing
+                'fontFaceVersion' => $face_version,
             );
 
             // Cache for 1 hour
             set_transient($cache_key, $localized_data, HOUR_IN_SECONDS);
         }
+        unset($localized_data['fontFaceVersion']);
 
         // Add nonce after cache read (session-specific, must not be cached)
         $localized_data['nonce'] = wp_create_nonce('wp_rest');
@@ -195,6 +211,32 @@ class Typost_Assets {
          * @since 2.0.0
          */
         do_action('typost_editor_assets');
+    }
+
+    /**
+     * Whether cached editor data was built with the current font face version
+     * (#466).
+     *
+     * The editor data holds what the plugin knows about the faces of each
+     * font: has_italic, and the weights derived from the faces of adopted
+     * Font Library fonts. A face added to or changed on a Library family
+     * (save_post_wp_font_face) rotates `typost_font_face_version`, but its
+     * handler deliberately does not delete this per-user transient: one
+     * family install saves many faces, and a wildcard delete per face would
+     * stampede the site (review of E-16). So the data carries the version it
+     * was built with, and a read with another version builds it again under
+     * the same key: no delete, no new key, no orphan row.
+     *
+     * @since 2.4.0
+     * @param mixed  $cached       The cached data (get_transient()).
+     * @param string $face_version The current typost_font_face_version.
+     * @return bool False for data from another version, or from before 2.4.0
+     *              (no version in it).
+     */
+    public static function editor_data_is_current($cached, $face_version) {
+        return is_array($cached)
+            && isset($cached['fontFaceVersion'])
+            && (string) $cached['fontFaceVersion'] === (string) $face_version;
     }
 
     /**
@@ -413,6 +455,13 @@ class Typost_Assets {
             wp_add_inline_style('typost-block-fonts', $css_vars);
         }
 
+        // Boldguard (#466): the editor canvas has no render_block, so the
+        // rule covers the block wrapper as well as inline spans
+        $boldguard_css = $this->typost->get_boldguard_css(true);
+        if ('' !== $boldguard_css) {
+            wp_add_inline_style('typost-block-fonts', $boldguard_css);
+        }
+
         $fonts = $this->typost->get_custom_fonts();
         $adopted_fonts = $this->typost->get_adopted_fonts_for_face_printing();
 
@@ -493,6 +542,32 @@ class Typost_Assets {
             wp_enqueue_style('typost-editor-fonts');
             wp_add_inline_style('typost-editor-fonts', $combined_css);
         }
+    }
+
+    /**
+     * Font entries with `has_italic` (Boldguard, #466), for typostData.
+     *
+     * The editors read it as they read `available_weights`
+     * (buildFontOptions() in assets/js/font-options.js). Added only where
+     * the plugin knows the faces (Typost::get_font_has_italic()); an entry
+     * it does not know gets no key, so no warning. Keys are kept, so an
+     * array keyed by slug stays keyed by slug.
+     *
+     * @since 2.4.0
+     * @param mixed $fonts Font entries.
+     * @return mixed The entries, with the key where known.
+     */
+    private function with_italic_flags($fonts) {
+        if (!is_array($fonts)) {
+            return $fonts;
+        }
+        foreach ($fonts as $key => $font) {
+            $has_italic = $this->typost->get_font_has_italic($font);
+            if (null !== $has_italic) {
+                $fonts[$key]['has_italic'] = $has_italic;
+            }
+        }
+        return $fonts;
     }
 
     /**

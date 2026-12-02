@@ -67,6 +67,11 @@ final class Typost_Admin_Options {
                 'type'    => 'bool',
                 'default' => false,
             ),
+            'typost_boldguard'                     => array(
+                'label'   => __('Boldguard: show only the real faces of a font', 'typography-stylist'),
+                'type'    => 'bool',
+                'default' => true,
+            ),
             'typost_archive_full_content_check'    => array(
                 'label'   => __('Check full post content on archive pages (recommended)', 'typography-stylist'),
                 'type'    => 'bool',

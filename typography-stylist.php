@@ -62,7 +62,13 @@ class Typost {
      * already on the list. Features and axes need WordPress 7.0.1 or later
      * as well; see allow_typography_css_properties().
      *
+     * font-synthesis-weight and font-synthesis-style (Boldguard, #466) are
+     * not written into content by the plugin: it writes them at render time
+     * and in generated CSS. They are listed so that a theme or an extension
+     * that writes them into content keeps them.
+     *
      * @since 2.3.3
+     * @since 2.4.0 font-synthesis-weight and font-synthesis-style.
      * @var string[]
      */
     const SAFE_CSS_PROPERTIES = array(
@@ -70,6 +76,8 @@ class Typost {
         'font-variation-settings',
         'font-variant-caps',
         'font-synthesis-small-caps',
+        'font-synthesis-weight',
+        'font-synthesis-style',
     );
 
     /**
@@ -1324,6 +1332,18 @@ class Typost {
             }
         }
 
+        // Boldguard (#466): no fake bold or italic in inline spans. On its own
+        // handle, before the font guard below: a template span with only
+        // letter spacing names no font, so a page whose content has no
+        // styling returns there, and the span still needs the rule (PR #538
+        // review). Off: no handle, no output.
+        $boldguard_css = $this->get_boldguard_css(false);
+        if ('' !== $boldguard_css) {
+            wp_register_style('typost-boldguard', false, array(), TYPOST_VERSION);
+            wp_enqueue_style('typost-boldguard');
+            wp_add_inline_style('typost-boldguard', $boldguard_css);
+        }
+
         // Only return early if NO styled content, NO always-load fonts,
         // NO fonts forced by the typost_force_enqueue_font_ids filter, and
         // NO fonts in the blocks a block theme rendered before wp_head (#481)
@@ -2259,7 +2279,7 @@ class Typost {
      * Only the property names are added: kses still checks every value. It
      * rejects \ ( & } = and comments outside the CSS functions it knows
      * (var(), calc(), clamp() and others), and url() is allowed only on its
-     * own list of properties, which these four are not on.
+     * own list of properties, which none of these are on.
      *
      * Limit: features and axes survive only on WordPress 7.0.1 and later.
      * Their values carry quotes ("liga" 1), which the serializer writes as
@@ -2294,6 +2314,17 @@ class Typost {
      * none of these settings comes back byte for byte. A Line indent is also
      * repeated as --typost-text-indent (#364, add_text_indent_property()).
      *
+     * With Boldguard on (#466), every Typography Stylist block also gets
+     * font-synthesis-weight: none and font-synthesis-style: none, after the
+     * other declarations, so the browser shows the nearest real face of the
+     * font and draws no fake bold or italic. Both properties inherit, so the
+     * declaration covers the text, its spans and core Bold inside. They are
+     * written only here, never into the saved markup, so turning Boldguard
+     * off takes them away from old and new content alike. The longhands only:
+     * the font-synthesis shorthand would also reset font-synthesis-small-caps
+     * (the Case setting) and font-synthesis-position. A browser without the
+     * longhands (Firefox before 111, Safari before 16.4) ignores them.
+     *
      * Runs on `render_block`, because a static block has no render callback, so
      * core does not set WP_Block_Supports::$block_to_render for it. The value is
      * restored afterwards, because this can run inside a dynamic parent.
@@ -2304,25 +2335,34 @@ class Typost {
      * @return string The HTML, with the settings on the wrapper.
      */
     public function add_block_support_attributes($block_content, $block) {
+        if (!is_string($block_content) || !is_array($block)
+            || !isset($block['blockName']) || 'typost/block' !== $block['blockName']) {
+            return $block_content;
+        }
+        $boldguard = $this->is_boldguard_enabled();
         // A block with no attributes has no sidebar settings: core would give it
         // only its generated class, which is dropped below
-        if (!is_string($block_content) || !is_array($block)
-            || !isset($block['blockName']) || 'typost/block' !== $block['blockName']
-            || empty($block['attrs']) || !is_array($block['attrs'])
-            || !class_exists('WP_Block_Supports')) {
+        $has_settings = !empty($block['attrs']) && is_array($block['attrs']) && class_exists('WP_Block_Supports');
+        if (!$has_settings && !$boldguard) {
             return $block_content;
         }
 
-        $previous = WP_Block_Supports::$block_to_render;
-        WP_Block_Supports::$block_to_render = $block;
-        $support = WP_Block_Supports::get_instance()->apply_block_supports();
-        WP_Block_Supports::$block_to_render = $previous;
+        $support = array();
+        if ($has_settings) {
+            $previous = WP_Block_Supports::$block_to_render;
+            WP_Block_Supports::$block_to_render = $block;
+            $support = WP_Block_Supports::get_instance()->apply_block_supports();
+            WP_Block_Supports::$block_to_render = $previous;
+        }
 
         $classes = isset($support['class']) ? preg_split('/\s+/', trim((string) $support['class'])) : array();
         // Core's generated class is not one of the settings, and the block's
         // CSS does not use it, so a block with nothing set stays as it was saved
         $classes = array_diff($classes, array('', 'wp-block-typost', 'wp-block-typost-block'));
         $style = self::add_text_indent_property(isset($support['style']) ? trim((string) $support['style']) : '');
+        if ($boldguard) {
+            $style .= ('' === $style || preg_match('/;\s*$/', $style) ? '' : ';') . 'font-synthesis-weight:none;font-synthesis-style:none;';
+        }
         // WordPress before 7.0 has no anchor support on the server. block.json
         // declares supports.anchor, so the attribute is the block's own, and it is
         // escaped below
@@ -2530,6 +2570,90 @@ class Typost {
      */
     public function get_new_font_size_unit() {
         return get_option('typost_new_font_sizes_px', false) ? 'px' : 'rem';
+    }
+
+    /**
+     * Whether Boldguard is on (#466).
+     *
+     * When it is on, the CSS the plugin writes for the text it styles carries
+     * font-synthesis-weight: none and font-synthesis-style: none, so the
+     * browser shows the nearest real face of the font and draws no fake bold
+     * or italic, and the weight controls warn about a weight the font has no
+     * face for. On for a new install and for a site that never saved it;
+     * every save path stores '1' or '0' (Typost_Admin_Options::sanitize()).
+     *
+     * @since 2.4.0
+     * @return bool
+     */
+    public function is_boldguard_enabled() {
+        return (bool) get_option('typost_boldguard', true);
+    }
+
+    /**
+     * The Boldguard rule the plugin prints (#466), or '' when it is off.
+     *
+     * Inline spans (.typost-styled) in any block get the declarations from
+     * this rule. On the frontend, a Typography Stylist block gets them on its
+     * wrapper at render time (add_block_support_attributes()); the editor
+     * canvas has no render_block, so there the rule covers the block's
+     * wrapper too. Nothing is written into post content. The longhands only:
+     * the font-synthesis shorthand would also reset font-synthesis-small-caps,
+     * which the Case setting writes.
+     *
+     * @since 2.4.0
+     * @param bool $with_block_wrapper Also cover .wp-block-typost (editor canvas).
+     * @return string The CSS, or ''.
+     */
+    public function get_boldguard_css($with_block_wrapper = false) {
+        if (!$this->is_boldguard_enabled()) {
+            return '';
+        }
+        return ($with_block_wrapper ? '.wp-block-typost,' : '') . '.typost-styled{font-synthesis-weight:none;font-synthesis-style:none}';
+    }
+
+    /**
+     * Whether a font entry has an italic face (Boldguard, #466).
+     *
+     * The Font Style controls warn when italic is chosen in a font known to
+     * have no italic face. Known for an uploaded kit (its parsed faces; or,
+     * when WordPress prints the kit's registered family, activated in global
+     * styles, the Library's faces only, because the plugin then omits the
+     * kit's own @font-face; entry_faces_printed_by_wordpress()) and for an
+     * adopted WordPress Font Library font (the Library's faces, by
+     * `wp_slug`). Adobe Fonts and manual fonts store no faces: unknown.
+     *
+     * @since 2.4.0
+     * @param mixed $font A font entry (uploaded kit, adopted, Adobe, manual).
+     * @return bool|null True or false, or null when unknown.
+     */
+    public function get_font_has_italic($font) {
+        if (!is_array($font)) {
+            return null;
+        }
+        if (!empty($font['font_faces']) && is_array($font['font_faces'])) {
+            // A kit registered in the Font Library whose family WordPress
+            // prints (activated in global styles): the plugin then omits the
+            // kit's own @font-face (enqueue_custom_fonts_optimized()), so the
+            // page has only the Library faces, which can differ from the
+            // kit's (an author can add or remove faces there). Otherwise the
+            // page has only the kit's faces (PR #538 review, rounds 1-3).
+            if (!empty($font['wp_slug'])) {
+                $bridge = $this->font_library_bridge();
+                if (method_exists($bridge, 'entry_faces_printed_by_wordpress') && $bridge->entry_faces_printed_by_wordpress($font)) {
+                    return $this->font_sources()->derive_has_italic_from_faces($bridge->get_library_font_face_styles($font['wp_slug']));
+                }
+            }
+            return $this->font_sources()->derive_has_italic_from_faces($font['font_faces']);
+        }
+        $is_adopted = isset($font['id']) && 0 === strpos((string) $font['id'], 'wpl-');
+        if ($is_adopted && !empty($font['wp_slug'])) {
+            $bridge = $this->font_library_bridge();
+            if (method_exists($bridge, 'is_available') && !$bridge->is_available()) {
+                return null;
+            }
+            return $this->font_sources()->derive_has_italic_from_faces($bridge->get_library_font_face_styles($font['wp_slug']));
+        }
+        return null;
     }
 
     /**
@@ -6508,6 +6632,7 @@ class Typost {
                 'typost_archive_full_content_check',
                 'typost_block_enter_line_break',
                 'typost_new_font_sizes_px', // #248
+                'typost_boldguard', // #466
             );
             // The Font Library checkbox is rendered only when the Library is available.
             if ($this->font_library_bridge()->is_available()) {

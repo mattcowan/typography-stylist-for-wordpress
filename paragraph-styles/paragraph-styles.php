@@ -86,9 +86,9 @@ final class Typost_Paragraph_Styles {
 
 	/** @var string Transient key for caching generated CSS */
 	// Renamed when the generated CSS changes (v2: #315, v3: #450, v4:
-	// #458), so an update never serves CSS cached by the previous version
-	// for up to 12 hours.
-	const CSS_CACHE_KEY = 'typost_paragraph_styles_css_v4';
+	// #458, v5: #466 Boldguard), so an update never serves CSS cached by
+	// the previous version for up to 12 hours.
+	const CSS_CACHE_KEY = 'typost_paragraph_styles_css_v5';
 
 	/** @var string Option storing whether the block toolbar gets a direct styles button */
 	const TOOLBAR_OPTION = 'typost_ps_toolbar_button';
@@ -434,18 +434,31 @@ final class Typost_Paragraph_Styles {
 	 * the style's own class and a change to the parent needs no change to
 	 * content. buildStyleCssBlock() reads the same resolved properties.
 	 *
-	 * @param array      $style  The style data.
-	 * @param array|null $styles Every stored style, to resolve a parent
-	 *                           chain; read from the store when omitted.
+	 * With Boldguard on (#466), a main rule ends with
+	 * font-synthesis-weight: none and font-synthesis-style: none, so the
+	 * browser shows the nearest real face of the font and draws no fake
+	 * bold or italic. A style with no main rule gets none.
+	 *
+	 * @param array      $style     The style data.
+	 * @param array|null $styles    Every stored style, to resolve a parent
+	 *                              chain; read from the store when omitted.
+	 * @param bool       $boldguard Whether Boldguard is on (boldguard_enabled()).
 	 * @return string CSS rule block.
 	 */
-	public function generate_style_css( $style, $styles = null ) {
+	public function generate_style_css( $style, $styles = null, $boldguard = false ) {
 		$id    = intval( $style['id'] );
 		$props = empty( $style['basedOn'] )
 			? ( isset( $style['properties'] ) ? $style['properties'] : array() )
 			: self::resolve_properties( $style, null === $styles ? $this->get_styles() : $styles );
 
 		$css_rules = self::property_declarations( $props );
+		// Boldguard (#466). The longhands only: the font-synthesis shorthand
+		// would also reset the font-synthesis-small-caps of the case above.
+		// buildStyleCssBlock() in ps-utils.js emits the same.
+		if ( $boldguard && ! empty( $css_rules ) ) {
+			$css_rules[] = 'font-synthesis-weight: none';
+			$css_rules[] = 'font-synthesis-style: none';
+		}
 
 		// The alignment (#207) goes in a guarded rule of its own (below),
 		// not for fit to width
@@ -564,6 +577,25 @@ final class Typost_Paragraph_Styles {
 		}
 
 		return $css;
+	}
+
+	/**
+	 * Whether Boldguard is on (#466), from core's public API.
+	 *
+	 * Off when core does not have the setting. The generated CSS is cached
+	 * (CSS_CACHE_KEY); a save on the Options tab clears that cache through
+	 * the typost_cache_clear action.
+	 *
+	 * @return bool
+	 */
+	public static function boldguard_enabled() {
+		if ( ! class_exists( 'Typost', false ) || ! method_exists( 'Typost', 'get_instance' ) ) {
+			return false;
+		}
+		$typost = Typost::get_instance();
+		return is_object( $typost ) && method_exists( $typost, 'is_boldguard_enabled' )
+			? (bool) $typost->is_boldguard_enabled()
+			: false;
 	}
 
 	/**
@@ -1584,8 +1616,9 @@ final class Typost_Paragraph_Styles {
 		}
 
 		$css_blocks = array();
+		$boldguard  = self::boldguard_enabled();
 		foreach ( $styles as $style ) {
-			$block = $this->generate_style_css( $style, $styles );
+			$block = $this->generate_style_css( $style, $styles, $boldguard );
 			if ( $block ) {
 				$css_blocks[] = $block;
 			}
@@ -2345,13 +2378,14 @@ final class Typost_Paragraph_Styles {
 		$grep       = array();
 		$nested     = array();
 		$all_styles = $this->get_styles();
+		$boldguard  = self::boldguard_enabled();
 		foreach ( $this->styles_for_refs( $this->with_rule_targets( $refs ) ) as $style ) {
 			$key = isset( $style['id'] ) ? (string) $style['id'] : '';
 			if ( '' === $key || isset( $this->printed_style_ids[ $key ] ) ) {
 				continue;
 			}
 			$this->printed_style_ids[ $key ] = true;
-			$block                           = $this->generate_style_css( $style, $all_styles );
+			$block                           = $this->generate_style_css( $style, $all_styles, $boldguard );
 			if ( '' !== $block ) {
 				$blocks[] = $block;
 			}
@@ -3518,6 +3552,9 @@ final class Typost_Paragraph_Styles {
 			// The color fields and the contrast check (#215)
 			'palette'         => self::get_color_palette(),
 			'themeColors'     => self::get_theme_colors(),
+			// Boldguard (#466): the weight warning of the edit form. A real
+			// boolean (an uncast '0' would arrive as the truthy "0").
+			'boldguard'       => self::boldguard_enabled(),
 		) );
 	}
 
@@ -3589,13 +3626,23 @@ final class Typost_Paragraph_Styles {
 	 *                             name: the edit form's font choices.
 	 *     @type array $mappings   Deleted font ID => replacement font ID.
 	 *     @type array $manual_ids Font IDs of manual definitions, as keys.
+	 *     @type array $weights    Numeric font ID => the font's weights
+	 *                             (available_weights, numbers only), for the
+	 *                             Boldguard warning of the edit form (#466).
+	 *                             A font with no list has no entry.
+	 *     @type array $italics    Numeric font ID => whether the font has an
+	 *                             italic face (core get_font_has_italic()),
+	 *                             for the Font style help of the edit form
+	 *                             (#466). Unknown (Adobe, manual) has no entry.
 	 * }
 	 */
 	public static function build_admin_font_context( $instance ) {
 		$lookup     = array();
 		$options    = array();
 		$manual_ids = array();
-		$add_font   = function ( $font ) use ( &$lookup, &$options ) {
+		$weights    = array();
+		$italics    = array();
+		$add_font   = function ( $font ) use ( &$lookup, &$options, &$weights, &$italics, $instance ) {
 			if ( ! is_array( $font ) || ! isset( $font['name'] ) ) {
 				return;
 			}
@@ -3603,6 +3650,23 @@ final class Typost_Paragraph_Styles {
 				$lookup[ (string) $font['font_id'] ] = $font['name'];
 				if ( absint( $font['font_id'] ) > 0 ) {
 					$options[ absint( $font['font_id'] ) ] = (string) $font['name'];
+					if ( ! empty( $font['available_weights'] ) && is_array( $font['available_weights'] ) ) {
+						$list = array();
+						foreach ( $font['available_weights'] as $weight ) {
+							if ( is_scalar( $weight ) && preg_match( '/^[0-9]+$/', (string) $weight ) ) {
+								$list[] = (string) $weight;
+							}
+						}
+						if ( $list ) {
+							$weights[ absint( $font['font_id'] ) ] = $list;
+						}
+					}
+					if ( is_object( $instance ) && method_exists( $instance, 'get_font_has_italic' ) ) {
+						$has_italic = $instance->get_font_has_italic( $font );
+						if ( is_bool( $has_italic ) ) {
+							$italics[ absint( $font['font_id'] ) ] = $has_italic;
+						}
+					}
 				}
 			}
 			if ( isset( $font['id'] ) && ! isset( $lookup[ (string) $font['id'] ] ) ) {
@@ -3659,6 +3723,8 @@ final class Typost_Paragraph_Styles {
 			'options'    => $options,
 			'mappings'   => $mappings,
 			'manual_ids' => $manual_ids,
+			'weights'    => $weights,
+			'italics'    => $italics,
 		);
 	}
 

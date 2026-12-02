@@ -271,6 +271,160 @@
 		return 'inherit';
 	}
 
+	// -------------------------------------------------------------------------
+	// Boldguard (#466): the weight warning of the Edit form
+
+	/**
+	 * The weight the browser shows for a weight the font has no face for,
+	 * or '' (no warning). ES5 copy of getMissingWeightFallback() in
+	 * assets/js/font-weights.js, which this script cannot import;
+	 * __tests__/admin-weight-face.test.js holds the two to the same result.
+	 *
+	 * @param {*}     weight           The chosen weight
+	 * @param {Array} availableWeights The font's weights
+	 * @return {string} The weight, as the list writes it, or ''
+	 */
+	function missingWeightFallback(weight, availableWeights) {
+		if (!Array.isArray(availableWeights) || availableWeights.length === 0) {
+			return '';
+		}
+		if (typeof weight !== 'string' && typeof weight !== 'number') {
+			return '';
+		}
+		var text = String(weight).trim().toLowerCase();
+		var keywords = { normal: 400, bold: 700 };
+		var desired;
+		// Own keys only: 'constructor' and the like are on Object.prototype
+		if (Object.prototype.hasOwnProperty.call(keywords, text)) {
+			desired = keywords[text];
+		} else if (/^\d+(\.\d+)?$/.test(text)) {
+			desired = Math.min(1000, Math.max(1, parseFloat(text)));
+		} else {
+			return '';
+		}
+
+		var faces = [];
+		availableWeights.forEach(function(entry) {
+			var entryText = String(entry).trim();
+			if (/^\d+(\.\d+)?$/.test(entryText)) {
+				faces.push({ value: parseFloat(entryText), label: String(entry) });
+			}
+		});
+		if (faces.length === 0) {
+			return '';
+		}
+
+		var snapped = Math.min(900, Math.max(100, Math.round(desired / 100) * 100));
+		if (faces.some(function(face) { return face.value === snapped; })) {
+			return '';
+		}
+
+		var heavier = faces.filter(function(face) { return face.value >= desired; })
+			.sort(function(a, b) { return a.value - b.value; });
+		var lighter = faces.filter(function(face) { return face.value < desired; })
+			.sort(function(a, b) { return b.value - a.value; });
+		var order;
+		if (desired > 500) {
+			order = heavier.concat(lighter);
+		} else if (desired < 400) {
+			order = lighter.concat(heavier);
+		} else {
+			var upTo500 = heavier.filter(function(face) { return face.value <= 500; });
+			var above500 = heavier.filter(function(face) { return face.value > 500; });
+			order = upTo500.concat(lighter, above500);
+		}
+		return order[0].label;
+	}
+
+	/**
+	 * Show or hide the weight warning of an Edit form.
+	 *
+	 * The chosen font option carries the font's weights in data-weights
+	 * (none: the font has no list of weights, so no warning). The help
+	 * element (.typost-ps-edit-weight-face) shows the warning, and the
+	 * weight select is described by it only while it shows: a hidden
+	 * element named in aria-describedby is still read.
+	 *
+	 * @param {Element} form    The Edit form
+	 * @param {boolean} enabled Whether Boldguard is on
+	 */
+	function updateWeightFaceHelp(form, enabled) {
+		var help = form ? form.querySelector('.typost-ps-edit-weight-face') : null;
+		var weightSelect = form ? field(form, 'fontWeight') : null;
+		if (!help || !weightSelect) {
+			return;
+		}
+		var fontSelect = field(form, 'fontId');
+		var text = '';
+		if (enabled && fontSelect && fontSelect.selectedIndex >= 0) {
+			var list = fontSelect.options[fontSelect.selectedIndex].getAttribute('data-weights');
+			var fallback = list ? missingWeightFallback(weightSelect.value, list.split(',')) : '';
+			if (fallback) {
+				/* translators: 1: the chosen font weight, for example 700; 2: the weight of the font that the page shows instead, for example 400 */
+				var format = __('This font has no %1$s weight. The page shows its nearest weight, %2$s.', 'typost-paragraph-styles');
+				text = (typeof wp !== 'undefined' && wp.i18n && typeof wp.i18n.sprintf === 'function')
+					? wp.i18n.sprintf(format, weightSelect.value, fallback)
+					: format.replace('%1$s', weightSelect.value).replace('%2$s', fallback);
+			}
+		}
+		showFieldHelp(weightSelect, help, text);
+	}
+
+	/**
+	 * Show a help element under a select, or hide it, and describe the
+	 * select by it only while it shows (a hidden element named in
+	 * aria-describedby is still read). Other descriptions are kept.
+	 *
+	 * @param {Element} select The select
+	 * @param {Element} help   The help element
+	 * @param {string}  text   The text, '' to hide
+	 */
+	function showFieldHelp(select, help, text) {
+		help.textContent = text;
+		help.hidden = !text;
+		var refs = (select.getAttribute('aria-describedby') || '').split(/\s+/).filter(function(ref) {
+			return ref && ref !== help.id;
+		});
+		if (text && help.id) {
+			refs.push(help.id);
+		}
+		if (refs.length) {
+			select.setAttribute('aria-describedby', refs.join(' '));
+		} else {
+			select.removeAttribute('aria-describedby');
+		}
+	}
+
+	/**
+	 * Show or hide the Font style help of an Edit form (Boldguard, #466).
+	 *
+	 * While Boldguard is on, the help says that a font with no italic face
+	 * shows the upright face; when Italic or Oblique is chosen in a font
+	 * whose option says it has no italic face (data-italic="0"), it says so
+	 * for this font instead. A font with no data-italic is unknown (Adobe
+	 * Fonts, manual fonts) and gets the general line. Off: no help.
+	 *
+	 * @param {Element} form    The Edit form
+	 * @param {boolean} enabled Whether Boldguard is on
+	 */
+	function updateItalicFaceHelp(form, enabled) {
+		var help = form ? form.querySelector('.typost-ps-edit-italic-face') : null;
+		var styleSelect = form ? field(form, 'fontStyle') : null;
+		if (!help || !styleSelect) {
+			return;
+		}
+		var text = '';
+		if (enabled) {
+			var fontSelect = field(form, 'fontId');
+			var option = fontSelect && fontSelect.selectedIndex >= 0 ? fontSelect.options[fontSelect.selectedIndex] : null;
+			var noItalic = option && option.getAttribute('data-italic') === '0';
+			text = noItalic && /^(italic|oblique)\b/.test(styleSelect.value)
+				? __('This font has no italic face. The page shows the upright face.', 'typost-paragraph-styles')
+				: __('While Boldguard is on, a font with no italic face shows the upright face.', 'typost-paragraph-styles');
+		}
+		showFieldHelp(styleSelect, help, text);
+	}
+
 	/**
 	 * The unit a save writes the style's size in: the rule
 	 * buildPropertiesForStyleSave() applies on an update. A style that has a
@@ -2238,6 +2392,9 @@
 		setCardButtonNames: setCardButtonNames,
 		suffixIds: suffixIds,
 		sizeModeOf: sizeModeOf,
+		missingWeightFallback: missingWeightFallback,
+		updateWeightFaceHelp: updateWeightFaceHelp,
+		updateItalicFaceHelp: updateItalicFaceHelp,
 		updateConditionalFields: updateConditionalFields,
 		updateColorFields: updateColorFields,
 		applyColorPicker: applyColorPicker,
@@ -2287,6 +2444,12 @@
 
 	var restUrl = typostPSAdmin.restUrl;
 	var nonce   = typostPSAdmin.nonce;
+
+	// Boldguard (#466): a real boolean from PHP ("1" or "" once localized)
+	function boldguardOn() {
+		var value = typostPSAdmin.boldguard;
+		return value === true || value === 1 || value === '1';
+	}
 
 	// -------------------------------------------------------------------------
 	// Edit Style
@@ -2409,6 +2572,8 @@
 		var details = $card[0].querySelector('.typost-ps-style-card-details');
 		var unit    = resolveEditFontSizeUnit(style.properties, newUnit);
 		fillEditForm(form, style, details ? details.getAttribute('data-font-label') : '', unit, styles, typostPSAdmin.grep, typostPSAdmin.nested);
+		updateWeightFaceHelp(form, boldguardOn());
+		updateItalicFaceHelp(form, boldguardOn());
 		$(form).data('baseline', readEditForm(form));
 
 		$card.find('.typost-ps-style-actions').hide();
@@ -2466,6 +2631,14 @@
 			syncColorPicker(form, this.getAttribute('data-field'));
 		}
 		updateColorFields(form);
+	});
+
+	// Boldguard (#466): the weight and Font style help follow the font, the
+	// weight and the style
+	$(document).on('change', '.typost-ps-edit-form [data-field="fontId"], .typost-ps-edit-form [data-field="fontWeight"], .typost-ps-edit-form [data-field="fontStyle"]', function() {
+		var form = $(this).closest('form')[0];
+		updateWeightFaceHelp(form, boldguardOn());
+		updateItalicFaceHelp(form, boldguardOn());
 	});
 
 	$(document).on('change', '.typost-ps-edit-form [data-field="sizeMode"], .typost-ps-edit-form [data-field="textCase"], .typost-ps-edit-form [data-field="alignment"], .typost-ps-edit-form [data-field="hyphens"]', function() {

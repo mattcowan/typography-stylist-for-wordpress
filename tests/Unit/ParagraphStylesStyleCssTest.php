@@ -37,7 +37,8 @@ class ParagraphStylesStyleCssTest extends TestCase {
         $json  = file_get_contents(TYPOST_PLUGIN_DIR . '/paragraph-styles/__tests__/fixtures/style-css.json');
         $cases = array();
         foreach (json_decode($json, true)['cases'] as $case) {
-            $cases[$case['label']] = array($case['style'], array_key_exists('php', $case) ? $case['php'] : $case['css']);
+            // "boldguard": Boldguard (#466) on for the case; off when absent
+            $cases[$case['label']] = array($case['style'], array_key_exists('php', $case) ? $case['php'] : $case['css'], !empty($case['boldguard']));
         }
         return $cases;
     }
@@ -45,8 +46,15 @@ class ParagraphStylesStyleCssTest extends TestCase {
     /**
      * @dataProvider fixtureCases
      */
-    public function test_css_matches_the_shared_fixture($style, $css) {
-        $this->assertSame($css, $this->instance()->generate_style_css($style));
+    public function test_css_matches_the_shared_fixture($style, $css, $boldguard) {
+        $this->assertSame($css, $this->instance()->generate_style_css($style, null, $boldguard));
+    }
+
+    public function test_the_fixture_has_boldguard_cases() {
+        $on = array_filter($this->fixtureCases(), function ($case) {
+            return true === $case[2];
+        });
+        $this->assertGreaterThanOrEqual(3, count($on));
     }
 
     public function test_the_fixture_is_read() {

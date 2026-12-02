@@ -57,6 +57,7 @@ Each rule protects saved content, block validity or a release. The link names th
 | a REST route, a permission callback, or the rate limit | [rest-api.md](docs/decisions/rest-api.md) |
 | a hook, a toolbar button, the apply bridge, a `typostData` flag, or an extension option | [extension-api.md](docs/decisions/extension-api.md), [HOOKS.md](HOOKS.md) |
 | the font id or weight that the editors report or save | [font-and-weight-resolution.md](docs/decisions/font-and-weight-resolution.md) |
+| Boldguard (`typost_boldguard`), any `font-synthesis-*` declaration, or the weight warning of a weight control | [block-supports-at-render-time.md](docs/decisions/block-supports-at-render-time.md), [font-and-weight-resolution.md](docs/decisions/font-and-weight-resolution.md), [kses.md](docs/decisions/kses.md) |
 | the heading level button, the tag a new block starts with, or the block's inserter variation | [new-block-variation.md](docs/decisions/new-block-variation.md) |
 | "Remove all styling", "Reset Entire Block", a block made from an empty block, `fontWeight: ''`, or the weight a font pick writes | [remove-all-styling.md](docs/decisions/remove-all-styling.md), [font-and-weight-resolution.md](docs/decisions/font-and-weight-resolution.md) |
 | a modal, a notice inside a modal, focus handling, or the settings tabs | [screen-reader-rules.md](docs/decisions/screen-reader-rules.md) |

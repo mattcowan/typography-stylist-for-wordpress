@@ -3121,6 +3121,26 @@
 	}
 
 	/**
+	 * Whether Boldguard is on (#466) for buildStyleCssBlock().
+	 *
+	 * A boolean argument decides. Without one, the editor's typostData
+	 * does: a key that is not there (editor data cached before the option
+	 * existed) reads as on, the option's default; "", "0" and "false" are
+	 * off. With no typostData (the settings page, Jest), it is off: the
+	 * settings page takes its style CSS from the server.
+	 *
+	 * @param {boolean=} boldguard The caller's value.
+	 * @return {boolean} Whether to write the declarations.
+	 */
+	function boldguardFlag(boldguard) {
+		if (typeof boldguard === 'boolean') return boldguard;
+		var data = typeof typostData !== 'undefined' ? typostData : null;
+		if (!data) return false;
+		if (data.boldguard === undefined) return true;
+		return isFlagEnabled(data.boldguard);
+	}
+
+	/**
 	 * Build the CSS rule block for one stored style — the JS twin of PHP
 	 * generate_style_css() in paragraph-styles.php.
 	 *
@@ -3135,10 +3155,15 @@
 	 * PHP even though the store is REST-sanitized, because this runs on
 	 * whatever typostData.paragraphStyles holds.
 	 *
-	 * @param {Object} style Stored style ({id, legacyId?, properties}).
+	 * With Boldguard on (#466), a main rule ends with font-synthesis-weight
+	 * and font-synthesis-style set to none, as in PHP.
+	 *
+	 * @param {Object}   style     Stored style ({id, legacyId?, properties}).
+	 * @param {boolean=} boldguard Whether Boldguard is on; when omitted, read
+	 *                             from typostData (boldguardFlag()).
 	 * @return {string} CSS rule block, or '' when nothing to emit.
 	 */
-	function buildStyleCssBlock(style) {
+	function buildStyleCssBlock(style, boldguard) {
 		if (!style || !style.id || !style.properties) return '';
 		var props = style.properties;
 		var rules = [];
@@ -3249,6 +3274,13 @@
 			rules.push('color: ' + textColor);
 		}
 		rules = rules.concat(strokeDeclarations(props));
+
+		// Boldguard (#466): the longhands end a main rule (PHP twin; the
+		// shorthand would reset the case's font-synthesis-small-caps)
+		if (rules.length && boldguardFlag(boldguard)) {
+			rules.push('font-synthesis-weight: none');
+			rules.push('font-synthesis-style: none');
+		}
 
 		// Indents and paragraph spacing (#199): rules of their own, never on
 		// the inline-span selector (see the PHP twin)

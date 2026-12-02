@@ -14,6 +14,7 @@ import { __ } from '@wordpress/i18n';
 import { buildSidebarWeightOptions, shouldShowWeightPanel } from '../../strip-styles/theme-default-weight';
 import { hookContainerRef } from '../../../../assets/js/hook-container.js';
 import renderOverrideReset, { renderStyleDefaultHelp } from './override-reset';
+import getWeightFaceHelp from '../weight-face-help';
 
 /**
  * The reset controls of the weight and of the variation axes (#451). The
@@ -42,7 +43,7 @@ function renderWeightOverrideResets(overrideControls) {
  */
 export default function renderFontWeightPanel(props) {
 	const {
-		fontId, fontVariationSettings, fontWeight, getFilteredWeightOptions, overrideControls, setAttributes
+		fontId, fontIdMap, fontVariationSettings, fontWeight, getFilteredWeightOptions, overrideControls, setAttributes
 	} = props;
 
 	const weightControlType = window.typostHooks
@@ -72,6 +73,9 @@ export default function renderFontWeightPanel(props) {
 	// "Theme default" ('') is the weight a block with no weight of its own
 	// stores (after Remove all styling, #411): without it the select showed
 	// its first option for ''. Choosing it writes '' again.
+	// Boldguard (#466): help text when the font has no face for the weight;
+	// the help prop ties it to the select with aria-describedby.
+	const faceHelp = getWeightFaceHelp(fontId, fontIdMap, fontWeight, window.typostData);
 	return (
 		<PanelBody title={__('Font Weight', 'typography-stylist')} initialOpen={false}>
 			<SelectControl
@@ -80,6 +84,7 @@ export default function renderFontWeightPanel(props) {
 				value={fontWeight}
 				options={buildSidebarWeightOptions(sidebarWeightOptions, __('Theme default', 'typography-stylist'))}
 				onChange={(value) => setAttributes({ fontWeight: value })}
+				help={faceHelp || undefined}
 			/>
 			{renderStyleDefaultHelp(overrideControls, __('Theme default', 'typography-stylist'))}
 			{renderWeightOverrideResets(overrideControls)}

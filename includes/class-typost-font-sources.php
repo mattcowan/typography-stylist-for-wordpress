@@ -94,6 +94,36 @@ class Typost_Font_Sources {
     }
 
     /**
+     * Whether a font has an italic (or oblique) face (Boldguard, #466)
+     *
+     * Reads each face's style: `style` in a parsed uploaded kit,
+     * `fontStyle` in a WordPress Font Library face. A face with no style is
+     * upright, as a @font-face rule with no font-style is. Only the style
+     * counts, never the file names in `src`: a kit can list an italic file
+     * as a later src of an upright face, and the browser loads the first
+     * src that works, so the page never shows it. Entries that are not
+     * arrays are skipped.
+     *
+     * @since 2.4.0
+     * @param array $font_faces Faces, each optionally carrying 'style' or 'fontStyle'.
+     * @return bool|null True or false, or null when there is no face (unknown).
+     */
+    public function derive_has_italic_from_faces(array $font_faces) {
+        $seen = false;
+        foreach ($font_faces as $face) {
+            if (!is_array($face)) {
+                continue;
+            }
+            $seen = true;
+            $style = isset($face['style']) ? $face['style'] : (isset($face['fontStyle']) ? $face['fontStyle'] : 'normal');
+            if (is_string($style) && preg_match('/^\s*(italic|oblique)\b/i', $style)) {
+                return true;
+            }
+        }
+        return $seen ? false : null;
+    }
+
+    /**
      * Get uploaded webfont kit fonts
      *
      * @return array
