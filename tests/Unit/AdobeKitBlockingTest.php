@@ -250,6 +250,117 @@ class AdobeKitBlockingTest extends TestCase {
         $this->assertStringContainsString('media="print" onload="this.onload=null;this.media=\'all\'">', $typost->filter_adobe_kit_style_tag($double, 'typost-adobe-adobe-b'));
     }
 
+    // ---------------------------------------------------------------------
+    // The template markup copy (review of #488)
+    // ---------------------------------------------------------------------
+
+    private function withCollectedMarkup($typost, $markup) {
+        $property = new \ReflectionProperty(\Typost::class, 'rendered_block_markup');
+        $property->setAccessible(true);
+        $property->setValue($typost, array($markup));
+    }
+
+    private function markupCopy($typost) {
+        $property = new \ReflectionProperty(\Typost::class, 'rendered_block_markup_read');
+        $property->setAccessible(true);
+        return $property->getValue($typost);
+    }
+
+    public function test_the_template_markup_is_not_kept_when_kits_wait() {
+        $markup = '<h2 class="typost-styled typost-fit" data-font-id="12">Fit</h2>';
+        foreach (array(null, 'wait') as $mode) {
+            if (null === $mode) {
+                unset($this->options['typost_adobe_fonts_loading']);
+            } else {
+                $this->options['typost_adobe_fonts_loading'] = $mode;
+            }
+            $typost = $this->typost();
+            $this->withCollectedMarkup($typost, $markup);
+            $this->assertSame(array(12), $this->call($typost, 'get_rendered_block_font_ids', array()), var_export($mode, true));
+            $this->assertSame(array(), $this->markupCopy($typost), var_export($mode, true));
+        }
+    }
+
+    public function test_with_show_text_first_the_markup_read_by_the_font_scan_still_decides_the_kits() {
+        // The font CSS (enqueue_custom_fonts_optimized()) reads and frees the
+        // collected markup before enqueue_adobe_fonts() runs.
+        $this->options['typost_adobe_fonts_loading'] = 'swap';
+        $markup = '<h2 class="typost-styled typost-fit" data-font-id="12">Fit</h2>';
+        $typost = $this->typost();
+        $this->withCollectedMarkup($typost, $markup);
+        $this->call($typost, 'get_rendered_block_font_ids', array());
+        $this->assertSame(array($markup), $this->markupCopy($typost));
+
+        Functions\when('is_singular')->justReturn(false);
+        $GLOBALS['wp_query'] = (object) array('posts' => array());
+        $this->assertSame(array('adobe-b'), $this->call($typost, 'get_blocking_adobe_kit_ids', array($this->kits, array('adobe-a', 'adobe-b'), array())));
+    }
+
+    // ---------------------------------------------------------------------
+    // enqueue_adobe_fonts() leaves the default and the editor alone
+    // ---------------------------------------------------------------------
+
+    /**
+     * Run enqueue_adobe_fonts() with two kits that load on all pages, and
+     * record the styles it enqueues and the filters it adds.
+     */
+    private function enqueue($admin) {
+        $this->options['typost_adobe_fonts'] = array(
+            array('id' => 'adobe-a-1', 'kit_id' => 'adobe-a', 'font_id' => 1, 'font_family' => 'bookmania', 'css_url' => 'https://use.typekit.net/a.css', 'load_on_all_pages' => true),
+            array('id' => 'adobe-b-11', 'kit_id' => 'adobe-b', 'font_id' => 11, 'font_family' => 'please-vf', 'css_url' => 'https://use.typekit.net/b.css', 'load_on_all_pages' => true),
+        );
+        $record = (object) array('styles' => array(), 'filters' => array());
+        Functions\when('is_admin')->justReturn($admin);
+        Functions\when('esc_url')->returnArg();
+        Functions\when('has_filter')->justReturn(false);
+        Functions\when('wp_enqueue_style')->alias(function ($handle) use ($record) {
+            $record->styles[] = $handle;
+        });
+        Functions\when('add_filter')->alias(function ($hook) use ($record) {
+            $record->filters[] = $hook;
+            return true;
+        });
+        // A page with body text only: no measured text.
+        Functions\when('is_singular')->justReturn(true);
+        Functions\when('get_queried_object')->justReturn((object) array('ID' => 9, 'post_content' => '<p data-font-id="11">Body</p>'));
+
+        $typost = $this->typost();
+        $typost->enqueue_adobe_fonts();
+        $property = new \ReflectionProperty(\Typost::class, 'adobe_kit_handles_shown_first');
+        $property->setAccessible(true);
+        $record->shown_first = $property->getValue($typost);
+        return $record;
+    }
+
+    public function test_by_default_kits_are_enqueued_as_before() {
+        foreach (array(null, 'wait') as $mode) {
+            if (null !== $mode) {
+                $this->options['typost_adobe_fonts_loading'] = $mode;
+            }
+            $record = $this->enqueue(false);
+            $this->assertSame(array('typost-adobe-adobe-a', 'typost-adobe-adobe-b'), $record->styles, var_export($mode, true));
+            $this->assertNotContains('style_loader_tag', $record->filters, var_export($mode, true));
+            $this->assertSame(array(), $record->shown_first, var_export($mode, true));
+        }
+    }
+
+    public function test_the_editor_enqueues_kits_as_before_with_show_text_first() {
+        $this->options['typost_adobe_fonts_loading'] = 'swap';
+        $record = $this->enqueue(true);
+        $this->assertSame(array('typost-adobe-adobe-a', 'typost-adobe-adobe-b'), $record->styles);
+        $this->assertNotContains('style_loader_tag', $record->filters);
+        $this->assertSame(array(), $record->shown_first);
+    }
+
+    public function test_on_the_frontend_show_text_first_marks_the_kits_and_adds_the_filter() {
+        // Control for the two tests above: the same run on the frontend.
+        $this->options['typost_adobe_fonts_loading'] = 'swap';
+        $record = $this->enqueue(false);
+        $this->assertSame(array('typost-adobe-adobe-a', 'typost-adobe-adobe-b'), $record->styles);
+        $this->assertSame(array('style_loader_tag'), $record->filters);
+        $this->assertSame(array('typost-adobe-adobe-a' => true, 'typost-adobe-adobe-b' => true), $record->shown_first);
+    }
+
     public function test_other_handles_and_unknown_tag_forms_are_left_as_they_are() {
         $typost = $this->shownFirst(array('typost-adobe-adobe-b'));
         $blocking = "<link rel='stylesheet' id='typost-adobe-adobe-a-css' href='https://use.typekit.net/a.css' media='all' />\n";

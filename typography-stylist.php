@@ -4907,8 +4907,11 @@ class Typost {
 
     /**
      * The markup that get_rendered_block_font_ids() read on this request,
-     * kept for get_measured_layout_markup() ("Show text first", #488): the
-     * collected markup is read once and then freed.
+     * kept for get_measured_layout_markup() ("Show text first", #488).
+     * get_rendered_block_font_ids() frees the collected markup after its
+     * one read, and the font CSS can read it before enqueue_adobe_fonts()
+     * runs, so it keeps this copy when the mode is 'swap'. With 'wait' the
+     * copy stays empty and the markup is freed as before.
      * @since 2.4.0
      * @var string[]
      */
@@ -6016,8 +6019,12 @@ class Typost {
             // A line break between two outputs, so no match spans both
             $markup = implode("\n", $this->rendered_block_markup);
             $this->rendered_block_markup = array();
-            // A copy for the "Show text first" decision (#488)
-            $this->rendered_block_markup_read[] = $markup;
+            // A copy for the "Show text first" decision (#488), kept only in
+            // that mode. Checked here, not set by enqueue_adobe_fonts(): the
+            // font CSS reads this markup before the kits are enqueued.
+            if ('swap' === $this->get_adobe_fonts_loading()) {
+                $this->rendered_block_markup_read[] = $markup;
+            }
 
             // Only a reference inside a tag counts: a template shows the text
             // of other posts (a post excerpt in a query loop), and a text

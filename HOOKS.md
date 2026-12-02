@@ -410,11 +410,13 @@ add_filter('typost_measured_layout_classes', function($classes, $html) {
 ```
 
 **Details:**
-- `$html` is the markup that the plugin scans for the current page: the saved content, the synced patterns it uses and, in a block theme, the template rendered before `wp_head`. Return only the classes this markup can contain.
+- `$html` is the markup that the plugin scans for the current page: the saved content, the synced patterns it uses, in a block theme the template rendered before `wp_head`, and in a classic theme the rendered content of a post that shows content from elsewhere (a Query Loop, a template part or a pattern). Return only the classes this markup can contain.
 - The fonts of a marked element are the `data-font`, `data-font-id` and `--font-N` references in the element and in its content, and the IDs that `typost_content_font_ids` returns for it.
 - An element whose opening tag names no font gets its font from the theme. Then every kit that loads on all pages, or that `typost_force_enqueue_font_ids` forces, also keeps blocking.
 - A class name can contain only letters, digits, `-` and `_`. Other entries are ignored.
 - The filter runs only on frontend requests that load a kit, with "Show text first" selected. Nothing is cached.
+- Limit: a paragraph style that a theme forces onto pages (`typost_force_enqueue_paragraph_style_ids`) and that has a First Letter Hang counts as measured only where its class is in the scanned markup: the content of the post (or of each listed post), its synced patterns, in a block theme the template rendered before `wp_head`, and in a classic theme the rendered content of a post that shows content from elsewhere. Where the class is only in markup that the scan does not read (classic theme templates, widgets), this filter cannot mark it, and the kit of the style's font does not wait for that text. Then the hang does not line up until the font loads. To keep the kit waiting, keep "Wait for the font" (the default).
+- The Paragraph Styles callback adds only the styles that the markup names. It does not add the styles that their GREP or nested rules apply (`with_rule_targets()`). It is not verified whether a hang of such a target style applies.
 
 #### `typost_export_sections`
 
