@@ -8,7 +8,8 @@ use Brain\Monkey\Functions;
  * Tests that the font detection render adds no CSS to the page (#531).
  *
  * render_content_for_detection() renders the post content a second time.
- * Core's block style variation, elements, layout and duotone callbacks add
+ * Core's block style variation, elements, layout, duotone and block-level
+ * preset callbacks add
  * page CSS for each block they render, with a new instance number each
  * time, so they are taken off the hooks for that render and put back after
  * it, at the same place. Rules that a block's own render callback adds to
@@ -128,6 +129,9 @@ class DetectionRenderPageCssTest extends TestCase {
 
     /** Core's callbacks with other callbacks around them, as WordPress adds them. */
     private function coreHooks() {
+        add_filter('pre_render_block', 'other_pre_before', 10, 2);
+        add_filter('pre_render_block', '_wp_add_block_level_preset_styles', 10, 2);
+        add_filter('pre_render_block', 'other_pre_after', 10, 2);
         add_filter('render_block_data', 'other_data_before', 10, 1);
         add_filter('render_block_data', 'wp_render_elements_support_styles', 10, 1);
         add_filter('render_block_data', 'wp_add_parent_layout_to_parsed_block', 10, 3);
@@ -155,7 +159,7 @@ class DetectionRenderPageCssTest extends TestCase {
     public function test_core_page_css_callbacks_are_off_during_the_render_and_back_in_place_after($fullContent) {
         $this->fullContent = $fullContent;
         $this->coreHooks();
-        $before = [$this->hookState('render_block_data'), $this->hookState('render_block')];
+        $before = [$this->hookState('pre_render_block'), $this->hookState('render_block_data'), $this->hookState('render_block')];
 
         $during = null;
         $this->duringRender = function () use (&$during) {
@@ -164,6 +168,8 @@ class DetectionRenderPageCssTest extends TestCase {
                 'elements' => has_filter('render_block_data', 'wp_render_elements_support_styles'),
                 'layout' => has_filter('render_block', 'wp_render_layout_support_flag'),
                 'duotone' => has_filter('render_block', ['WP_Duotone', 'render_duotone_support']),
+                'presets' => has_filter('pre_render_block', '_wp_add_block_level_preset_styles'),
+                'other pre' => has_filter('pre_render_block', 'other_pre_after'),
                 'parent layout' => has_filter('render_block_data', 'wp_add_parent_layout_to_parsed_block'),
                 'other' => has_filter('render_block', 'other_block_after'),
             ];
@@ -176,15 +182,17 @@ class DetectionRenderPageCssTest extends TestCase {
             'elements' => false,
             'layout' => false,
             'duotone' => false,
+            'presets' => false,
+            'other pre' => 10,
             'parent layout' => 10,
             'other' => 10,
         ], $during);
-        $this->assertSame($before, [$this->hookState('render_block_data'), $this->hookState('render_block')]);
+        $this->assertSame($before, [$this->hookState('pre_render_block'), $this->hookState('render_block_data'), $this->hookState('render_block')]);
     }
 
     public function test_the_callbacks_are_back_in_place_when_the_render_throws() {
         $this->coreHooks();
-        $before = [$this->hookState('render_block_data'), $this->hookState('render_block')];
+        $before = [$this->hookState('pre_render_block'), $this->hookState('render_block_data'), $this->hookState('render_block')];
         $this->duringRender = function () {
             throw new \RuntimeException('render failed');
         };
@@ -196,7 +204,7 @@ class DetectionRenderPageCssTest extends TestCase {
             $this->assertSame('render failed', $e->getMessage());
         }
 
-        $this->assertSame($before, [$this->hookState('render_block_data'), $this->hookState('render_block')]);
+        $this->assertSame($before, [$this->hookState('pre_render_block'), $this->hookState('render_block_data'), $this->hookState('render_block')]);
     }
 
     /** A callback that a theme took off is not added back. */

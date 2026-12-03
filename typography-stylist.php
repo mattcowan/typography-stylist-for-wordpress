@@ -573,8 +573,11 @@ class Typost {
      * The render adds no CSS to the page (#531): core's callbacks that add
      * page CSS for each block are off the hooks while it runs, and the
      * style engine rules it adds are removed after it
-     * (suspend_detection_page_css()). A cache miss and a cache hit then
-     * give the same page.
+     * (suspend_detection_page_css()). It adds no CSS for its own block
+     * instances. It still moves core's shared wp_unique_id() counter
+     * (gallery, position), so where it runs before the page's own render
+     * (list pages, classic themes) some later class numbers can differ
+     * between a cache miss and a cache hit; their CSS still matches.
      *
      * The result is kept for the rest of the request (#515):
      * has_styled_content() and get_used_fonts_in_content() both render the
@@ -694,6 +697,10 @@ class Typost {
         array('render_block', 'wp_render_layout_support_flag'),
         array('render_block', 'wp_render_duotone_support'),
         array('render_block', array('WP_Duotone', 'render_duotone_support')),
+        // Block-level preset styles (6.2+): its class is a hash, but each
+        // call adds one more wp_head / wp_footer closure that prints the
+        // same <style> again. It returns null, so the render is the same.
+        array('pre_render_block', '_wp_add_block_level_preset_styles'),
     );
 
     /**
