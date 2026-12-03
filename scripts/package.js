@@ -93,7 +93,7 @@ const shipFiles = [];
 collectTree(rootDir, '');
 
 // Preflight: a file that git does not track and that is not in a build output
-// path is local (an .env.local, a helper script, a stale copy of a deleted folder),
+// path is local (a notes file, a helper script, a stale copy of a deleted folder),
 // and must not ship (#390). The release workflows package a fresh checkout,
 // where this never happens.
 let tracked;

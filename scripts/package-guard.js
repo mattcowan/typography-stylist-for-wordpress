@@ -3,9 +3,10 @@
  * (#390).
  *
  * A file in the zip must be tracked by git, or be in a build output path. A
- * file that git does not track and that is not in such a path is local: an
- * .env.local with a password, a helper script, a stale copy of a deleted
- * folder. A zip made on a developer's computer would ship it. The check reads
+ * file that git does not track and that is not in such a path is local: a
+ * notes file, a helper script, a stale copy of a deleted folder. A zip made
+ * on a developer's computer would ship it. (A root .env.local never gets
+ * here: .distignore excludes it.) The check reads
  * the path only, not who wrote the file: a stale .min.js left in assets/js/
  * after its source was deleted still passes. `npm run package` builds first,
  * which rewrites every file the build makes.
