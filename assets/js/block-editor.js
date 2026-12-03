@@ -33,7 +33,7 @@ const { createHookRegistry } = require('./inline-editor/hook-registry.js');
 const { escapeHTML, hasHTMLTags, validateSelectionBounds, isFlagEnabled, sanitizeFontFamily, sanitizeCSSValue } = require('./inline-editor/sanitize.js');
 const { getBlockInheritedFont, getBlockInheritedWeight, getSelectedBlockInheritedFont, getSelectedBlockInheritedWeight } = require('./inline-editor/block-dom.js');
 const { findStyledSpanInContent, readSpanFeatures } = require('./inline-editor/span-reading.js');
-const { isSelectionLost, findSelectionFormat, resolveRawFeatureSettings, isEmptyFormatState, buildFormatAttributes, buildPatchFromPending, applyPatchToRuns, isStyleSpanChange, buildStyleSpanAttributes } = require('./inline-editor/apply-features.js');
+const { isSelectionLost, findSelectionFormat, resolveRawFeatureSettings, isEmptyFormatState, buildFormatAttributes, buildPatchFromPending, applyPatchToRuns, isStyleSpanChange, buildStyleSpanAttributes, hasPendingChanges, findStyleSpanTarget, buildFeatureListToggles, buildPresetStyleSpanChanges } = require('./inline-editor/apply-features.js');
 const { resolveConvertTagName, buildPartialConvertContent, scheduleConvertFallback } = require('./inline-editor/convert-to-block.js');
 const { createExtensionListeners, attachExtensionListeners, detachExtensionListeners } = require('./inline-editor/extension-listeners.js');
 const { groupFeatures, getFilteredWeightOptions, getWeightFaceHelp, getFontStyleHelp } = require('./inline-editor/feature-options.js');
@@ -2077,12 +2077,28 @@ class TypographyFeaturesControl extends Component {
 
 
     /**
-     * Apply preset
+     * Apply preset.
+     *
+     * On text in a paragraph style span (#468) a preset is a set of changes,
+     * as the modal's own controls make: its features replace the span's
+     * feature list, and its font is a change when it differs from the
+     * text's (resolvePresetFontState(), #240). The apply then patches the
+     * span (_doApplyFeatures()), which keeps its style and every earlier
+     * change the preset does not set, so Update Style still restyles the
+     * rest. Anywhere else (no style, a mixed selection) the preset replaces
+     * the format wholesale, as before.
      */
     applyPreset(preset) {
-        // Presets define a complete look — wholesale apply is intended
-        this._resetPendingChanges();
         const fontState = resolvePresetFontState(preset, this.state, this.getFontIdMap());
+        const styleSpan = this.getStyleSpanTarget();
+        if (styleSpan) {
+            const changes = buildPresetStyleSpanChanges(preset, this.state, fontState, styleSpan, window.typostData && window.typostData.paragraphStyles);
+            changes.keys.forEach((key) => this._recordChange(key));
+            changes.featureToggles.forEach((toggle) => this._recordFeatureToggle(toggle.tag, toggle.enabled));
+        } else {
+            // Presets define a complete look — wholesale apply is intended
+            this._resetPendingChanges();
+        }
         this.setState({
             selectedFeatures: preset.features,
             selectedFont: fontState.selectedFont,
@@ -2090,8 +2106,45 @@ class TypographyFeaturesControl extends Component {
             fontVariationSettings: fontState.fontVariationSettings,
             activePreset: preset.id
         }, () => {
+            // Nothing to change on the style span: a rebuild would drop its
+            // earlier changes
+            if (styleSpan && !this._hasPendingChanges()) {
+                return;
+            }
             this._doApplyFeatures(); // instant apply, no debounce for presets
         });
+    }
+
+    /**
+     * The paragraph style span that a preset, or an extension's features or
+     * animation id, change as the author's own changes (#468), or null
+     * (findStyleSpanTarget()). Read before the new state is set.
+     *
+     * @return {?Object} The span's format attributes
+     */
+    getStyleSpanTarget() {
+        return findStyleSpanTarget(this.props.value, this.state, FORMAT_TYPE, getActiveFormat, window.typostSharedUtils || {});
+    }
+
+    /**
+     * Record a new feature list for a style span (#468) as feature toggles
+     * (buildFeatureListToggles()): it replaces the features the span shows.
+     *
+     * @param {Object}    spanAttrs The style span's format attributes
+     * @param {?string[]} features  The new list
+     */
+    _recordFeatureList(spanAttrs, features) {
+        buildFeatureListToggles(spanAttrs, window.typostData && window.typostData.paragraphStyles, features, this.state.selectedFeatures)
+            .forEach((toggle) => this._recordFeatureToggle(toggle.tag, toggle.enabled));
+    }
+
+    /**
+     * Whether a property change waits for the next apply.
+     *
+     * @return {boolean} Whether a key or a feature toggle is recorded
+     */
+    _hasPendingChanges() {
+        return hasPendingChanges(this._pendingChanges);
     }
 
     /**

@@ -173,6 +173,16 @@ the expected string. Each test runs with new sizes written in rem and in
 px (the value of the "Write new font sizes in px" option is set in the
 page; the site option is not changed). It runs in Chromium only.
 
+### `preset-style-span.spec.js` — #468
+
+A preset (put into `typostData.presets` in the page) and an apply event
+with `features` on text in a paragraph style span with an earlier weight
+change: the features show as a declaration, the span keeps its
+`data-style-id` and the weight, no other declaration is written, and the
+event writes the same span as the preset. The frontend preview shows the
+same features. It makes its own paragraph style and draft. It runs in
+Chromium only.
+
 ### `editor-text-margins.spec.js` — #422
 
 For h1, h2 and p, a Typography Stylist block and the matching core block,

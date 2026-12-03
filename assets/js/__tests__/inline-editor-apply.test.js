@@ -16,6 +16,10 @@ const {
 	buildPatchFromPending,
 	isStyleSpanChange,
 	buildStyleSpanAttributes,
+	hasPendingChanges,
+	findStyleSpanTarget,
+	buildFeatureListToggles,
+	buildPresetStyleSpanChanges,
 	applyPatchToRuns,
 } = require('../inline-editor/apply-features.js');
 
@@ -308,6 +312,142 @@ describe('a change to text in a style span (#450)', () => {
 		const attrs = buildStyleSpanAttributes(before, buildPatchFromPending(emptyState({ fontWeight: '800' }), pending(['fontWeight']), false), styles, shared);
 		expect(attrs['data-fontweight']).toBe('800');
 		expect(attrs.style).toBe('font-weight: 800');
+	});
+});
+
+describe('a preset or an extension\'s features on text in a style span (#468)', () => {
+	const { patchTypostFormatAttributes, parseStyleString, buildStyleString, isMixedFormatSelection } = require('../../../blocks/typography-stylist/utils.js');
+	const shared = { patchTypostFormatAttributes, parseStyleString, buildStyleString, isMixedFormatSelection };
+	// The style now: font 1, weight 300, features swsh and liga
+	const styles = [{ id: 12, properties: { fontId: 1, fontWeight: '300', features: ['swsh', 'liga'] } }];
+	// A style span with an earlier change: letter spacing 200
+	const span = { 'data-style-id': '12', 'data-features': 'swsh,liga', 'data-letterspacing': '200', style: 'letter-spacing: 0.2em', class: 'typost-styled' };
+	const toPending = (changes) => ({ keys: new Set(changes.keys), featureToggles: changes.featureToggles });
+
+	describe('findStyleSpanTarget', () => {
+		const format = { type: FORMAT, attributes: span };
+		const plainFormat = { type: FORMAT, attributes: { 'data-features': 'liga', class: 'typost-styled' } };
+		// "Moon garden": "garden" (5-11) is in the style span, "Moon " plain
+		const formats = [];
+		for (let i = 0; i < 11; i++) {
+			formats[i] = i >= 5 ? [format] : undefined;
+		}
+		const value = (start, end) => ({ formats, start, end });
+		const getActiveFormat = (v, type) => ((v.formats[v.start] || []).find((f) => f.type === type));
+		const state = (overrides) => Object.assign(emptyState({ paragraphStyleId: 12, savedSelectionStart: null, savedSelectionEnd: null }), overrides);
+
+		test('the span at the selection, when it carries the style the popover shows', () => {
+			expect(findStyleSpanTarget(value(5, 11), state(), FORMAT, getActiveFormat, shared)).toBe(span);
+			// Part of the span, and a caret in it
+			expect(findStyleSpanTarget(value(6, 9), state(), FORMAT, getActiveFormat, shared)).toBe(span);
+			expect(findStyleSpanTarget(value(7, 7), state(), FORMAT, getActiveFormat, shared)).toBe(span);
+			// The modal took focus: the saved bounds
+			expect(findStyleSpanTarget(value(0, 0), state({ savedSelectionStart: 5, savedSelectionEnd: 11 }), FORMAT, getActiveFormat, shared)).toBe(span);
+		});
+
+		test('none for a mixed selection, text with no style, another style, or no shared helpers', () => {
+			expect(findStyleSpanTarget(value(0, 0), state({ savedSelectionStart: 0, savedSelectionEnd: 11 }), FORMAT, getActiveFormat, shared)).toBeNull();
+			// Starts in the span, ends past a second run
+			const twoRuns = formats.slice();
+			twoRuns[10] = [plainFormat];
+			expect(findStyleSpanTarget({ formats: twoRuns, start: 5, end: 11 }, state(), FORMAT, getActiveFormat, shared)).toBeNull();
+			expect(findStyleSpanTarget(value(1, 3), state(), FORMAT, getActiveFormat, shared)).toBeNull();
+			expect(findStyleSpanTarget(value(5, 11), state({ paragraphStyleId: 13 }), FORMAT, getActiveFormat, shared)).toBeNull();
+			expect(findStyleSpanTarget(value(5, 11), state({ paragraphStyleId: 0 }), FORMAT, getActiveFormat, shared)).toBeNull();
+			expect(findStyleSpanTarget(value(5, 11), state(), FORMAT, getActiveFormat, {})).toBeNull();
+			expect(findStyleSpanTarget(null, state(), FORMAT, getActiveFormat, shared)).toBeNull();
+		});
+	});
+
+	describe('buildFeatureListToggles', () => {
+		test('turns off each feature the span shows that the new list does not have, and turns on the new list', () => {
+			expect(buildFeatureListToggles(span, styles, ['dlig', 'liga'])).toEqual([
+				{ tag: 'swsh', enabled: false },
+				{ tag: 'dlig', enabled: true },
+				{ tag: 'liga', enabled: true },
+			]);
+		});
+
+		test('starts from the features the style has now, and from the modal\'s', () => {
+			// An old copy (dlig) of the style's features does not count
+			const old = { 'data-style-id': '12', 'data-features': 'dlig' };
+			expect(buildFeatureListToggles(old, styles, ['ss01'], ['calt'])).toEqual([
+				{ tag: 'swsh', enabled: false },
+				{ tag: 'liga', enabled: false },
+				{ tag: 'calt', enabled: false },
+				{ tag: 'ss01', enabled: true },
+			]);
+		});
+
+		test('an empty or missing list turns every feature off; no features and an empty list give nothing', () => {
+			expect(buildFeatureListToggles(span, styles, [])).toEqual([{ tag: 'swsh', enabled: false }, { tag: 'liga', enabled: false }]);
+			expect(buildFeatureListToggles(span, styles, undefined)).toEqual([{ tag: 'swsh', enabled: false }, { tag: 'liga', enabled: false }]);
+			expect(buildFeatureListToggles({ 'data-style-id': '12' }, [{ id: 12, properties: {} }], [])).toEqual([]);
+		});
+	});
+
+	describe('buildPresetStyleSpanChanges', () => {
+		const current = emptyState({ paragraphStyleId: 12, selectedFont: 'bookmania', selectedFontId: 1, selectedFeatures: ['swsh', 'liga'] });
+
+		test('a preset with no font: the features only', () => {
+			const preset = { id: 'p', features: ['dlig'] };
+			const changes = buildPresetStyleSpanChanges(preset, current, { selectedFont: 'bookmania', selectedFontId: 1, fontVariationSettings: '' }, span, styles);
+			expect(changes.keys).toEqual([]);
+			expect(changes.featureToggles).toEqual([{ tag: 'swsh', enabled: false }, { tag: 'liga', enabled: false }, { tag: 'dlig', enabled: true }]);
+		});
+
+		test('a preset with another font records the font; the same font does not', () => {
+			const other = buildPresetStyleSpanChanges({ features: [] }, current, { selectedFont: 'quiche', selectedFontId: 5, fontVariationSettings: '' }, span, styles);
+			expect(other.keys).toEqual(['font']);
+			const same = buildPresetStyleSpanChanges({ features: [] }, current, { selectedFont: 'bookmania', selectedFontId: 1, fontVariationSettings: '' }, span, styles);
+			expect(same.keys).toEqual([]);
+			// A family with no font ID
+			const named = buildPresetStyleSpanChanges({ features: [] }, current, { selectedFont: 'Georgia', selectedFontId: 0, fontVariationSettings: '' }, span, styles);
+			expect(named.keys).toEqual(['font']);
+		});
+
+		test('the patch writes the preset\'s features and font, keeps the style and the earlier change, and nothing else', () => {
+			const preset = { features: ['dlig'] };
+			const next = Object.assign({}, current, { selectedFont: 'quiche', selectedFontId: 5, selectedFeatures: ['dlig'] });
+			const changes = buildPresetStyleSpanChanges(preset, current, next, span, styles);
+			const attrs = buildStyleSpanAttributes(span, buildPatchFromPending(next, toPending(changes), false), styles, shared);
+			expect(attrs).toEqual({
+				'data-style-id': '12',
+				'data-features': 'dlig',
+				'data-letterspacing': '200',
+				'data-font': 'quiche',
+				'data-font-id': '5',
+				class: 'typost-styled',
+				style: 'letter-spacing: 0.2em; font-family: var(--font-5); font-feature-settings: "dlig" 1',
+			});
+		});
+
+		test('the style\'s own features give the features back to the style; no features turn them off', () => {
+			const same = buildPresetStyleSpanChanges({ features: ['liga', 'swsh'] }, current, current, span, styles);
+			expect(buildStyleSpanAttributes(span, buildPatchFromPending(current, toPending(same), false), styles, shared).style).toBe('letter-spacing: 0.2em');
+			const none = buildPresetStyleSpanChanges({ features: [] }, current, current, span, styles);
+			const attrs = buildStyleSpanAttributes(span, buildPatchFromPending(current, toPending(none), false), styles, shared);
+			expect(attrs.style).toBe('letter-spacing: 0.2em; font-feature-settings: normal');
+			expect(attrs['data-features']).toBeUndefined();
+		});
+	});
+
+	test('an animation ID is a change on the span: set, or removed with 0', () => {
+		const pending = (keys) => ({ keys: new Set(keys), featureToggles: [] });
+		const on = buildStyleSpanAttributes(span, buildPatchFromPending(emptyState({ animationId: 7 }), pending(['animationId']), false), styles, shared);
+		expect(on['data-animation-id']).toBe('7');
+		expect(on.style).toBe('letter-spacing: 0.2em');
+		expect(on['data-style-id']).toBe('12');
+		const off = buildStyleSpanAttributes(on, buildPatchFromPending(emptyState({ animationId: 0 }), pending(['animationId']), false), styles, shared);
+		expect(off['data-animation-id']).toBeUndefined();
+		expect(off.style).toBe('letter-spacing: 0.2em');
+	});
+
+	test('hasPendingChanges', () => {
+		expect(hasPendingChanges({ keys: new Set(), featureToggles: [] })).toBe(false);
+		expect(hasPendingChanges({ keys: new Set(['font']), featureToggles: [] })).toBe(true);
+		expect(hasPendingChanges({ keys: new Set(), featureToggles: [{ tag: 'a', enabled: true }] })).toBe(true);
+		expect(hasPendingChanges(null)).toBe(false);
 	});
 });
 
