@@ -24,7 +24,11 @@ class ParagraphStylesSanitizePropertiesTest extends TestCase {
             require_once TYPOST_PLUGIN_DIR . '/paragraph-styles/paragraph-styles.php';
             $loaded = true;
         }
-        Functions\when('sanitize_text_field')->returnArg();
+        // As _sanitize_text_fields(): an array or object is '', the rest is
+        // cast to a string (true is '1')
+        Functions\when('sanitize_text_field')->alias(function ($v) {
+            return (is_array($v) || is_object($v)) ? '' : (string) $v;
+        });
         Functions\when('sanitize_key')->returnArg();
         Functions\when('absint')->alias(function ($v) { return abs((int) $v); });
 
@@ -149,18 +153,25 @@ class ParagraphStylesSanitizePropertiesTest extends TestCase {
     }
 
     public function test_a_weight_the_generators_read_differently_is_not_stored() {
-        foreach (['0x1A', 'BOLD', 'Bold', 'heavy', '1001', '0', '0.5', '-400', 'bold; color: red', true, []] as $raw) {
+        foreach (['0x1A', 'BOLD', 'Bold', 'heavy', '1001', '0', '0.5', '-400', 'bold; color: red'] as $raw) {
             $this->assertArrayNotHasKey('fontWeight', $this->sanitize(['fontWeight' => $raw]), var_export($raw, true));
         }
+        // sanitize_text_field() makes a JSON true '1' (a weight both
+        // generators write) and an array '' (an unset weight)
+        $this->assertSame('1', $this->sanitize(['fontWeight' => true])['fontWeight']);
+        $this->assertSame('', $this->sanitize(['fontWeight' => []])['fontWeight']);
     }
 
     public function test_fixed_font_size_is_stored_only_as_a_positive_decimal_number() {
         foreach (['16', '18.75', '.5', '1000000', 'inherit', 'responsive', 'fit', ''] as $raw) {
             $this->assertSame($raw, $this->sanitize(['fontSize' => $raw])['fontSize'], $raw);
         }
-        foreach (['0x1A', '1e+25', '1e3', '1e-7', '0', '0.0', '-16', '+16', '16px', '1rem', 'abc', '1000001', '99999999999999999999', 'Infinity', 'NaN', 'INHERIT', true, []] as $raw) {
+        foreach (['0x1A', '1e+25', '1e3', '1e-7', '0', '0.0', '-16', '+16', '16px', '1rem', 'abc', '1000001', '99999999999999999999', 'Infinity', 'NaN', 'INHERIT'] as $raw) {
             $this->assertArrayNotHasKey('fontSize', $this->sanitize(['fontSize' => $raw]), var_export($raw, true));
         }
+        // sanitize_text_field() makes a JSON true '1' (1 px) and an array ''
+        $this->assertSame('1', $this->sanitize(['fontSize' => true])['fontSize']);
+        $this->assertSame('', $this->sanitize(['fontSize' => []])['fontSize']);
     }
 
     public function test_letter_spacing_is_held_to_a_range() {
