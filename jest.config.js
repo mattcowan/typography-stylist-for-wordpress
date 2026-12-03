@@ -28,4 +28,12 @@ module.exports = {
 	],
 	// Test environment
 	testEnvironment: 'jsdom',
+	// The first two entries repeat the preset's list, which this one
+	// replaces. `private/` is git-ignored working material: a test file
+	// copied there must not run with the plugin's tests (#390).
+	testPathIgnorePatterns: [
+		'/node_modules/',
+		'<rootDir>/vendor/',
+		'<rootDir>/private/',
+	],
 };

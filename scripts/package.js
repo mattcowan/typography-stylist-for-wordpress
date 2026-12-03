@@ -14,11 +14,15 @@
  * Run the production build first (`npm run package` does both) — minified
  * assets and blocks/typography-stylist/build/ are gitignored and must exist
  * in the working tree to be packaged.
+ *
+ * Run it from a git checkout: it stops when a file would ship that git does
+ * not track and the build did not make (scripts/package-guard.js, #390).
  */
 const fs = require('fs');
 const path = require('path');
 const archiver = require('archiver');
 const ignore = require('ignore');
+const { listTrackedFiles, findUnshippableFiles } = require('./package-guard');
 
 const pluginSlug = 'typography-stylist';
 const rootDir = path.join(__dirname, '..');
@@ -83,6 +87,30 @@ if (missingBuilt.length > 0) {
   process.exit(1);
 }
 
+// Every non-excluded file, before anything is cleaned or copied
+const shipFiles = [];
+collectTree(rootDir, '');
+
+// Preflight: a file that git does not track and the build did not make is
+// local (an .env.local, a helper script, a stale copy of a deleted folder),
+// and must not ship (#390). The release workflows package a fresh checkout,
+// where this never happens.
+let tracked;
+try {
+  tracked = listTrackedFiles(rootDir);
+} catch {
+  console.error('Cannot package: git cannot list the tracked files, so local files cannot be told apart.');
+  console.error('Package from a git checkout of the repository.');
+  process.exit(1);
+}
+const unshippable = findUnshippableFiles(shipFiles, tracked);
+if (unshippable.length > 0) {
+  console.error('Cannot package: these files are not tracked by git and the build did not make them:');
+  unshippable.forEach(rel => console.error(`  - ${rel}`));
+  console.error('Move or delete them, or exclude them in .distignore.');
+  process.exit(1);
+}
+
 // Clean previous build
 console.log('Cleaning previous build...');
 if (fs.existsSync(buildDir)) {
@@ -94,9 +122,8 @@ if (fs.existsSync(zipFile)) {
 
 // Stage every non-excluded file into build/typography-stylist/
 console.log('Staging production files (.distignore-driven)...');
-let fileCount = 0;
-copyTree(rootDir, '');
-console.log(`✓ Staged ${fileCount} files`);
+shipFiles.forEach(copyFile);
+console.log(`✓ Staged ${shipFiles.length} files`);
 
 // Create ZIP file
 console.log('Creating ZIP file...');
@@ -131,10 +158,10 @@ archive.directory(distDir, pluginSlug, {
 archive.finalize();
 
 /**
- * Recursively copy everything under rootDir/relBase not excluded by
- * .distignore into the staging dir, validating JS files on the way.
+ * Recursively list everything under rootDir/relBase not excluded by
+ * .distignore into shipFiles (paths relative to rootDir, forward slashes).
  */
-function copyTree(absDir, relBase) {
+function collectTree(absDir, relBase) {
   const entries = fs.readdirSync(absDir, { withFileTypes: true });
   for (const entry of entries) {
     const rel = relBase ? `${relBase}/${entry.name}` : entry.name;
@@ -143,21 +170,24 @@ function copyTree(absDir, relBase) {
       if (ig.ignores(rel) || ig.ignores(`${rel}/`)) {
         continue;
       }
-      copyTree(path.join(absDir, entry.name), rel);
-    } else {
-      if (ig.ignores(rel)) {
-        continue;
-      }
-      const srcPath = path.join(absDir, entry.name);
-      if (entry.name.endsWith('.js')) {
-        validateJavaScriptFile(srcPath);
-      }
-      const destPath = path.join(distDir, ...rel.split('/'));
-      fs.mkdirSync(path.dirname(destPath), { recursive: true });
-      fs.copyFileSync(srcPath, destPath);
-      fileCount++;
+      collectTree(path.join(absDir, entry.name), rel);
+    } else if (!ig.ignores(rel)) {
+      shipFiles.push(rel);
     }
   }
+}
+
+/**
+ * Copy one listed file into the staging dir, validating JS files on the way.
+ */
+function copyFile(rel) {
+  const srcPath = path.join(rootDir, ...rel.split('/'));
+  if (rel.endsWith('.js')) {
+    validateJavaScriptFile(srcPath);
+  }
+  const destPath = path.join(distDir, ...rel.split('/'));
+  fs.mkdirSync(path.dirname(destPath), { recursive: true });
+  fs.copyFileSync(srcPath, destPath);
 }
 
 // Helper function to validate JavaScript files

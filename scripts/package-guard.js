@@ -1,0 +1,66 @@
+/**
+ * Which files the packaged zip may contain, beyond what .distignore decides
+ * (#390).
+ *
+ * A file in the zip must be tracked by git, or be a build output. A file that
+ * git does not track and the build did not make is local: an .env.local with
+ * a password, a helper script, a stale copy of a deleted folder. A zip made
+ * on a developer's computer would ship it.
+ *
+ * The release workflows package a fresh checkout, so for them every file is
+ * tracked or built. scripts/package.js uses this to refuse the other case.
+ */
+const { execFileSync } = require( 'child_process' );
+const ignore = require( 'ignore' );
+
+/**
+ * The build outputs that ship. They are gitignored, so git does not track
+ * them; each pattern is also a rule in .gitignore (gitignore syntax).
+ */
+const BUILD_OUTPUT_PATTERNS = [ '*.min.js', '*.min.css', 'blocks/*/build/' ];
+
+const buildOutputs = ignore().add( BUILD_OUTPUT_PATTERNS );
+
+/**
+ * Whether a path is a build output.
+ *
+ * @param {string} rel Path relative to the plugin root, with forward slashes
+ * @return {boolean} True for a file the build makes
+ */
+function isBuildOutput( rel ) {
+	return buildOutputs.ignores( rel );
+}
+
+/**
+ * The files that git tracks under a folder.
+ *
+ * @param {string} rootDir The plugin root (a git checkout or worktree)
+ * @return {Set<string>} Paths relative to rootDir, with forward slashes
+ * @throws {Error} When git cannot list the files (no git, or not a checkout)
+ */
+function listTrackedFiles( rootDir ) {
+	const out = execFileSync( 'git', [ '-C', rootDir, 'ls-files', '-z' ], {
+		encoding: 'utf8',
+		maxBuffer: 64 * 1024 * 1024,
+		stdio: [ 'ignore', 'pipe', 'pipe' ],
+	} );
+	return new Set( out.split( '\0' ).filter( Boolean ) );
+}
+
+/**
+ * The files that must not ship: not tracked by git, and not a build output.
+ *
+ * @param {string[]}    files   Paths the zip would contain, relative to the root
+ * @param {Set<string>} tracked Paths git tracks (listTrackedFiles())
+ * @return {string[]} The paths to refuse, in the order given
+ */
+function findUnshippableFiles( files, tracked ) {
+	return files.filter( ( rel ) => ! tracked.has( rel ) && ! isBuildOutput( rel ) );
+}
+
+module.exports = {
+	BUILD_OUTPUT_PATTERNS,
+	isBuildOutput,
+	listTrackedFiles,
+	findUnshippableFiles,
+};

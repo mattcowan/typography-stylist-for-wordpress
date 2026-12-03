@@ -12,6 +12,7 @@
 /.wordpress-org
 /.claude
 /.playwright-mcp
+/playwright
 /playwright-profile
 /playwright-report*
 /test-results
@@ -36,12 +37,16 @@ __mocks__
 /.distignore
 /.env
 /.env.example
+/.env.local
+/.env.*.local
 /.gitignore
 /.wp-env.json
 /.wp-env.override.json
 /.phpunit.result.cache
 /composer.json
 /composer.lock
+/composer.phar
+/clear-cache.php
 /jest.config.js
 /jest.setup.js
 /package-lock.json
@@ -65,5 +70,13 @@ __mocks__
 
 # --- misc ---
 *.zip
+*.map
 .DS_Store
 Thumbs.db
+# A file Windows tools create by mistake from a `> nul` redirect
+/nul
+
+# Every root rule of .gitignore must be excluded here too, except the build
+# outputs that ship; scripts/__tests__/package-guard.test.js fails otherwise.
+# scripts/package.js also refuses any file that git does not track and the
+# build did not make (#390).

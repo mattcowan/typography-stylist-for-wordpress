@@ -96,7 +96,9 @@ npm comes with Node.js.
       npm run package
 
    This command runs the build again, then writes typography-stylist.zip.
-   The .distignore file decides which files go into the zip.
+   The .distignore file decides which files go into the zip. Run it in a
+   git checkout: it stops if a file that git does not track would go into
+   the zip, unless the build made that file.
 
 The compiled files are not in the repository (git ignores them). A copy of
 the repository works in WordPress only after step 3.
