@@ -78,5 +78,6 @@ Thumbs.db
 
 # Every root rule of .gitignore must be excluded here too, except the build
 # outputs that ship; scripts/__tests__/package-guard.test.js fails otherwise.
-# scripts/package.js also refuses any file that git does not track and the
-# build did not make (#390).
+# scripts/package.js also refuses any file that git does not track and that
+# is not in a build output path: assets/js/*.min.js, assets/css/*.min.css or
+# blocks/typography-stylist/build/ (#390).

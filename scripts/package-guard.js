@@ -2,10 +2,13 @@
  * Which files the packaged zip may contain, beyond what .distignore decides
  * (#390).
  *
- * A file in the zip must be tracked by git, or be a build output. A file that
- * git does not track and the build did not make is local: an .env.local with
- * a password, a helper script, a stale copy of a deleted folder. A zip made
- * on a developer's computer would ship it.
+ * A file in the zip must be tracked by git, or be in a build output path. A
+ * file that git does not track and that is not in such a path is local: an
+ * .env.local with a password, a helper script, a stale copy of a deleted
+ * folder. A zip made on a developer's computer would ship it. The check reads
+ * the path only, not who wrote the file: a stale .min.js left in assets/js/
+ * after its source was deleted still passes. `npm run package` builds first,
+ * which rewrites every file the build makes.
  *
  * The release workflows package a fresh checkout, so for them every file is
  * tracked or built. scripts/package.js uses this to refuse the other case.

@@ -6,8 +6,8 @@
  *    ship. A local file that git ignores (an .env.local with a password, a
  *    clear-cache.php helper) then never reaches a zip made on a developer's
  *    computer.
- * 2. scripts/package.js refuses a file that git does not track, unless the
- *    build made it (findUnshippableFiles()). This also catches a file that
+ * 2. scripts/package.js refuses a file that git does not track, unless it is
+ *    in a build output path (findUnshippableFiles()). This also catches a file that
  *    .gitignore does not list, such as a stale copy of a deleted folder.
  */
 const fs = require( 'fs' );
@@ -158,7 +158,7 @@ describe( 'findUnshippableFiles()', () => {
 		).toEqual( [] );
 	} );
 
-	it( 'returns each file that git does not track and the build did not make', () => {
+	it( 'returns each file that git does not track and that is not in a build output path', () => {
 		expect(
 			findUnshippableFiles(
 				[ 'readme.txt', '.env.local', 'todo/notes.md', 'assets/css/frontend.min.css' ],

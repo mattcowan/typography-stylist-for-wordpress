@@ -16,7 +16,8 @@
  * in the working tree to be packaged.
  *
  * Run it from a git checkout: it stops when a file would ship that git does
- * not track and the build did not make (scripts/package-guard.js, #390).
+ * not track and that is not in a build output path (scripts/package-guard.js,
+ * #390).
  */
 const fs = require('fs');
 const path = require('path');
@@ -91,8 +92,8 @@ if (missingBuilt.length > 0) {
 const shipFiles = [];
 collectTree(rootDir, '');
 
-// Preflight: a file that git does not track and the build did not make is
-// local (an .env.local, a helper script, a stale copy of a deleted folder),
+// Preflight: a file that git does not track and that is not in a build output
+// path is local (an .env.local, a helper script, a stale copy of a deleted folder),
 // and must not ship (#390). The release workflows package a fresh checkout,
 // where this never happens.
 let tracked;
@@ -105,7 +106,7 @@ try {
 }
 const unshippable = findUnshippableFiles(shipFiles, tracked);
 if (unshippable.length > 0) {
-  console.error('Cannot package: these files are not tracked by git and the build did not make them:');
+  console.error('Cannot package: these files are not tracked by git and are not in a build output path:');
   unshippable.forEach(rel => console.error(`  - ${rel}`));
   console.error('Move or delete them, or exclude them in .distignore.');
   process.exit(1);
