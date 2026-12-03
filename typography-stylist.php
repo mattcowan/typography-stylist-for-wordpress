@@ -570,6 +570,12 @@ class Typost {
      * with the content version (write_post_font_cache()). The filter and
      * the action are added for this render only and removed after it.
      *
+     * The render adds no CSS to the page (#531): core's callbacks that add
+     * page CSS for each block are off the hooks while it runs, and the
+     * style engine rules it adds are removed after it
+     * (suspend_detection_page_css()). A cache miss and a cache hit then
+     * give the same page.
+     *
      * The result is kept for the rest of the request (#515):
      * has_styled_content() and get_used_fonts_in_content() both render the
      * same content on a cache miss, on a singular page and for each post of
@@ -587,6 +593,7 @@ class Typost {
      *
      * @since 2.4.0 Reports whether the render read content from elsewhere.
      *              Renders the same content once per request (#515).
+     *              Adds no CSS to the page (#531).
      *
      * @param string    $content         Raw post content to render
      * @param bool|null $reads_elsewhere Set to true when the render read
@@ -620,9 +627,11 @@ class Typost {
         };
         add_filter('render_block', $on_block, 10, 2);
         add_action('loop_start', $on_loop);
+        // The render adds no CSS to the page (#531)
+        $page_css = $this->suspend_detection_page_css();
 
         // finally: a render that throws must not leave the two callbacks on
-        // the hooks for the rest of the request
+        // the hooks, or core's callbacks off them, for the rest of the request
         try {
             if ($use_full_content_filter) {
                 // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WordPress core hook
@@ -631,6 +640,7 @@ class Typost {
                 $rendered = function_exists('do_blocks') ? do_blocks($content) : $content;
             }
         } finally {
+            $this->restore_detection_page_css($page_css);
             remove_filter('render_block', $on_block, 10);
             remove_action('loop_start', $on_loop);
         }
@@ -649,6 +659,158 @@ class Typost {
         );
 
         return $rendered;
+    }
+
+    /**
+     * Core callbacks that add page CSS for each block they render, as
+     * [hook, callback] pairs: suspend_detection_page_css() (#531)
+     *
+     * - `wp_render_block_style_variation_support_styles` (6.6+): the CSS of
+     *   a block style variation instance (`is-style-outline--N`), on the
+     *   `block-style-variation-styles` handle.
+     * - `wp_render_elements_support_styles` (render_block_data, 6.6+): a
+     *   `.wp-elements-N` rule in the style engine's `block-supports` store,
+     *   with a new N for each render from 7.1 (an md5 of the block before).
+     * - `wp_render_layout_support_flag` (render_block): a container class
+     *   with a new ID for each render and its CSS, up to 6.7 (`uniqid()` in
+     *   5.8, `wp_unique_id()` later); from 6.8 the class is a hash.
+     * - `wp_render_elements_support` (render_block, 5.8 to 6.5: a new
+     *   `uniqid()` class and its CSS in 5.8, an md5 class later) and
+     *   `wp_render_duotone_support` (render_block, 5.8 to 6.2: a new filter
+     *   ID and its CSS and SVG for each render).
+     * - `WP_Duotone::render_duotone_support` (6.3+): a filter rule and an
+     *   SVG filter for a custom duotone, with a new ID for each render.
+     *
+     * Each adds only classes to the markup, which the font scan does not
+     * read. A name that this WordPress version does not use is not on the
+     * hook, and has_filter() skips it.
+     *
+     * @since 2.4.0
+     */
+    const DETECTION_PAGE_CSS_CALLBACKS = array(
+        array('render_block_data', 'wp_render_block_style_variation_support_styles'),
+        array('render_block_data', 'wp_render_elements_support_styles'),
+        array('render_block', 'wp_render_elements_support'),
+        array('render_block', 'wp_render_layout_support_flag'),
+        array('render_block', 'wp_render_duotone_support'),
+        array('render_block', array('WP_Duotone', 'render_duotone_support')),
+    );
+
+    /**
+     * Take core's page CSS callbacks off the hooks for the detection render
+     * (#531)
+     *
+     * The page renders its content itself. Before #531 the detection render
+     * of the same content also added CSS to the page: for each block style
+     * variation, elements rule and duotone filter, a second instance with a
+     * new number, which no element of the page has. When the detection
+     * render comes first (on a list page it runs on `template_redirect`;
+     * in a classic theme before the content renders), it took the first
+     * numbers, so the page's own classes had other numbers on a cache miss
+     * than on a cache hit.
+     *
+     * Each callback of DETECTION_PAGE_CSS_CALLBACKS is removed at each
+     * priority where has_filter() finds it, so a callback that a theme
+     * removed stays removed. restore_detection_page_css() adds it again at
+     * the same priority, with the same accepted arguments, and at the same
+     * place among the callbacks of that priority: their order decides the
+     * order of the classes in the page's markup. A callback whose hook is
+     * not a WP_Hook, or whose entry is not found, stays on the hook (the
+     * render then adds its CSS, as before).
+     *
+     * A block's own render callback can also add a rule to the style
+     * engine's `block-supports` store (core/gallery and core/navigation
+     * take a new class for each render). These are not hook callbacks, so
+     * the rule names in the store are kept here and
+     * restore_detection_page_css() removes the rules the render added
+     * (WordPress 6.1+, which has the store).
+     *
+     * @since 2.4.0
+     *
+     * @return array State for restore_detection_page_css().
+     */
+    private function suspend_detection_page_css() {
+        $state = array(
+            'callbacks' => array(),
+            'store_rules' => null,
+        );
+
+        foreach (self::DETECTION_PAGE_CSS_CALLBACKS as $item) {
+            list($hook, $callback) = $item;
+            // The same callback can be on the hook at more than one priority
+            while (false !== ($priority = has_filter($hook, $callback))) {
+                $wp_hook = isset($GLOBALS['wp_filter'][$hook]) ? $GLOBALS['wp_filter'][$hook] : null;
+                if (!($wp_hook instanceof WP_Hook) || !isset($wp_hook->callbacks[$priority])) {
+                    break;
+                }
+                $accepted_args = null;
+                foreach ($wp_hook->callbacks[$priority] as $entry) {
+                    if (isset($entry['function']) && $entry['function'] === $callback) {
+                        $accepted_args = isset($entry['accepted_args']) ? (int) $entry['accepted_args'] : 1;
+                        break;
+                    }
+                }
+                if (null === $accepted_args) {
+                    break;
+                }
+                $order = array_keys($wp_hook->callbacks[$priority]);
+                if (!remove_filter($hook, $callback, $priority)) {
+                    break;
+                }
+                $state['callbacks'][] = array($hook, $callback, $priority, $accepted_args, $order);
+            }
+        }
+
+        if (class_exists('WP_Style_Engine') && method_exists('WP_Style_Engine', 'get_store')) {
+            $store = WP_Style_Engine::get_store('block-supports');
+            if (is_object($store) && method_exists($store, 'get_all_rules') && method_exists($store, 'remove_rule')) {
+                $state['store_rules'] = array_keys((array) $store->get_all_rules());
+            }
+        }
+
+        return $state;
+    }
+
+    /**
+     * Put back what suspend_detection_page_css() changed (#531)
+     *
+     * Adds each removed callback again, the last removed first, and puts it
+     * back at its place among the callbacks of its priority (a callback
+     * added during the render comes after them). Removes the rules that the
+     * render added to the style engine's `block-supports` store; a rule that
+     * was there before stays. Called from the `finally` block of
+     * render_content_for_detection(), so it also runs when the render throws.
+     *
+     * @since 2.4.0
+     *
+     * @param array $state What suspend_detection_page_css() returned.
+     */
+    private function restore_detection_page_css($state) {
+        foreach (array_reverse($state['callbacks']) as $item) {
+            list($hook, $callback, $priority, $accepted_args, $order) = $item;
+            add_filter($hook, $callback, $priority, $accepted_args);
+            $wp_hook = isset($GLOBALS['wp_filter'][$hook]) ? $GLOBALS['wp_filter'][$hook] : null;
+            if ($wp_hook instanceof WP_Hook && isset($wp_hook->callbacks[$priority])) {
+                $bucket = $wp_hook->callbacks[$priority];
+                $ordered = array();
+                foreach ($order as $key) {
+                    if (isset($bucket[$key])) {
+                        $ordered[$key] = $bucket[$key];
+                    }
+                }
+                $wp_hook->callbacks[$priority] = $ordered + $bucket;
+            }
+        }
+
+        if (is_array($state['store_rules'])) {
+            $store = WP_Style_Engine::get_store('block-supports');
+            $before = array_flip($state['store_rules']);
+            foreach (array_keys((array) $store->get_all_rules()) as $key) {
+                if (!isset($before[$key])) {
+                    $store->remove_rule($key);
+                }
+            }
+        }
     }
 
     /**
