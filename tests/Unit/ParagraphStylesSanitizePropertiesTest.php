@@ -13,7 +13,7 @@ use Brain\Monkey\Functions;
 
 class ParagraphStylesSanitizePropertiesTest extends TestCase {
 
-    private function sanitize(array $raw) {
+    private function sanitize(array $raw, $keep_empty = false) {
         static $loaded = false;
         if (!defined('HOUR_IN_SECONDS')) {
             define('HOUR_IN_SECONDS', 3600);
@@ -33,7 +33,7 @@ class ParagraphStylesSanitizePropertiesTest extends TestCase {
         $method     = $reflection->getMethod('sanitize_properties');
         $method->setAccessible(true);
 
-        return $method->invoke($instance, $raw);
+        return $method->invoke($instance, $raw, $keep_empty);
     }
 
     public function test_fixed_size_style_drops_the_responsive_trio() {
@@ -119,5 +119,79 @@ class ParagraphStylesSanitizePropertiesTest extends TestCase {
         $this->assertArrayNotHasKey('fakeSmallCaps', $this->sanitize(['textCase' => 'small-caps', 'fakeSmallCaps' => true]));
         $this->assertArrayNotHasKey('fakeSmallCaps', $this->sanitize(['textCase' => 'uppercase', 'fakeSmallCaps' => false]));
         $this->assertArrayNotHasKey('fakeSmallCaps', $this->sanitize(['fakeSmallCaps' => false]));
+    }
+
+    /**
+     * #387: a weight is stored as the CSS generators write it, so PHP,
+     * buildStyleCssBlock() and resolveParagraphStyleFontWeight() read the
+     * same value.
+     */
+    public function test_font_weight_is_stored_as_the_generators_write_it() {
+        $kept = [
+            '700'     => '700',
+            '1'       => '1',
+            '1000'    => '1000',
+            '1e3'     => '1000',
+            '450.7'   => '450',
+            'normal'  => 'normal',
+            'bold'    => 'bold',
+            'lighter' => 'lighter',
+            'bolder'  => 'bolder',
+        ];
+        foreach ($kept as $raw => $stored) {
+            $this->assertSame($stored, $this->sanitize(['fontWeight' => (string) $raw])['fontWeight'], (string) $raw);
+        }
+        // A JSON number is stored as text, as before
+        $this->assertSame('700', $this->sanitize(['fontWeight' => 700])['fontWeight']);
+        // '' unsets an inherited weight (#200) and is kept, as before
+        $this->assertSame('', $this->sanitize(['fontWeight' => ''])['fontWeight']);
+        $this->assertSame('', $this->sanitize(['fontWeight' => ''], true)['fontWeight']);
+    }
+
+    public function test_a_weight_the_generators_read_differently_is_not_stored() {
+        foreach (['0x1A', 'BOLD', 'Bold', 'heavy', '1001', '0', '0.5', '-400', 'bold; color: red', true, []] as $raw) {
+            $this->assertArrayNotHasKey('fontWeight', $this->sanitize(['fontWeight' => $raw]), var_export($raw, true));
+        }
+    }
+
+    public function test_fixed_font_size_is_stored_only_as_a_positive_decimal_number() {
+        foreach (['16', '18.75', '.5', '1000000', 'inherit', 'responsive', 'fit', ''] as $raw) {
+            $this->assertSame($raw, $this->sanitize(['fontSize' => $raw])['fontSize'], $raw);
+        }
+        foreach (['0x1A', '1e+25', '1e3', '1e-7', '0', '0.0', '-16', '+16', '16px', '1rem', 'abc', '1000001', '99999999999999999999', 'Infinity', 'NaN', 'INHERIT', true, []] as $raw) {
+            $this->assertArrayNotHasKey('fontSize', $this->sanitize(['fontSize' => $raw]), var_export($raw, true));
+        }
+    }
+
+    public function test_letter_spacing_is_held_to_a_range() {
+        $cases = [
+            [50, 50],
+            [-25, -25],
+            ['50px', 50],
+            ['12.9', 12],
+            ['-12.9', -12],
+            ['abc', 0],
+            [10000, 10000],
+            [-10000, -10000],
+            [10001, 10000],
+            [-10001, -10000],
+            ['1e20', 10000],
+            [1e20, 10000],
+            // intval() of this float wraps to a negative number
+            [1e19, 10000],
+            [-1e20, -10000],
+        ];
+        foreach ($cases as $case) {
+            $this->assertSame($case[1], $this->sanitize(['letterSpacing' => $case[0]])['letterSpacing'], var_export($case[0], true));
+        }
+    }
+
+    public function test_word_spacing_keeps_the_sign_of_a_huge_number() {
+        // intval(1e19) wraps to a negative number, which the range used to
+        // turn into -500 (#387)
+        $this->assertSame(1000, $this->sanitize(['wordSpacing' => 1e19])['wordSpacing']);
+        $this->assertSame(-500, $this->sanitize(['wordSpacing' => -1e19])['wordSpacing']);
+        $this->assertSame(100, $this->sanitize(['wordSpacing' => '100'])['wordSpacing']);
+        $this->assertSame(12, $this->sanitize(['wordSpacing' => '12.9'])['wordSpacing']);
     }
 }

@@ -884,7 +884,7 @@
 			"php": ".typost-ps-8,\n.typost-styled.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8,\n.typost-styled[data-style-id=\"8\"][data-style-id][data-style-id][data-style-id][data-style-id],\n.typost-ps-a.b,\n.typost-styled.typost-ps-a.b.typost-ps-a.b.typost-ps-a.b.typost-ps-a.b.typost-ps-a.b,\n.typost-styled[data-style-id=\"a.b\"][data-style-id][data-style-id][data-style-id][data-style-id] {\n    font-weight: 700;\n}\n\n.typost-styled.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8:not([style*=\"font-weight\"]) :is(strong, b):not(.typost-styled.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8 [style*=\"font-weight\"] *),\n.typost-styled[data-style-id=\"8\"][data-style-id][data-style-id][data-style-id][data-style-id][data-style-id]:not([style*=\"font-weight\"]) :is(strong, b):not(.typost-styled[data-style-id=\"8\"][data-style-id][data-style-id][data-style-id][data-style-id][data-style-id] [style*=\"font-weight\"] *),\n:is(strong, b) .typost-styled[data-style-id=\"8\"][data-style-id][data-style-id][data-style-id][data-style-id],\n.typost-styled.typost-ps-a.b.typost-ps-a.b.typost-ps-a.b.typost-ps-a.b.typost-ps-a.b:not([style*=\"font-weight\"]) :is(strong, b):not(.typost-styled.typost-ps-a.b.typost-ps-a.b.typost-ps-a.b.typost-ps-a.b.typost-ps-a.b [style*=\"font-weight\"] *),\n.typost-styled[data-style-id=\"a.b\"][data-style-id][data-style-id][data-style-id][data-style-id][data-style-id]:not([style*=\"font-weight\"]) :is(strong, b):not(.typost-styled[data-style-id=\"a.b\"][data-style-id][data-style-id][data-style-id][data-style-id][data-style-id] [style*=\"font-weight\"] *),\n:is(strong, b) .typost-styled[data-style-id=\"a.b\"][data-style-id][data-style-id][data-style-id][data-style-id] {\n    font-weight: 900;\n}"
 		},
 		{
-			"label": "differs: a hex string size (JS writes font-size: 0px, PHP writes nothing; storable through the REST route)",
+			"label": "fixed size as a hex string writes nothing (PHP is_numeric(); a style stored before #387)",
 			"style": {
 				"id": 8,
 				"properties": {
@@ -892,11 +892,10 @@
 					"fontWeight": "400"
 				}
 			},
-			"css": ".typost-ps-8,\n.typost-styled.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8,\n.typost-styled[data-style-id=\"8\"][data-style-id][data-style-id][data-style-id][data-style-id] {\n    font-weight: 400;\n    font-size: 0px;\n}\n\n.typost-styled.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8:not([style*=\"font-weight\"]) :is(strong, b):not(.typost-styled.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8 [style*=\"font-weight\"] *),\n.typost-styled[data-style-id=\"8\"][data-style-id][data-style-id][data-style-id][data-style-id][data-style-id]:not([style*=\"font-weight\"]) :is(strong, b):not(.typost-styled[data-style-id=\"8\"][data-style-id][data-style-id][data-style-id][data-style-id][data-style-id] [style*=\"font-weight\"] *),\n:is(strong, b) .typost-styled[data-style-id=\"8\"][data-style-id][data-style-id][data-style-id][data-style-id] {\n    font-weight: 700;\n}",
-			"php": ".typost-ps-8,\n.typost-styled.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8,\n.typost-styled[data-style-id=\"8\"][data-style-id][data-style-id][data-style-id][data-style-id] {\n    font-weight: 400;\n}\n\n.typost-styled.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8:not([style*=\"font-weight\"]) :is(strong, b):not(.typost-styled.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8 [style*=\"font-weight\"] *),\n.typost-styled[data-style-id=\"8\"][data-style-id][data-style-id][data-style-id][data-style-id][data-style-id]:not([style*=\"font-weight\"]) :is(strong, b):not(.typost-styled[data-style-id=\"8\"][data-style-id][data-style-id][data-style-id][data-style-id][data-style-id] [style*=\"font-weight\"] *),\n:is(strong, b) .typost-styled[data-style-id=\"8\"][data-style-id][data-style-id][data-style-id][data-style-id] {\n    font-weight: 700;\n}"
+			"css": ".typost-ps-8,\n.typost-styled.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8,\n.typost-styled[data-style-id=\"8\"][data-style-id][data-style-id][data-style-id][data-style-id] {\n    font-weight: 400;\n}\n\n.typost-styled.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8:not([style*=\"font-weight\"]) :is(strong, b):not(.typost-styled.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8 [style*=\"font-weight\"] *),\n.typost-styled[data-style-id=\"8\"][data-style-id][data-style-id][data-style-id][data-style-id][data-style-id]:not([style*=\"font-weight\"]) :is(strong, b):not(.typost-styled[data-style-id=\"8\"][data-style-id][data-style-id][data-style-id][data-style-id][data-style-id] [style*=\"font-weight\"] *),\n:is(strong, b) .typost-styled[data-style-id=\"8\"][data-style-id][data-style-id][data-style-id][data-style-id] {\n    font-weight: 700;\n}"
 		},
 		{
-			"label": "differs: a hex string weight (JS writes font-weight: 0, PHP writes nothing; storable through the REST route)",
+			"label": "weight as a hex string writes nothing (PHP is_numeric(); a style stored before #387)",
 			"style": {
 				"id": 8,
 				"properties": {
@@ -904,11 +903,10 @@
 					"fontStyle": "italic"
 				}
 			},
-			"css": ".typost-ps-8,\n.typost-styled.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8,\n.typost-styled[data-style-id=\"8\"][data-style-id][data-style-id][data-style-id][data-style-id] {\n    font-weight: 0;\n    font-style: italic;\n}",
-			"php": ".typost-ps-8,\n.typost-styled.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8,\n.typost-styled[data-style-id=\"8\"][data-style-id][data-style-id][data-style-id][data-style-id] {\n    font-style: italic;\n}"
+			"css": ".typost-ps-8,\n.typost-styled.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8,\n.typost-styled[data-style-id=\"8\"][data-style-id][data-style-id][data-style-id][data-style-id] {\n    font-style: italic;\n}"
 		},
 		{
-			"label": "differs: a boolean weight (JS writes font-weight: 0, PHP writes nothing)",
+			"label": "weight as a boolean writes nothing (PHP is_numeric())",
 			"style": {
 				"id": 8,
 				"properties": {
@@ -916,8 +914,91 @@
 					"fontStyle": "italic"
 				}
 			},
-			"css": ".typost-ps-8,\n.typost-styled.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8,\n.typost-styled[data-style-id=\"8\"][data-style-id][data-style-id][data-style-id][data-style-id] {\n    font-weight: 0;\n    font-style: italic;\n}",
-			"php": ".typost-ps-8,\n.typost-styled.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8,\n.typost-styled[data-style-id=\"8\"][data-style-id][data-style-id][data-style-id][data-style-id] {\n    font-style: italic;\n}"
+			"css": ".typost-ps-8,\n.typost-styled.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8,\n.typost-styled[data-style-id=\"8\"][data-style-id][data-style-id][data-style-id][data-style-id] {\n    font-style: italic;\n}"
+		},
+		{
+			"label": "fixed size at the largest stored size, 1000000 (#387)",
+			"style": {
+				"id": 8,
+				"properties": {
+					"fontSize": "1000000"
+				}
+			},
+			"css": ".typost-ps-8,\n.typost-styled.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8,\n.typost-styled[data-style-id=\"8\"][data-style-id][data-style-id][data-style-id][data-style-id] {\n    font-size: 1000000px;\n}"
+		},
+		{
+			"label": "fixed size rem at the largest stored size, 1000000 (#387)",
+			"style": {
+				"id": 8,
+				"properties": {
+					"fontSize": "1000000",
+					"fontSizeUnit": "rem"
+				}
+			},
+			"css": ".typost-ps-8,\n.typost-styled.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8,\n.typost-styled[data-style-id=\"8\"][data-style-id][data-style-id][data-style-id][data-style-id] {\n    font-size: 62500rem;\n}"
+		},
+		{
+			"label": "fixed size above 1000000 writes nothing (a style stored before #387)",
+			"style": {
+				"id": 8,
+				"properties": {
+					"fontSize": "1000001",
+					"fontStyle": "italic"
+				}
+			},
+			"css": ".typost-ps-8,\n.typost-styled.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8,\n.typost-styled[data-style-id=\"8\"][data-style-id][data-style-id][data-style-id][data-style-id] {\n    font-style: italic;\n}"
+		},
+		{
+			"label": "fixed size 1e+25 writes nothing (PHP wrote PHP_INT_MAX px, JS 1e+25px before #387)",
+			"style": {
+				"id": 8,
+				"properties": {
+					"fontSize": "1e+25",
+					"fontSizeUnit": "px",
+					"fontStyle": "italic"
+				}
+			},
+			"css": ".typost-ps-8,\n.typost-styled.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8,\n.typost-styled[data-style-id=\"8\"][data-style-id][data-style-id][data-style-id][data-style-id] {\n    font-style: italic;\n}"
+		},
+		{
+			"label": "letter spacing at the limit, 10000 (#387)",
+			"style": {
+				"id": 8,
+				"properties": {
+					"letterSpacing": -10000
+				}
+			},
+			"css": ".typost-ps-8,\n.typost-styled.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8,\n.typost-styled[data-style-id=\"8\"][data-style-id][data-style-id][data-style-id][data-style-id] {\n    letter-spacing: -10em;\n    --typost-fit-letter-spacing: -10em;\n}"
+		},
+		{
+			"label": "letter spacing above the limit is written at the limit (a style stored before #387)",
+			"style": {
+				"id": 8,
+				"properties": {
+					"letterSpacing": 10001
+				}
+			},
+			"css": ".typost-ps-8,\n.typost-styled.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8,\n.typost-styled[data-style-id=\"8\"][data-style-id][data-style-id][data-style-id][data-style-id] {\n    letter-spacing: 10em;\n    --typost-fit-letter-spacing: 10em;\n}"
+		},
+		{
+			"label": "letter spacing stored as PHP_INT_MAX before #387 is written at the limit (PHP printed 9.2233720368548E+15em)",
+			"style": {
+				"id": 8,
+				"properties": {
+					"letterSpacing": 9223372036854775807
+				}
+			},
+			"css": ".typost-ps-8,\n.typost-styled.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8,\n.typost-styled[data-style-id=\"8\"][data-style-id][data-style-id][data-style-id][data-style-id] {\n    letter-spacing: 10em;\n    --typost-fit-letter-spacing: 10em;\n}"
+		},
+		{
+			"label": "letter spacing stored as a wrapped intval(-1e20) before #387 is written at the limit",
+			"style": {
+				"id": 8,
+				"properties": {
+					"letterSpacing": -7766279631452241920
+				}
+			},
+			"css": ".typost-ps-8,\n.typost-styled.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8.typost-ps-8,\n.typost-styled[data-style-id=\"8\"][data-style-id][data-style-id][data-style-id][data-style-id] {\n    letter-spacing: -10em;\n    --typost-fit-letter-spacing: -10em;\n}"
 		},
 		{
 			"label": "differs: features as a string (JS writes one tag per letter, PHP writes nothing)",

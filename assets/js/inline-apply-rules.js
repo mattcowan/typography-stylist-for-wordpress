@@ -276,9 +276,12 @@ var findStyleById = require('./font-size-units.js').findStyleById;
  * style span and reported the block's weight, so a glyph inserted there
  * came out at the block's weight instead of the style's (#254).
  *
- * Mirrors the Paragraph Styles CSS generators: a number from 1 to 1000, or
- * normal / bold / lighter / bolder. normal and bold are reported as 400 and
- * 700; lighter and bolder stay keywords, because they depend on the parent.
+ * Reads the weight as the Paragraph Styles CSS generators write it (PHP
+ * normalize_font_weight(), buildStyleCssBlock() in ps-utils.js): a number
+ * by PHP is_numeric() rules from 1 to 1000, as a whole number ('1e3' is
+ * 1000, a hex string is none), or normal / bold / lighter / bolder in
+ * lowercase (#387). normal and bold are reported as 400 and 700; lighter
+ * and bolder stay keywords, because they depend on the parent.
  *
  * @param {Array}         styles  Stored styles (typostData.paragraphStyles).
  * @param {number|string} styleId The span's data-style-id.
@@ -293,14 +296,16 @@ function resolveParagraphStyleFontWeight(styles, styleId) {
 	if (!weight || weight === '0') {
 		return '';
 	}
-	var text = String(weight).trim().toLowerCase();
 	var keywords = { normal: '400', bold: '700', lighter: 'lighter', bolder: 'bolder' };
-	if (keywords[text]) {
-		return keywords[text];
+	if (typeof weight === 'string' && Object.prototype.hasOwnProperty.call(keywords, weight)) {
+		return keywords[weight];
 	}
-	var number = Number(text);
-	if (text !== '' && isFinite(number) && number >= 1 && number <= 1000) {
-		return String(parseInt(text, 10));
+	// PHP is_numeric(): phpIsNumeric() in ps-utils.js, which this build cannot load
+	var numeric = typeof weight === 'number'
+		? isFinite(weight)
+		: typeof weight === 'string' && /^[ \t\n\r\v\f]*[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?[ \t\n\r\v\f]*$/.test(weight);
+	if (numeric && Number(weight) >= 1 && Number(weight) <= 1000) {
+		return String(Math.trunc(parseFloat(weight)));
 	}
 	return '';
 }

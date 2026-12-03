@@ -580,6 +580,9 @@
 	 * the PHP twin for why). Styles saved after #233 write rem; a style
 	 * without the key writes px exactly as before. buildStyleCssBlock()
 	 * writes this value, and Detach (#363) multiplies em values by it.
+	 * A fixed size is read as PHP is_fixed_font_size() reads it (#387): a
+	 * number by PHP is_numeric() rules (not hex), above 0, up to
+	 * FONT_SIZE_MAX.
 	 *
 	 * @param {Object} props A style's properties.
 	 * @return {string}
@@ -587,7 +590,7 @@
 	function styleFontSizeCss(props) {
 		var p = props && typeof props === 'object' ? props : {};
 		var useRem = p.fontSizeUnit === 'rem';
-		if (p.fontSize !== undefined && isFinite(p.fontSize) && Number(p.fontSize) > 0) {
+		if (phpIsNumeric(p.fontSize) && Number(p.fontSize) > 0 && Number(p.fontSize) <= FONT_SIZE_MAX) {
 			return useRem ? phpFloatStr(pxToRem(p.fontSize)) + 'rem' : phpInt(p.fontSize) + 'px';
 		}
 		if ((p.fontSize === 'responsive' || p.fontSize === 'fit') &&
@@ -3064,6 +3067,22 @@
 		return !v || v === '0';
 	}
 
+	// PHP is_numeric() (#387): a finite number, or a decimal string with an
+	// optional sign, fraction and exponent, and leading or trailing
+	// whitespace (PHP 8; PHP 7.4 rejects trailing whitespace). isFinite()
+	// and Number() also take hex ('0x1A' is 26), binary, octal, '' and
+	// booleans, which PHP does not.
+	function phpIsNumeric(v) {
+		if (typeof v === 'number') return isFinite(v);
+		return typeof v === 'string' && /^[ \t\n\r\v\f]*[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?[ \t\n\r\v\f]*$/.test(v);
+	}
+
+	// Largest fixed font size (px) and letter spacing (thousandths of an em,
+	// either way) a style stores or writes (#387). FONT_SIZE_MAX and
+	// LETTER_SPACING_MAX in paragraph-styles.php; keep them the same.
+	var FONT_SIZE_MAX = 1000000;
+	var LETTER_SPACING_MAX = 10000;
+
 	// PHP float-to-string equivalent: PHP prints floats at precision=14
 	// significant digits, JS at up to 17 — trim to match.
 	function phpFloatStr(x) {
@@ -3176,11 +3195,13 @@
 			rules.push('font-family: var(--font-' + Math.abs(phpInt(props.fontId)) + ')');
 		}
 
+		// PHP normalize_font_weight(): is_numeric(), so a hex string or a
+		// boolean writes nothing, as in PHP (#387)
 		if (!phpFalsy(props.fontWeight)) {
 			var weight = props.fontWeight;
-			if (isFinite(weight) && Number(weight) >= 1 && Number(weight) <= 1000) {
+			if (phpIsNumeric(weight) && Number(weight) >= 1 && Number(weight) <= 1000) {
 				rules.push('font-weight: ' + phpInt(weight));
-			} else if (['normal', 'bold', 'lighter', 'bolder'].indexOf(String(weight)) !== -1) {
+			} else if (typeof weight === 'string' && ['normal', 'bold', 'lighter', 'bolder'].indexOf(weight) !== -1) {
 				rules.push('font-weight: ' + weight);
 			}
 		}
@@ -3207,7 +3228,8 @@
 		if (!phpFalsy(props.letterSpacing)) {
 			// The custom property copy is what a fit-to-width line reads, so
 			// it resolves the em value at its own size (#458, PHP twin).
-			var letterSpacing = (phpInt(props.letterSpacing) / 1000) + 'em';
+			// Held to LETTER_SPACING_MAX, as in PHP (#387).
+			var letterSpacing = (Math.max(-LETTER_SPACING_MAX, Math.min(LETTER_SPACING_MAX, phpInt(props.letterSpacing))) / 1000) + 'em';
 			rules.push('letter-spacing: ' + letterSpacing);
 			rules.push('--typost-fit-letter-spacing: ' + letterSpacing);
 		}
@@ -3352,10 +3374,9 @@
 	 * Under 550 gives 700, 550 to 899 gives 900, 900 or more keeps the
 	 * weight. Twin of PHP bold_weight(), which explains why. normal is 400
 	 * and bold is 700; lighter and bolder are relative to an unknown parent
-	 * and give no rule. A number is what PHP is_numeric() accepts, so a
-	 * value PHP gives no rule (a hex string, a boolean) gives none here,
-	 * although buildStyleCssBlock() still writes a main-rule weight for it
-	 * (a known difference in fixtures/style-css.json).
+	 * and give no rule. A number is what PHP is_numeric() accepts
+	 * (phpIsNumeric()), so a value PHP gives no rule (a hex string, a
+	 * boolean) gives none here, and no main-rule weight either (#387).
 	 *
 	 * @param {Object} props Resolved properties.
 	 * @return {number} Weight, 0 for none.
@@ -3363,8 +3384,7 @@
 	function boldWeight(props) {
 		if (phpFalsy(props.fontWeight)) return 0;
 		var weight = props.fontWeight;
-		var numeric = typeof weight === 'string' ? /^\s*[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?\s*$/.test(weight) : typeof weight === 'number' && isFinite(weight);
-		if (numeric && Number(weight) >= 1 && Number(weight) <= 1000) {
+		if (phpIsNumeric(weight) && Number(weight) >= 1 && Number(weight) <= 1000) {
 			weight = phpInt(weight);
 		} else if (String(weight) === 'normal') {
 			weight = 400;

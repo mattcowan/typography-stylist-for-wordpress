@@ -110,6 +110,22 @@ final class Typost_Paragraph_Styles {
 	const HANG_MAX = 1;
 
 	/**
+	 * @var int Largest fixed font size in px that a style stores or writes
+	 * (#387). Far above any real size; it keeps both CSS generators exact
+	 * (above about 1e15 PHP intval() and float printing and the JS twin's
+	 * read the number differently). FONT_SIZE_MAX in ps-utils.js.
+	 */
+	const FONT_SIZE_MAX = 1000000;
+
+	/**
+	 * @var int Largest letter spacing, either way, in thousandths of an em
+	 * (#387): 10em. The editors' controls go to 200, but the Edit form does
+	 * not hold its field to that and a core block's letter spacing has no
+	 * limit, so the range is wide. LETTER_SPACING_MAX in ps-utils.js.
+	 */
+	const LETTER_SPACING_MAX = 10000;
+
+	/**
 	 * @var string[] Case values a style can store (#214); absent = Default.
 	 * Mirrors TEXT_CASE_VALUES in core utils.js and ps-utils.js.
 	 */
@@ -730,14 +746,10 @@ final class Typost_Paragraph_Styles {
 			$css_rules[] = 'font-family: var(--font-' . absint( $props['fontId'] ) . ')';
 		}
 
-		// Font weight (validated to numeric 1-1000 or keyword)
-		if ( ! empty( $props['fontWeight'] ) ) {
-			$weight = $props['fontWeight'];
-			if ( is_numeric( $weight ) && $weight >= 1 && $weight <= 1000 ) {
-				$css_rules[] = 'font-weight: ' . intval( $weight );
-			} elseif ( in_array( $weight, array( 'normal', 'bold', 'lighter', 'bolder' ), true ) ) {
-				$css_rules[] = 'font-weight: ' . esc_attr( $weight );
-			}
+		// Font weight: a number from 1 to 1000, or a keyword (normalize_font_weight())
+		$weight = isset( $props['fontWeight'] ) ? self::normalize_font_weight( $props['fontWeight'] ) : '';
+		if ( '' !== $weight ) {
+			$css_rules[] = 'font-weight: ' . $weight;
 		}
 
 		// Font style (visual italic — the editors' Font Style control; '' = inherit is never stored)
@@ -756,9 +768,11 @@ final class Typost_Paragraph_Styles {
 		// Letter spacing. Also as a custom property, which a fit-to-width
 		// line reads (core's style.css), so it resolves the em value at its
 		// own size and not at the heading's (#458). ps-utils.js
-		// buildStyleCssBlock() emits the same.
+		// buildStyleCssBlock() emits the same. Held to LETTER_SPACING_MAX
+		// (#387): a style stored before the sanitizer had a range can hold
+		// a number that the two generators print differently.
 		if ( ! empty( $props['letterSpacing'] ) ) {
-			$letter_spacing = ( intval( $props['letterSpacing'] ) / 1000 ) . 'em';
+			$letter_spacing = ( max( -self::LETTER_SPACING_MAX, min( self::LETTER_SPACING_MAX, intval( $props['letterSpacing'] ) ) ) / 1000 ) . 'em';
 			$css_rules[]    = 'letter-spacing: ' . $letter_spacing;
 			$css_rules[]    = '--typost-fit-letter-spacing: ' . $letter_spacing;
 		}
@@ -794,11 +808,11 @@ final class Typost_Paragraph_Styles {
 		// the key was saved before and writes px exactly as it always did.
 		$use_rem = isset( $props['fontSizeUnit'] ) && 'rem' === $props['fontSizeUnit'];
 
-		// Font size — fixed numeric px value. The current editors only produce
-		// 'inherit' / 'responsive' / 'fit' states, but the REST API accepts any
-		// value and legacy/external data may store plain px numbers. The rem
-		// form keeps decimals (36.5 → 2.28125rem), as the block's save does.
-		if ( isset( $props['fontSize'] ) && is_numeric( $props['fontSize'] ) && $props['fontSize'] > 0 ) {
+		// Font size — fixed numeric px value: a style made from a core block,
+		// or a Fixed size in the Edit form. The rem form keeps decimals
+		// (36.5 → 2.28125rem), as the block's save does. is_fixed_font_size()
+		// is the rule (#387).
+		if ( isset( $props['fontSize'] ) && self::is_fixed_font_size( $props['fontSize'] ) ) {
 			$css_rules[] = $use_rem
 				? 'font-size: ' . self::px_to_rem( $props['fontSize'] ) . 'rem'
 				: 'font-size: ' . intval( $props['fontSize'] ) . 'px';
@@ -4750,8 +4764,15 @@ final class Typost_Paragraph_Styles {
 			$clean['fontId'] = absint( $raw['fontId'] );
 		}
 
+		// Stored as the generators write it (#387), so the PHP and JS
+		// generators and the inline editor read the same weight. '' is kept:
+		// it unsets an inherited weight (#200).
 		if ( isset( $raw['fontWeight'] ) ) {
-			$clean['fontWeight'] = sanitize_text_field( $raw['fontWeight'] );
+			$weight = sanitize_text_field( $raw['fontWeight'] );
+			$valid  = self::normalize_font_weight( $weight );
+			if ( '' !== $valid || '' === $weight ) {
+				$clean['fontWeight'] = $valid;
+			}
 		}
 
 		// Whitelisted outright: unlike fontWeight there are only three valid
@@ -4762,8 +4783,15 @@ final class Typost_Paragraph_Styles {
 			$clean['fontStyle'] = '';
 		}
 
+		// A mode, or a fixed size in px as a positive decimal number up to
+		// FONT_SIZE_MAX (#387): no sign, exponent or hex, which PHP and the
+		// JS generator read differently. '' and 'inherit' (no size) are kept.
 		if ( isset( $raw['fontSize'] ) ) {
-			$clean['fontSize'] = sanitize_text_field( $raw['fontSize'] );
+			$size = sanitize_text_field( $raw['fontSize'] );
+			if ( in_array( $size, array( '', 'inherit', 'responsive', 'fit' ), true )
+				|| ( is_string( $size ) && preg_match( '/^\d*\.?\d+$/', $size ) && $size > 0 && $size <= self::FONT_SIZE_MAX ) ) {
+				$clean['fontSize'] = $size;
+			}
 		}
 
 		// The min/preferred/max trio only means something for responsive and
@@ -4796,8 +4824,12 @@ final class Typost_Paragraph_Styles {
 			$clean['fontSizeUnit'] = $raw['fontSizeUnit'];
 		}
 
+		// Thousandths of an em, held to LETTER_SPACING_MAX either way (#387),
+		// like wordSpacing: without a range, a huge number was written as
+		// 7.7662796314522E+15em by PHP and as 7766279631452242em by the JS
+		// generator.
 		if ( isset( $raw['letterSpacing'] ) ) {
-			$clean['letterSpacing'] = intval( $raw['letterSpacing'] );
+			$clean['letterSpacing'] = self::clamp_thousandths( $raw['letterSpacing'], -self::LETTER_SPACING_MAX, self::LETTER_SPACING_MAX );
 		}
 
 		// Three decimals: the slider steps by 0.1, and a fixed precision keeps
@@ -4859,7 +4891,7 @@ final class Typost_Paragraph_Styles {
 		// request cannot store a value that breaks every page using the
 		// style (PR #329 review)
 		if ( isset( $raw['wordSpacing'] ) ) {
-			$clean['wordSpacing'] = max( -500, min( 1000, intval( $raw['wordSpacing'] ) ) );
+			$clean['wordSpacing'] = self::clamp_thousandths( $raw['wordSpacing'], -500, 1000 );
 		}
 
 		// Line breaking: normal ('') is never stored unless it unsets an inherited value
@@ -4998,6 +5030,59 @@ final class Typost_Paragraph_Styles {
 			return 0;
 		}
 		return round( min( $hang, self::HANG_MAX ), 3 );
+	}
+
+	/**
+	 * A style's font weight as the CSS generators write it (#387): a number
+	 * from 1 to 1000 as a whole number ('1e3' is '1000', '450.7' is '450'),
+	 * or normal, bold, lighter or bolder in lowercase. Anything else is ''.
+	 *
+	 * property_declarations() writes this value, and sanitize_properties()
+	 * stores it, so every reader of a stored weight (buildStyleCssBlock() in
+	 * ps-utils.js, resolveParagraphStyleFontWeight() in core
+	 * inline-apply-rules.js) sees the value that renders.
+	 *
+	 * @param mixed $value Raw weight.
+	 * @return string Weight, '' for none.
+	 */
+	private static function normalize_font_weight( $value ) {
+		if ( is_numeric( $value ) && $value >= 1 && $value <= 1000 ) {
+			return (string) intval( $value );
+		}
+		if ( in_array( $value, array( 'normal', 'bold', 'lighter', 'bolder' ), true ) ) {
+			return $value;
+		}
+		return '';
+	}
+
+	/**
+	 * Whether a stored fontSize is a fixed size that the CSS generators
+	 * write (#387): a number (PHP is_numeric()) above 0, up to
+	 * FONT_SIZE_MAX. styleFontSizeCss() in ps-utils.js reads it the same
+	 * way. A size above FONT_SIZE_MAX could be stored before #387; both
+	 * generators now write no size for it.
+	 *
+	 * @param mixed $value Stored fontSize.
+	 * @return bool
+	 */
+	private static function is_fixed_font_size( $value ) {
+		return is_numeric( $value ) && $value > 0 && $value <= self::FONT_SIZE_MAX;
+	}
+
+	/**
+	 * A spacing value in thousandths of an em, as a whole number held to
+	 * $min..$max (letterSpacing, wordSpacing). The cast goes through a
+	 * float, so a huge number is held to the range with its sign: intval()
+	 * of the float 1e19 wraps to a negative number (#387). Inside the range
+	 * the result is intval() of the value ('50px' is 50, '12.9' is 12).
+	 *
+	 * @param mixed $value Raw value.
+	 * @param int   $min   Smallest value (negative).
+	 * @param int   $max   Largest value.
+	 * @return int
+	 */
+	private static function clamp_thousandths( $value, $min, $max ) {
+		return (int) max( $min, min( $max, (float) $value ) );
 	}
 
 	/**
