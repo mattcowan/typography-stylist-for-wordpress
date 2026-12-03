@@ -100,7 +100,9 @@ npm comes with Node.js.
    git checkout: it stops if a file that git does not track would go into
    the zip, unless the file is in a build output path (assets/js/*.min.js,
    assets/css/*.min.css, blocks/typography-stylist/build/). The check reads
-   the path only; the build that runs first rewrites those files.
+   the path only, so a stale file in those paths (an old .min.js whose
+   source was deleted) still ships; the build that runs first rewrites only
+   the files it makes.
 
 The compiled files are not in the repository (git ignores them). A copy of
 the repository works in WordPress only after step 3.

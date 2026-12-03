@@ -34,10 +34,11 @@ const BUILD_OUTPUT_PATTERNS = [
 const buildOutputs = ignore().add( BUILD_OUTPUT_PATTERNS );
 
 /**
- * Whether a path is a build output.
+ * Whether a path is in a build output path (BUILD_OUTPUT_PATTERNS). Reads
+ * the path only, not whether the build wrote the file.
  *
  * @param {string} rel Path relative to the plugin root, with forward slashes
- * @return {boolean} True for a file the build makes
+ * @return {boolean} True when the path matches a build output pattern
  */
 function isBuildOutput( rel ) {
 	return buildOutputs.ignores( rel );
