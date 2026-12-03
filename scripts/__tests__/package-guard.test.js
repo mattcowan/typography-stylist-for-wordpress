@@ -1,0 +1,173 @@
+/**
+ * What the packaged zip may contain (#390).
+ *
+ * 1. Every root file or pattern that .gitignore lists is excluded by
+ *    .distignore too, except the build outputs, which are gitignored and must
+ *    ship. A local file that git ignores (an .env.local with a password, a
+ *    clear-cache.php helper) then never reaches a zip made on a developer's
+ *    computer.
+ * 2. scripts/package.js refuses a file that git does not track, unless it is
+ *    in a build output path (findUnshippableFiles()). This also catches a file that
+ *    .gitignore does not list, such as a stale copy of a deleted folder.
+ */
+const fs = require( 'fs' );
+const path = require( 'path' );
+const ignore = require( 'ignore' );
+const {
+	BUILD_OUTPUT_PATTERNS,
+	isBuildOutput,
+	findUnshippableFiles,
+} = require( '../package-guard' );
+
+const root = path.join( __dirname, '..', '..' );
+
+/**
+ * Whether .distignore keeps a path out of the zip: the path itself or one of
+ * its parent folders is excluded, as package.js prunes folders on its walk.
+ *
+ * @param {Object} ig  An `ignore` instance loaded with .distignore
+ * @param {string} rel Path relative to the plugin root, with forward slashes
+ * @return {boolean} True when the path does not ship
+ */
+function distExcludes( ig, rel ) {
+	const parts = rel.split( '/' );
+	for ( let i = 1; i < parts.length; i++ ) {
+		const dir = parts.slice( 0, i ).join( '/' );
+		if ( ig.ignores( dir ) || ig.ignores( `${ dir }/` ) ) {
+			return true;
+		}
+	}
+	return ig.ignores( rel );
+}
+
+/**
+ * A path at the plugin root that a .gitignore rule matches: `*` becomes a
+ * name, and a folder rule gets a file inside it.
+ *
+ * @param {string} rule One .gitignore rule
+ * @return {string} A sample path
+ */
+function samplePath( rule ) {
+	let sample = rule.replace( /^\//, '' ).replace( /\*\*?/g, 'sample' );
+	if ( sample.endsWith( '/' ) ) {
+		sample += 'file.txt';
+	}
+	return sample;
+}
+
+/**
+ * The rules of an ignore file, without comments, blank lines and negations.
+ *
+ * @param {string} file Path of the ignore file
+ * @return {string[]} The rules
+ */
+function readRules( file ) {
+	return fs
+		.readFileSync( file, 'utf8' )
+		.split( /\r?\n/ )
+		.map( ( line ) => line.trim() )
+		.filter( ( line ) => line && ! line.startsWith( '#' ) && ! line.startsWith( '!' ) );
+}
+
+/**
+ * The .gitignore rules that match the build outputs. They are wider than
+ * BUILD_OUTPUT_PATTERNS (any folder), so they are compared separately.
+ */
+const BUILD_GITIGNORE_RULES = [ '*.min.js', '*.min.css', 'blocks/*/build/' ];
+
+describe( '.distignore excludes what .gitignore lists (#390)', () => {
+	const ig = ignore().add( fs.readFileSync( path.join( root, '.distignore' ), 'utf8' ) );
+	const rules = readRules( path.join( root, '.gitignore' ) );
+
+	it( 'reads the rules of .gitignore', () => {
+		// Control: the comparison below proves nothing if no rule is read.
+		expect( rules ).toEqual( expect.arrayContaining( [ '.env', '/private/', '*.min.js' ] ) );
+	} );
+
+	it.each( rules )( '.gitignore rule %s is excluded from the zip or is a build output', ( rule ) => {
+		const sample = samplePath( rule );
+		if ( BUILD_GITIGNORE_RULES.includes( rule ) ) {
+			return;
+		}
+		expect( { rule, sample, excluded: distExcludes( ig, sample ) } ).toEqual( {
+			rule,
+			sample,
+			excluded: true,
+		} );
+	} );
+
+	it( 'finds a rule that .distignore does not cover', () => {
+		// Control: a planted gitignore rule must be reported.
+		expect( distExcludes( ig, samplePath( 'planted-secret.ini' ) ) ).toBe( false );
+	} );
+} );
+
+describe( 'isBuildOutput()', () => {
+	it.each( [
+		'assets/js/block-editor.min.js',
+		'assets/css/frontend.min.css',
+		'blocks/typography-stylist/build/index.js',
+		'blocks/typography-stylist/build/index.asset.php',
+	] )( 'accepts the build output %s', ( file ) => {
+		expect( isBuildOutput( file ) ).toBe( true );
+	} );
+
+	it.each( [
+		'.env.local',
+		'clear-cache.php',
+		'todo/notes.md',
+		'assets/js/block-editor.js',
+		'build/typography-stylist/readme.txt',
+		// A .min file or a build folder where the build writes none
+		'glyphs-panel/x.min.css',
+		'paragraph-styles/assets/js/notes.min.js',
+		'assets/js/sub/notes.min.js',
+		'notes.min.js',
+		'blocks/other/build/index.js',
+	] )( 'rejects %s', ( file ) => {
+		expect( isBuildOutput( file ) ).toBe( false );
+	} );
+
+	it( 'matches only files that a .gitignore build rule also matches', () => {
+		const rules = readRules( path.join( root, '.gitignore' ) );
+		BUILD_GITIGNORE_RULES.forEach( ( rule ) => {
+			expect( rules ).toContain( rule );
+		} );
+		const gitignored = ignore().add( BUILD_GITIGNORE_RULES );
+		BUILD_OUTPUT_PATTERNS.forEach( ( pattern ) => {
+			const sample = samplePath( pattern );
+			expect( { pattern, sample, built: isBuildOutput( sample ), gitignored: gitignored.ignores( sample ) } ).toEqual( {
+				pattern,
+				sample,
+				built: true,
+				gitignored: true,
+			} );
+		} );
+	} );
+} );
+
+describe( 'findUnshippableFiles()', () => {
+	const tracked = new Set( [ 'typography-stylist.php', 'readme.txt', 'assets/js/block-editor.js' ] );
+
+	it( 'returns nothing when every file is tracked or built', () => {
+		expect(
+			findUnshippableFiles(
+				[ 'typography-stylist.php', 'readme.txt', 'assets/js/block-editor.min.js', 'blocks/typography-stylist/build/index.js' ],
+				tracked
+			)
+		).toEqual( [] );
+	} );
+
+	it( 'returns each file that git does not track and that is not in a build output path', () => {
+		expect(
+			findUnshippableFiles(
+				[ 'readme.txt', '.env.local', 'todo/notes.md', 'assets/css/frontend.min.css' ],
+				tracked
+			)
+		).toEqual( [ '.env.local', 'todo/notes.md' ] );
+	} );
+
+	it( 'returns nothing for an empty file list', () => {
+		expect( findUnshippableFiles( [], tracked ) ).toEqual( [] );
+	} );
+} );

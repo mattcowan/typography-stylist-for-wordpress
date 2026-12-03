@@ -38,7 +38,11 @@ Things that follow from this model:
   deletion). History lives in git.
 - **`.distignore` decides what ships.** Both the CI deploy and
   `npm run package` read it. Dev files (tests, configs, GitHub docs) never
-  reach users; new production modules ship automatically.
+  reach users; new production modules ship automatically. `npm run package`
+  also stops when a file would ship that git does not track and that is not
+  in a build output path (`assets/js/*.min.js`, `assets/css/*.min.css`,
+  `blocks/typography-stylist/build/`), such as a local `todo/notes.md` or a
+  stale folder, and names the file (#390). The check reads the path only.
 - **The build happens in CI.** Minified JS/CSS and
   `blocks/typography-stylist/build/` are gitignored, so a plain checkout is
   not installable — `npm run build` in the workflow produces them before the
