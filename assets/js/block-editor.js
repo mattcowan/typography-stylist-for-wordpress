@@ -892,13 +892,30 @@ class TypographyFeaturesControl extends Component {
     }
 
     /**
+     * The typost/features format at the selection. With a range (the bounds
+     * a panel saved, #507) and a live selection that collapsed while focus
+     * was in the panel, the format is read at the range's start, as the
+     * apply paths do (findSelectionFormat()): a collapsed caret at the
+     * start of a span reads the formats before it.
+     *
+     * @param {?{start: number, end: number}} range Saved bounds, or null
+     * @return {Object|undefined} The format, if any
+     */
+    getSelectionFormat(range) {
+        const { value } = this.props;
+        const lost = !!range && isSelectionLost(value, range.start, range.end);
+        return findSelectionFormat(value, lost, lost ? range.start : null, FORMAT_TYPE, getActiveFormat);
+    }
+
+    /**
      * Get active paragraph style ID from format attributes.
      * Returns the style ID string if set, or 0 if no style is applied.
+     *
+     * @param {?{start: number, end: number}} range Saved bounds to read at
+     *        when the live selection collapsed (getSelectionFormat())
      */
-    getActiveStyleId() {
-        const { value } = this.props;
-
-        const activeFormat = getActiveFormat(value, FORMAT_TYPE);
+    getActiveStyleId(range) {
+        const activeFormat = this.getSelectionFormat(range);
         if (activeFormat && activeFormat.attributes && activeFormat.attributes['data-style-id']) {
             return activeFormat.attributes['data-style-id'];
         }
@@ -918,11 +935,12 @@ class TypographyFeaturesControl extends Component {
     /**
      * Get the animation config ID at the current selection (set by the
      * Animations extension via data-animation-id).
+     *
+     * @param {?{start: number, end: number}} range Saved bounds to read at
+     *        when the live selection collapsed (getSelectionFormat())
      */
-    getActiveAnimationId() {
-        const { value } = this.props;
-
-        const activeFormat = getActiveFormat(value, FORMAT_TYPE);
+    getActiveAnimationId(range) {
+        const activeFormat = this.getSelectionFormat(range);
         if (activeFormat && activeFormat.attributes && activeFormat.attributes['data-animation-id']) {
             return parseInt(activeFormat.attributes['data-animation-id'], 10) || 0;
         }

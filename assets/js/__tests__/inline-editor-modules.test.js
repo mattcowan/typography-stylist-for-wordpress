@@ -112,17 +112,49 @@ describe('extension bridge', () => {
 		window.typostHooks = createHookRegistry();
 		const opened = jest.fn();
 		window.typostHooks.addAction('typost_inline_modal_opened', opened);
-		const self = { _isMounted: true, state: { isOpen: false }, setState: jest.fn(function(update, done) { this.state = Object.assign({}, this.state, update); done(); }) };
+		const self = { _isMounted: true, state: { isOpen: false }, getActiveStyleId: () => 0, getActiveAnimationId: () => 0, setState: jest.fn(function(update, done) { this.state = Object.assign({}, this.state, update); done(); }) };
 		const handler = createPanelClosedHandler(self);
 		handler('qft', {});
 		handler('inline', { reopenHost: false });
 		expect(self.setState).not.toHaveBeenCalled();
 		handler('inline', { range: { start: 2, end: 5 } });
-		expect(self.state).toEqual({ isOpen: true, savedSelectionStart: 2, savedSelectionEnd: 5 });
+		expect(self.state).toEqual({ isOpen: true, paragraphStyleId: 0, animationId: 0, savedSelectionStart: 2, savedSelectionEnd: 5 });
 		expect(opened).toHaveBeenCalledWith(self.state);
 		self._isMounted = false;
 		handler('inline', {});
 		expect(self.setState).toHaveBeenCalledTimes(1);
+	});
+
+	// The forced close set both to 0, as every close does (#507): the
+	// Paragraph Styles panel then showed no style on styled text
+	test('a reopen reads the selection\'s paragraph style and animation again', () => {
+		window.typostHooks = createHookRegistry();
+		const opened = jest.fn();
+		window.typostHooks.addAction('typost_inline_modal_opened', opened);
+		const self = {
+			_isMounted: true,
+			state: { isOpen: false, paragraphStyleId: 0, animationId: 0 },
+			getActiveStyleId: jest.fn(() => '7'),
+			getActiveAnimationId: jest.fn(() => 3),
+			setState: jest.fn(function(update, done) { this.state = Object.assign({}, this.state, update); done(); }),
+		};
+		createPanelClosedHandler(self)('inline', { range: { start: 2, end: 5 } });
+		expect(self.state).toMatchObject({ isOpen: true, paragraphStyleId: '7', animationId: 3 });
+		// Both are read at the range the panel saved, in case the live
+		// selection collapsed while focus was in the panel
+		expect(self.getActiveStyleId).toHaveBeenCalledWith({ start: 2, end: 5 });
+		expect(self.getActiveAnimationId).toHaveBeenCalledWith({ start: 2, end: 5 });
+		createPanelClosedHandler(self)('inline', {});
+		expect(self.getActiveStyleId).toHaveBeenLastCalledWith(null);
+		expect(opened).toHaveBeenCalledWith(expect.objectContaining({ paragraphStyleId: '7', animationId: 3 }));
+
+		// Text with no style or animation reopens with none, whatever the
+		// state held before
+		self.state = { isOpen: false, paragraphStyleId: '9', animationId: 4 };
+		self.getActiveStyleId = () => 0;
+		self.getActiveAnimationId = () => 0;
+		createPanelClosedHandler(self)('inline', { range: { start: 2, end: 5 } });
+		expect(self.state).toMatchObject({ isOpen: true, paragraphStyleId: 0, animationId: 0 });
 	});
 });
 

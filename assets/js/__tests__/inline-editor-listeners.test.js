@@ -380,4 +380,29 @@ describe('the inline editor component in React StrictMode', () => {
 		});
 		constructed.mockRestore();
 	});
+
+	// The reopen after a panel closed passes the range the panel saved
+	// (#507). When the live selection collapsed to a caret at the start of
+	// the styled span, getActiveFormat() reads the formats before the caret
+	// (this file's mock finds none), so the style and animation are read at
+	// the saved range instead.
+	test('the style and animation are read at a saved range when the live selection collapsed', () => {
+		const styled = { type: 'typost/features', attributes: { 'data-style-id': '7', 'data-animation-id': '3' } };
+		const formats = [];
+		for (let i = 8; i < 14; i++) {
+			formats[i] = [ styled ];
+		}
+		const self = Object.create(Control.prototype);
+		self.getStyledSpanAtSelection = () => null;
+		self.props = { value: { text: 'Moonlit garden', formats, replacements: [], start: 8, end: 8 } };
+
+		expect(self.getActiveStyleId()).toBe(0);
+		expect(self.getActiveStyleId({ start: 8, end: 14 })).toBe('7');
+		expect(self.getActiveAnimationId({ start: 8, end: 14 })).toBe(3);
+
+		// A live selection that did not collapse is read as before
+		self.props = { value: { text: 'Moonlit garden', formats, replacements: [], start: 8, end: 14 } };
+		expect(self.getActiveStyleId({ start: 8, end: 14 })).toBe(0);
+		expect(self.getActiveAnimationId({ start: 8, end: 14 })).toBe(0);
+	});
 });

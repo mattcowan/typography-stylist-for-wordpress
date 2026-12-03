@@ -295,6 +295,9 @@ async function walkThroughEditors(page, style) {
 	await glyphs.getByRole('button', { name: 'Close', exact: true }).first().click();
 	await expect(page.locator('.typost-glyphs-modal-root')).toHaveCount(0);
 	await expect(dialog.locator('.typost-ps-panel')).toHaveCount(1);
+	// The reopened dialog shows the selection's style, as on the first
+	// open (#507)
+	await expect(dialog.locator('.typost-ps-badge-name')).toHaveText(style.name);
 	await closeDialog(page, dialog);
 
 	// The Quick Feature Toggles of a Typography Stylist block

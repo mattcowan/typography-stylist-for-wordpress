@@ -335,6 +335,15 @@ function createInsertContentHandler(self, formatType) {
  * the author never asked for would be a surprise. An absent flag
  * (as older extensions send) keeps the reopen behavior.
  *
+ * The forced close set paragraphStyleId and animationId to 0, as every
+ * close does, so the reopen reads them from the selection again, as
+ * togglePopover() does on open (#507), at info.range when the live
+ * selection collapsed while focus was in the panel. Without this the Paragraph
+ * Styles panel and typost_inline_modal_opened saw no style on styled
+ * text. The style browser applies before it closes; its pick or Detach
+ * is in the selection's format by the time this runs (measured in the
+ * editor), so the reopen shows that result.
+ *
  * @param {Object} self The TypographyFeaturesControl instance
  * @return {Function} Action callback (src, info)
  */
@@ -350,7 +359,14 @@ function createPanelClosedHandler(self) {
         if (info && info.reopenHost === false) {
             return;
         }
-        var reopenState = { isOpen: true };
+        // The range the panel saved: the live selection can have collapsed
+        // while focus was in the panel
+        var range = info && info.range ? info.range : null;
+        var reopenState = {
+            isOpen: true,
+            paragraphStyleId: self.getActiveStyleId(range) || 0,
+            animationId: self.getActiveAnimationId(range) || 0
+        };
         if (info && info.range) {
             reopenState.savedSelectionStart = info.range.start;
             reopenState.savedSelectionEnd = info.range.end;
