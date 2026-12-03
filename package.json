@@ -59,7 +59,7 @@
     "terser": "^5.51.4"
   },
   "overrides": {
-    "serialize-javascript": "^7.1.2"
+    "serialize-javascript": "^7.1.4"
   },
   "keywords": [
     "wordpress",
