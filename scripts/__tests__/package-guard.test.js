@@ -69,6 +69,12 @@ function readRules( file ) {
 		.filter( ( line ) => line && ! line.startsWith( '#' ) && ! line.startsWith( '!' ) );
 }
 
+/**
+ * The .gitignore rules that match the build outputs. They are wider than
+ * BUILD_OUTPUT_PATTERNS (any folder), so they are compared separately.
+ */
+const BUILD_GITIGNORE_RULES = [ '*.min.js', '*.min.css', 'blocks/*/build/' ];
+
 describe( '.distignore excludes what .gitignore lists (#390)', () => {
 	const ig = ignore().add( fs.readFileSync( path.join( root, '.distignore' ), 'utf8' ) );
 	const rules = readRules( path.join( root, '.gitignore' ) );
@@ -80,7 +86,7 @@ describe( '.distignore excludes what .gitignore lists (#390)', () => {
 
 	it.each( rules )( '.gitignore rule %s is excluded from the zip or is a build output', ( rule ) => {
 		const sample = samplePath( rule );
-		if ( isBuildOutput( sample ) ) {
+		if ( BUILD_GITIGNORE_RULES.includes( rule ) ) {
 			return;
 		}
 		expect( { rule, sample, excluded: distExcludes( ig, sample ) } ).toEqual( {
@@ -112,14 +118,30 @@ describe( 'isBuildOutput()', () => {
 		'todo/notes.md',
 		'assets/js/block-editor.js',
 		'build/typography-stylist/readme.txt',
+		// A .min file or a build folder where the build writes none
+		'glyphs-panel/x.min.css',
+		'paragraph-styles/assets/js/notes.min.js',
+		'assets/js/sub/notes.min.js',
+		'notes.min.js',
+		'blocks/other/build/index.js',
 	] )( 'rejects %s', ( file ) => {
 		expect( isBuildOutput( file ) ).toBe( false );
 	} );
 
-	it( 'lists the build outputs that .gitignore also lists', () => {
+	it( 'matches only files that a .gitignore build rule also matches', () => {
 		const rules = readRules( path.join( root, '.gitignore' ) );
+		BUILD_GITIGNORE_RULES.forEach( ( rule ) => {
+			expect( rules ).toContain( rule );
+		} );
+		const gitignored = ignore().add( BUILD_GITIGNORE_RULES );
 		BUILD_OUTPUT_PATTERNS.forEach( ( pattern ) => {
-			expect( rules ).toContain( pattern );
+			const sample = samplePath( pattern );
+			expect( { pattern, sample, built: isBuildOutput( sample ), gitignored: gitignored.ignores( sample ) } ).toEqual( {
+				pattern,
+				sample,
+				built: true,
+				gitignored: true,
+			} );
 		} );
 	} );
 } );

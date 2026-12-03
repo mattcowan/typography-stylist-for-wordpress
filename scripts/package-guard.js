@@ -14,10 +14,19 @@ const { execFileSync } = require( 'child_process' );
 const ignore = require( 'ignore' );
 
 /**
- * The build outputs that ship. They are gitignored, so git does not track
- * them; each pattern is also a rule in .gitignore (gitignore syntax).
+ * The build outputs that ship, anchored to the folders that `npm run build`
+ * writes (gitignore syntax; `*` does not cross a `/`). They are gitignored,
+ * so git does not track them: .gitignore matches each one with a wider rule
+ * (`*.min.js`, `*.min.css` and the block build folder rule). A `.min.js` file in any
+ * other folder is not a build output and is refused. wp-scripts empties
+ * blocks/typography-stylist/build/ on each build, so the whole folder is
+ * build output.
  */
-const BUILD_OUTPUT_PATTERNS = [ '*.min.js', '*.min.css', 'blocks/*/build/' ];
+const BUILD_OUTPUT_PATTERNS = [
+	'/assets/js/*.min.js',
+	'/assets/css/*.min.css',
+	'/blocks/typography-stylist/build/',
+];
 
 const buildOutputs = ignore().add( BUILD_OUTPUT_PATTERNS );
 
