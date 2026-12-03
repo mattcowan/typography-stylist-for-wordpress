@@ -4789,7 +4789,8 @@ final class Typost_Paragraph_Styles {
 		if ( isset( $raw['fontSize'] ) ) {
 			$size = sanitize_text_field( $raw['fontSize'] );
 			if ( in_array( $size, array( '', 'inherit', 'responsive', 'fit' ), true )
-				|| ( is_string( $size ) && preg_match( '/^\d*\.?\d+$/', $size ) && $size > 0 && $size <= self::FONT_SIZE_MAX ) ) {
+				// D: `$` does not also match before a trailing newline
+				|| ( is_string( $size ) && preg_match( '/^\d*\.?\d+$/D', $size ) && $size > 0 && $size <= self::FONT_SIZE_MAX ) ) {
 				$clean['fontSize'] = $size;
 			}
 		}
