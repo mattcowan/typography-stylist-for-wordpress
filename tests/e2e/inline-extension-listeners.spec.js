@@ -161,7 +161,8 @@ test('typost-convert-to-block converts the core Paragraph', async ({ page }) => 
 	await page.evaluate(() => document.dispatchEvent(new CustomEvent('typost-convert-to-block')));
 	await expect.poll(() => page.evaluate(() => wp.data.select('core/block-editor').getBlocks().map((block) => block.name))).toEqual([ 'typost/block' ]);
 	const content = await page.evaluate(() => String(wp.data.select('core/block-editor').getBlocks()[0].attributes.content));
-	expect(content).toMatch(/^Moonlit <span [^>]*>garden<\/span> party$/);
+	// The dialog has no setting, so the selection gets no span (#473)
+	expect(content).toBe('Moonlit garden party');
 });
 
 test('A toolbar button that an extension adds later shows in the toolbar', async ({ page }) => {

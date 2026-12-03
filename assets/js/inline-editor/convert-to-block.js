@@ -105,6 +105,11 @@ function buildConvertSpanParts(state, spanWeight, sizeUnit, rawFeatureSettings) 
  * The block content of a partial conversion: the existing content with the
  * selection wrapped in a span that carries the selection's typography.
  *
+ * With no setting (no attribute value and no declaration), the selection is
+ * not wrapped (#473): a span with only its class does nothing. The content
+ * is then the existing content (after a weight clear, for text with tags),
+ * or the escaped text.
+ *
  * @param {Object}  args
  * @param {string}  args.existingContent The block's HTML content
  * @param {string}  args.fullText        The block's text
@@ -122,6 +127,9 @@ function buildPartialConvertContent(args) {
     const { existingContent, fullText, start, end, state, spanWeight, clearWeight, shared } = args;
     // One attribute map for both branches (#454)
     const { attributes, styleString } = buildConvertSpanParts(state, spanWeight, args.sizeUnit, args.rawFeatureSettings);
+    // An empty value is not written (both branches), so a map of empty
+    // values and no style string give a span with only its class (#473)
+    const hasSetting = !!styleString || Object.keys(attributes).some((key) => attributes[key] !== null && attributes[key] !== undefined && attributes[key] !== '');
 
     // If we have existing HTML content with spans, we need to preserve it
     if (hasHTMLTags(existingContent)) {
@@ -146,6 +154,10 @@ function buildPartialConvertContent(args) {
                 convertSource = cleared.content;
             }
         }
+        // No setting: the clear above is the only change (#473)
+        if (!hasSetting) {
+            return convertSource;
+        }
         const applied = (shared && shared.applyStylingSafeStringMethod)
             ? shared.applyStylingSafeStringMethod(convertSource, start, end, spanAttributes, styleString)
             : { success: false };
@@ -156,6 +168,9 @@ function buildPartialConvertContent(args) {
     }
 
     // No existing HTML, use simple text replacement
+    if (!hasSetting) {
+        return escapeHTML(fullText);
+    }
     const beforeText = fullText.substring(0, start);
     const selectedText = fullText.substring(start, end);
     const afterText = fullText.substring(end);

@@ -238,3 +238,64 @@ describe('partial Convert span attributes (#454)', () => {
 		expect(nonNumeric.styleString).toBe('');
 	});
 });
+
+// #473: with no setting, a partial Convert wraps the selection in no span. A
+// span with only its class did nothing, and it stayed in the content.
+describe('partial Convert with no setting (#473)', () => {
+	const NONE = { state: BASE_STATE, spanWeight: '', rawFeatureSettings: '' };
+
+	test('plain text: the content is the text, escaped, with no span', () => {
+		const content = convert(Object.assign({ existingContent: 'Fish &amp; &lt;chips&gt; party', fullText: 'Fish & <chips> party', start: 7, end: 14, shared: undefined }, NONE));
+		expect(content).toBe('Fish &amp; &lt;chips&gt; party');
+	});
+
+	test('text with tags: the content is unchanged, in one text node, across tags and on a whole span', () => {
+		[
+			// One text node
+			[ 'Moonlit <em>garden</em> party', 15, 20 ],
+			// Across a tag
+			[ '<strong>Moonlit</strong> garden party', 4, 14 ],
+			// A link
+			[ 'Moonlit <a href="https://example.com/?a=1&amp;b=2">garden</a> party', 8, 14 ],
+			// All of the text of a styled span (the applier's merge)
+			[ 'Moonlit <span class="typost-styled" data-features="dlig" style="font-feature-settings: &quot;dlig&quot; 1">garden</span> party', 8, 14 ],
+		].forEach(([ html, start, end ]) => {
+			expect(convert(Object.assign({ existingContent: html, fullText: 'Moonlit garden party', start, end }, NONE))).toBe(html);
+		});
+	});
+
+	// "No setting" is an empty attribute map and an empty style string: one
+	// value alone still writes the span, in both branches
+	test('a weight alone, or a case alone, still writes the span', () => {
+		[
+			{ spanWeight: '700', attribute: 'data-fontweight', value: '700' },
+			{ state: Object.assign({}, BASE_STATE, { textCase: 'uppercase' }), attribute: 'data-textcase', value: 'uppercase' },
+		].forEach((c) => {
+			const args = Object.assign({}, NONE, c);
+			const plain = spanOf(convert(Object.assign({ existingContent: 'Moonlit garden party', fullText: 'Moonlit garden party', start: 8, end: 14, shared: undefined }, args)));
+			const tagged = spanOf(convert(Object.assign({ existingContent: 'Moonlit garden <em>party</em>', fullText: 'Moonlit garden party', start: 8, end: 14 }, args)));
+			[ plain, tagged ].forEach((span) => {
+				expect(span.getAttribute(c.attribute)).toBe(c.value);
+				expect(span.textContent).toBe('garden');
+			});
+		});
+	});
+
+	// An explicit weight clear (PR #194 re-review) still reaches the
+	// enclosing span when nothing else is set: the clear is the change
+	test('text with tags: a weight clear alone clears the enclosing span and adds no span', () => {
+		const html = 'Moonlit <span class="typost-styled" data-fontweight="700" style="font-weight: 700">garden party</span>';
+		const cleared = utils.removePropertyFromSelection(html, 8, 14, 'data-fontweight', 'font-weight');
+		expect(cleared.success).toBe(true);
+		const content = convert(Object.assign({ existingContent: html, fullText: 'Moonlit garden party', start: 8, end: 14, clearWeight: true }, NONE));
+		expect(content).toBe(cleared.content);
+		expect(content).not.toContain('700');
+		// The shared applier is not called
+		const shared = {
+			removePropertyFromSelection: jest.fn(() => ({ success: true, content: 'cleared' })),
+			applyStylingSafeStringMethod: jest.fn(() => ({ success: true, content: 'applied' })),
+		};
+		expect(convert(Object.assign({ existingContent: html, fullText: 'Moonlit garden party', start: 8, end: 14, clearWeight: true, shared }, NONE))).toBe('cleared');
+		expect(shared.applyStylingSafeStringMethod).not.toHaveBeenCalled();
+	});
+});
