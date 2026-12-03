@@ -434,27 +434,18 @@ describe('paragraph style weight rule (the CSS generators and resolveParagraphSt
 	};
 	const inline = (c) => resolveParagraphStyleFontWeight([{ id: 8, properties: c.style.properties }], 8);
 
-	// Inputs where the inline reader and PHP disagree today: [inline, PHP]
-	const DIFFERS = {
-		'1e3': ['1', '1000'],
-		'0x1A': ['0', ''],
-		BOLD: ['700', ''],
-	};
-
 	const cases = fixture.cases.filter((c) => 'fontWeight' in c.style.properties);
 
 	test('the fixture has weight cases (control)', () => {
 		expect(cases.length).toBeGreaterThan(10);
+		// The values the inline reader read differently before #387 (1, 0
+		// and 700) are still in the fixture
+		['1e3', '0x1A', 'BOLD', 'true', ' 600'].forEach((value) => {
+			expect(cases.some((c) => String(c.style.properties.fontWeight) === value)).toBe(true);
+		});
 	});
 
-	test.each(cases.filter((c) => !(String(c.style.properties.fontWeight) in DIFFERS)).map((c) => [c.label, c]))('%s', (label, c) => {
+	test.each(cases.map((c) => [c.label, c]))('%s', (label, c) => {
 		expect(inline(c)).toBe(phpWeight(c));
-	});
-
-	test.each(Object.entries(DIFFERS))('differs: %s', (value, [fromInline, fromPhp]) => {
-		const c = cases.find((x) => String(x.style.properties.fontWeight) === value);
-		expect(c).toBeDefined();
-		expect(phpWeight(c)).toBe(fromPhp);
-		expect(inline(c)).toBe(fromInline);
 	});
 });
