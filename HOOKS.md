@@ -910,7 +910,7 @@ The bundled Variable Fonts module uses this to hide the weight checkboxes again 
 
 #### `typost_inline_modal_opened`
 
-Fired when the inline editor modal opens.
+Fired when the inline editor modal opens. It also fires when the modal opens again after a panel that closed it (the Glyphs panel, the style browser) is closed. *Since 2.4.0* (#507), `paragraphStyleId` and `animationId` are then the selection's, as on the first open; `selectedText` is `''` in that case.
 
 ```javascript
 window.typostHooks.addAction('typost_inline_modal_opened', function(state) {
