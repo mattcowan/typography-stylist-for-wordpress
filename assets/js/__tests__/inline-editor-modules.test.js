@@ -134,12 +134,18 @@ describe('extension bridge', () => {
 		const self = {
 			_isMounted: true,
 			state: { isOpen: false, paragraphStyleId: 0, animationId: 0 },
-			getActiveStyleId: () => '7',
-			getActiveAnimationId: () => 3,
+			getActiveStyleId: jest.fn(() => '7'),
+			getActiveAnimationId: jest.fn(() => 3),
 			setState: jest.fn(function(update, done) { this.state = Object.assign({}, this.state, update); done(); }),
 		};
 		createPanelClosedHandler(self)('inline', { range: { start: 2, end: 5 } });
 		expect(self.state).toMatchObject({ isOpen: true, paragraphStyleId: '7', animationId: 3 });
+		// Both are read at the range the panel saved, in case the live
+		// selection collapsed while focus was in the panel
+		expect(self.getActiveStyleId).toHaveBeenCalledWith({ start: 2, end: 5 });
+		expect(self.getActiveAnimationId).toHaveBeenCalledWith({ start: 2, end: 5 });
+		createPanelClosedHandler(self)('inline', {});
+		expect(self.getActiveStyleId).toHaveBeenLastCalledWith(null);
 		expect(opened).toHaveBeenCalledWith(expect.objectContaining({ paragraphStyleId: '7', animationId: 3 }));
 
 		// Text with no style or animation reopens with none, whatever the
