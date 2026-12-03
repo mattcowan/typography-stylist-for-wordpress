@@ -83,15 +83,25 @@ function createStateProviderFilter(self) {
 
 /**
  * Which property changes a typost-apply-block-properties event records, so
- * mixed selections only get those patched per-run. Style/animation ids
- * and features reset to wholesale (extensions own the full format).
+ * mixed selections only get those patched per-run. A style id (a style
+ * apply or Detach) resets to wholesale: a style replaces the styling.
  *
- * @param {Object} detail Event detail
- * @param {Object} props  detail.properties
+ * Animation ids and features also reset to wholesale (extensions own the
+ * full format), except on text in a paragraph style span (#468): there
+ * they are changes on the span, as a preset's are, so the span keeps its
+ * style and its earlier changes. The animation id is recorded here; the
+ * caller records the features as toggles (buildFeatureListToggles()).
+ *
+ * @param {Object}  detail        Event detail
+ * @param {Object}  props         detail.properties
+ * @param {boolean} [onStyleSpan] The selection is one style span (findStyleSpanTarget())
  * @return {?string[]} Keys to record, in order, or null to reset the pending changes
  */
-function resolveApplyEventChanges(detail, props) {
-    if (detail.paragraphStyleId !== undefined || detail.animationId !== undefined || props.features !== undefined) {
+function resolveApplyEventChanges(detail, props, onStyleSpan) {
+    if (detail.paragraphStyleId !== undefined) {
+        return null;
+    }
+    if (!onStyleSpan && (detail.animationId !== undefined || props.features !== undefined)) {
         return null;
     }
     const keys = [];
@@ -103,6 +113,7 @@ function resolveApplyEventChanges(detail, props) {
     if (props.letterSpacing !== undefined) { keys.push('letterSpacing'); }
     if (props.lineHeight !== undefined) { keys.push('lineHeight'); }
     if (props.fontVariationSettings !== undefined) { keys.push('fontVariationSettings'); }
+    if (detail.animationId !== undefined) { keys.push('animationId'); }
     return keys;
 }
 
@@ -167,12 +178,21 @@ function createApplyBlockPropertiesHandler(self) {
                 return;
             }
             // Record which properties this event changes so mixed
-            // selections only get those patched per-run.
-            const changes = resolveApplyEventChanges(e.detail, props);
+            // selections only get those patched per-run. On text in a
+            // paragraph style span, features and an animation id are
+            // changes on the span too, as a preset's are (#468); read
+            // before the event's state is set.
+            const styleSpan = e.detail.paragraphStyleId === undefined && typeof self.getStyleSpanTarget === 'function'
+                ? self.getStyleSpanTarget()
+                : null;
+            const changes = resolveApplyEventChanges(e.detail, props, !!styleSpan);
             if (changes === null) {
                 self._resetPendingChanges();
             } else {
                 changes.forEach(function(key) { self._recordChange(key); });
+                if (styleSpan && props.features !== undefined) {
+                    self._recordFeatureList(styleSpan, props.features);
+                }
             }
             // Three states (PR #194 review): a truthy weight from an
             // extension counts as picked and is written; a falsy one is
@@ -188,6 +208,11 @@ function createApplyBlockPropertiesHandler(self) {
             self.setState(buildApplyEventState(e.detail, props, self.state, function(fontId) {
                 return self.resolveFontFamily(fontId);
             }), function() {
+                // Nothing to change on the style span: a rebuild would
+                // drop its earlier changes (#468)
+                if (styleSpan && !self._hasPendingChanges()) {
+                    return;
+                }
                 self._doApplyFeatures();
             });
         }

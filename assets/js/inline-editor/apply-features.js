@@ -201,6 +201,11 @@ function buildPatchFromPending(state, pending, clearWeight) {
         dataAttrs['data-font-variation-settings'] = safeSettings || null;
         styleDecls['font-variation-settings'] = safeSettings || null;
     }
+    if (pending.keys.has('animationId')) {
+        // Recorded only for text in a style span (#468): an extension's
+        // animation ID is a data attribute, with no declaration
+        dataAttrs['data-animation-id'] = state.animationId ? String(state.animationId) : null;
+    }
 
     return {
         dataAttrs: dataAttrs,
@@ -312,6 +317,127 @@ function sameFeatures(dataFeatures, tags) {
 }
 
 /**
+ * Whether any property change is pending.
+ *
+ * @param {?Object} pending { keys: Set, featureToggles: [] }
+ * @return {boolean} Whether a key or a feature toggle is recorded
+ */
+function hasPendingChanges(pending) {
+    return !!pending && (pending.keys.size > 0 || pending.featureToggles.length > 0);
+}
+
+/**
+ * The paragraph style span that a preset, or an extension's features or
+ * animation ID, change as the author's own changes (#468): the format at the
+ * selection, when it is a style span whose style the popover shows
+ * (isStyleSpanChange()) and the selection is not mixed. The apply then takes
+ * the style span patch of _doApplyFeatures(), which needs the three shared
+ * helpers checked here.
+ *
+ * A mixed selection, text with no style, and a selection whose style the
+ * popover does not show (Detach set it to 0) give null: the caller applies
+ * wholesale, as before.
+ *
+ * @param {?Object}  value           RichText value (formats, start, end)
+ * @param {Object}   state           Component state (paragraphStyleId,
+ *                                   savedSelectionStart, savedSelectionEnd)
+ * @param {string}   formatType      Format type name
+ * @param {Function} getActiveFormat wp.richText.getActiveFormat
+ * @param {Object}   shared          window.typostSharedUtils (or {})
+ * @return {?Object} The span's attributes, or null
+ */
+function findStyleSpanTarget(value, state, formatType, getActiveFormat, shared) {
+    if (!value || !shared || !shared.patchTypostFormatAttributes || !shared.parseStyleString || !shared.buildStyleString) {
+        return null;
+    }
+    const { savedSelectionStart, savedSelectionEnd } = state;
+    const selectionLost = isSelectionLost(value, savedSelectionStart, savedSelectionEnd);
+    const format = findSelectionFormat(value, selectionLost, savedSelectionStart, formatType, getActiveFormat);
+    const spanAttrs = format && format.attributes;
+    if (!isStyleSpanChange(state, spanAttrs, true)) {
+        return null;
+    }
+    // The same test as the mixed patch in _doApplyFeatures(), which runs first
+    const start = selectionLost ? savedSelectionStart : value.start;
+    const end = selectionLost ? savedSelectionEnd : value.end;
+    if (shared.isMixedFormatSelection && Number.isFinite(start) && Number.isFinite(end) && start !== end &&
+        shared.isMixedFormatSelection(value.formats, start, end, formatType)) {
+        return null;
+    }
+    return spanAttrs;
+}
+
+/**
+ * The feature toggles that give a style span a new feature list (#468): off
+ * for each feature the span shows now that the list does not have, then on
+ * for each feature of the list. A preset, or an extension's features, is a
+ * complete list, so it replaces the features; the toggles go through the
+ * same patch as the modal's own (buildStyleSpanAttributes()), so the list
+ * of the style gives the features back to the style.
+ *
+ * The features the span shows are read as buildStyleSpanAttributes() reads
+ * them (the style's current features, unless the span declares its own),
+ * plus the modal's, which hold a toggle not applied yet.
+ *
+ * @param {Object}    spanAttrs Attributes of the style span
+ * @param {Array}     styles    Stored styles (typostData.paragraphStyles)
+ * @param {?string[]} features  The new list (a missing list is empty)
+ * @param {string[]}  [shown]   The modal's features (state.selectedFeatures)
+ * @return {Array<{tag: string, enabled: boolean}>} Toggles, in order
+ */
+function buildFeatureListToggles(spanAttrs, styles, features, shown) {
+    const next = (Array.isArray(features) ? features : []).map(String).filter(Boolean);
+    const current = String(resolveStyleSpanAttributes(spanAttrs, styles)['data-features'] || '')
+        .split(',').map((tag) => tag.trim()).filter(Boolean)
+        .concat((Array.isArray(shown) ? shown : []).map(String));
+    const toggles = [];
+    const seen = {};
+    current.forEach((tag) => {
+        if (!seen[tag] && next.indexOf(tag) === -1) {
+            seen[tag] = true;
+            toggles.push({ tag: tag, enabled: false });
+        }
+    });
+    next.forEach((tag) => {
+        if (!seen[tag]) {
+            seen[tag] = true;
+            toggles.push({ tag: tag, enabled: true });
+        }
+    });
+    return toggles;
+}
+
+/**
+ * The changes a preset makes on text in a style span (#468): its features
+ * replace the span's feature list, and its font is a change only when it
+ * differs from the font the text has (resolvePresetFontState() keeps the
+ * font and the axes for a preset with no font or the same font, #240). The
+ * span keeps its style and every earlier change the preset does not set.
+ *
+ * @param {Object} preset    Preset ({ features, fontFamily? })
+ * @param {Object} current   Component state before the preset
+ * @param {Object} fontState From resolvePresetFontState()
+ * @param {Object} spanAttrs Attributes of the style span
+ * @param {Array}  styles    Stored styles (typostData.paragraphStyles)
+ * @return {{keys: string[], featureToggles: Array}} Changes to record
+ */
+function buildPresetStyleSpanChanges(preset, current, fontState, spanAttrs, styles) {
+    const keys = [];
+    const currentId = (current && current.selectedFontId) || 0;
+    const nextId = fontState.selectedFontId || 0;
+    const fontChanged = nextId
+        ? nextId !== currentId
+        : (!!currentId || (fontState.selectedFont || '') !== ((current && current.selectedFont) || ''));
+    if (fontChanged) {
+        keys.push('font');
+    }
+    return {
+        keys: keys,
+        featureToggles: buildFeatureListToggles(spanAttrs, styles, preset && preset.features, current && current.selectedFeatures)
+    };
+}
+
+/**
  * Patch each formatting run of a mixed selection: only the properties
  * changed since the last apply, leaving everything else about each run
  * untouched. A run whose patch leaves nothing loses the format. A run in a
@@ -359,5 +485,9 @@ module.exports = {
     buildPatchFromPending: buildPatchFromPending,
     isStyleSpanChange: isStyleSpanChange,
     buildStyleSpanAttributes: buildStyleSpanAttributes,
+    hasPendingChanges: hasPendingChanges,
+    findStyleSpanTarget: findStyleSpanTarget,
+    buildFeatureListToggles: buildFeatureListToggles,
+    buildPresetStyleSpanChanges: buildPresetStyleSpanChanges,
     applyPatchToRuns: applyPatchToRuns
 };

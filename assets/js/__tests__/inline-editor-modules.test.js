@@ -45,6 +45,18 @@ describe('extension bridge', () => {
 		expect(resolveApplyEventChanges({}, { features: [] })).toBeNull();
 	});
 
+	test('on a style span, features and an animation are changes on the span; a style still resets (#468)', () => {
+		expect(resolveApplyEventChanges({}, { features: ['dlig'] }, true)).toEqual([]);
+		expect(resolveApplyEventChanges({ animationId: 7 }, { fontId: 3 }, true)).toEqual(['font', 'animationId']);
+		expect(resolveApplyEventChanges({ animationId: 0 }, {}, true)).toEqual(['animationId']);
+		// A style id replaces the styling wherever it is sent, Detach (0) too
+		expect(resolveApplyEventChanges({ paragraphStyleId: 4 }, { features: ['dlig'] }, true)).toBeNull();
+		expect(resolveApplyEventChanges({ paragraphStyleId: 0 }, {}, true)).toBeNull();
+		// Not on a style span: as before
+		expect(resolveApplyEventChanges({}, { features: ['dlig'] }, false)).toBeNull();
+		expect(resolveApplyEventChanges({ animationId: 7 }, {}, false)).toBeNull();
+	});
+
 	test('other properties are recorded in a fixed order', () => {
 		expect(resolveApplyEventChanges({}, {
 			fontVariationSettings: '', lineHeight: 1, letterSpacing: 0, fontSizeMax: 40, fakeSmallCaps: false, fontStyle: '', fontWeight: '', fontId: 3,
