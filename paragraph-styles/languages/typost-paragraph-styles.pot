@@ -432,6 +432,20 @@ msgstr ""
 msgid "A chain of Based On styles can hold at most %d styles."
 msgstr ""
 
+#. translators: 1: the chosen font weight, for example 700; 2: the weight of the font that the page shows instead, for example 400
+#: assets/js/admin.js:364
+#, js-format
+msgid "This font has no %1$s weight. The page shows its nearest weight, %2$s."
+msgstr ""
+
+#: assets/js/admin.js:422
+msgid "This font has no italic face. The page shows the upright face."
+msgstr ""
+
+#: assets/js/admin.js:423
+msgid "While Boldguard is on, a font with no italic face shows the upright face."
+msgstr ""
+
 #: assets/js/admin.js:548
 msgid "Enter a name for the style."
 msgstr ""
@@ -557,15 +571,17 @@ msgstr ""
 msgid "To change this style on all pages, change this block. Then click “Update Style”."
 msgstr ""
 
-#: assets/js/editor.js:1146
-msgid "To change this style on all pages, change the text. Then click “Update Style”."
-msgstr ""
-
 #: assets/js/editor.js:636
 #: assets/js/editor.js:706
 #: assets/js/editor.js:720
 #: assets/js/editor.js:1362
 msgid "Paragraph Style"
+msgstr ""
+
+#. translators: %s: paragraph style name.
+#: assets/js/editor.js:1476
+#, js-format
+msgid "Editing the style “%s”. Changes apply to all pages when you save."
 msgstr ""
 
 #: assets/js/editor.js:1162
@@ -577,6 +593,14 @@ msgstr ""
 #: assets/js/editor.js:715
 #: assets/js/editor.js:1379
 msgid "Browse styles…"
+msgstr ""
+
+#: assets/js/editor.js:1498
+msgid "Edit Style"
+msgstr ""
+
+#: assets/js/editor.js:1506
+msgid "Save Style…"
 msgstr ""
 
 #: assets/js/editor.js:1178
@@ -1466,9 +1490,9 @@ msgid "Some indents or spacing now follow the text size as it changes with the s
 msgstr ""
 
 #. translators: %s: paragraph style name.
-#: assets/js/editor.js:897
+#: assets/js/editor.js:1152
 #, js-format
-msgid "This text is different from the style “%s”. To change the style, use “Update Style” at the top of this dialog."
+msgid "This text is different from the style “%s”. To change the style, use “Edit Style” at the top of this dialog."
 msgstr ""
 
 #: assets/js/editor.js:208

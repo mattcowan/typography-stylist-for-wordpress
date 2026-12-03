@@ -880,6 +880,37 @@ msgstr "Registrar automáticamente las fuentes recién subidas en la biblioteca 
 msgid "When enabled, the plugin also registers fonts from new webfont kits in the WordPress Font Library, so WordPress can use them like any other Library font. Either way, the plugin’s --font-N variables keep working, so existing content does not change. To register fonts that you uploaded before, go to the Custom Fonts tab. You can register them one at a time or all together."
 msgstr "Si está activado, el plugin también registra las fuentes de los nuevos kits de fuentes web en la Biblioteca de fuentes de WordPress, para que WordPress pueda usarlas como cualquier otra fuente de la Biblioteca. En ambos casos, las variables --font-N del plugin siguen funcionando, por lo que el contenido existente no cambia. Para registrar las fuentes que subiste antes, ve a la pestaña Fuentes Personalizadas. Puedes registrarlas de una en una o todas juntas."
 
+#: includes/admin-page.php:1384
+msgid "Adobe Fonts Loading"
+msgstr "Carga de Adobe Fonts"
+
+#: includes/admin-page.php:1389
+#: includes/class-typost-admin-options.php:81
+msgid "Adobe Fonts loading"
+msgstr "Carga de Adobe Fonts"
+
+#: includes/admin-page.php:1392
+#: includes/class-typost-admin-options.php:85
+msgid "Wait for the font"
+msgstr "Esperar a la fuente"
+
+#: includes/admin-page.php:1397
+#: includes/class-typost-admin-options.php:86
+msgid "Show text first"
+msgstr "Mostrar primero el texto"
+
+#: includes/admin-page.php:1401
+msgid "“Wait for the font” (the default): the browser shows a page only after its Adobe Fonts stylesheets have loaded. “Show text first”: the browser shows the page before they load. Text in an Adobe font then shows in its fallback font and changes to the Adobe font when the font loads. A page that uses an Adobe font for fit-to-width text or a First Letter Hang still waits for that font, because those sizes were measured with the real font."
+msgstr "«Esperar a la fuente» (por defecto): el navegador muestra una página solo cuando se han cargado sus hojas de estilos de Adobe Fonts. «Mostrar primero el texto»: el navegador muestra la página antes de que se carguen. El texto en una fuente de Adobe se muestra entonces con su fuente de respaldo y cambia a la fuente de Adobe cuando esta se carga. Una página que usa una fuente de Adobe para texto ajustado al ancho o para un Desborde de la Primera Letra sigue esperando a esa fuente, porque esos tamaños se midieron con la fuente real."
+
+#: includes/admin-page.php:1402
+msgid "The font-display setting of each project in Adobe Fonts also has an effect. With “auto” or “block”, the browser can hide text in that font for up to 3 seconds. With “swap” or “fallback”, it shows the fallback font immediately."
+msgstr "El ajuste font-display de cada proyecto en Adobe Fonts también influye. Con «auto» o «block», el navegador puede ocultar el texto en esa fuente hasta 3 segundos. Con «swap» o «fallback», muestra la fuente de respaldo de inmediato."
+
+#: includes/admin-page.php:1403
+msgid "“Show text first” adds a one-line JavaScript handler (an onload attribute) to each Adobe Fonts stylesheet link. A strict Content Security Policy blocks inline handlers, and then the Adobe fonts do not show. Do not use this choice on such a site."
+msgstr "«Mostrar primero el texto» añade un controlador JavaScript de una línea (un atributo onload) a cada enlace de hoja de estilos de Adobe Fonts. Una política de seguridad de contenido (Content Security Policy) estricta bloquea los controladores en línea, y entonces las fuentes de Adobe no se muestran. No uses esta opción en un sitio así."
+
 #: includes/admin-page.php:1403
 msgid "Save Options"
 msgstr "Guardar opciones"
@@ -2312,6 +2343,17 @@ msgstr "Tu selección corta una palabra. Los lectores de pantalla suelen leer bi
 msgid "Block could not be converted. Features were applied directly."
 msgstr "El bloque no pudo ser convertido. Las características se aplicaron directamente."
 
+#: assets/js/block-editor.js:2424
+msgid "You can convert the block when you have saved or canceled the style edit."
+msgstr "Podrás convertir el bloque cuando hayas guardado o cancelado la edición del estilo."
+
+#. translators: 1: the chosen font weight, for example 700; 2: the weight of the font that the page shows instead, for example 400
+#: assets/js/block-editor.js
+#: blocks/typography-stylist/build/index.js:4
+#, js-format
+msgid "This font has no %1$s weight. The page shows its nearest weight, %2$s."
+msgstr "Esta fuente no tiene el peso %1$s. La página muestra su peso más cercano, %2$s."
+
 #. translators: %s: OpenType feature name.
 #: assets/js/block-editor.js:3335
 #, js-format
@@ -2417,6 +2459,21 @@ msgstr "Cursiva"
 #: blocks/typography-stylist/build/index.js:7
 msgid "Visual style only. This uses the font’s italic face and does not add emphasis. To add semantic emphasis that screen readers can announce, use the editor’s Italic button instead."
 msgstr "Solo estilo visual. Usa la variante cursiva de la fuente y no añade énfasis. Para añadir un énfasis semántico que los lectores de pantalla puedan anunciar, usa en su lugar el botón Cursiva del editor."
+
+#: assets/js/block-editor.js
+#: blocks/typography-stylist/build/index.js:3
+msgid "This font has no italic face. The page shows the upright face."
+msgstr "Esta fuente no tiene variante cursiva. La página muestra la variante recta."
+
+#: assets/js/block-editor.js
+#: blocks/typography-stylist/build/index.js:3
+msgid "To add semantic emphasis that screen readers can announce, use the editor’s Italic button instead."
+msgstr "Para añadir un énfasis semántico que los lectores de pantalla puedan anunciar, usa en su lugar el botón Cursiva del editor."
+
+#: assets/js/block-editor.js
+#: blocks/typography-stylist/build/index.js:3
+msgid "While Boldguard is on, a font with no italic face shows the upright face."
+msgstr "Mientras Boldguard está activado, una fuente sin variante cursiva muestra la variante recta."
 
 #: assets/js/block-editor.js:3950
 #: assets/js/block-editor.js:3952
@@ -3044,6 +3101,19 @@ msgstr "Este tamaño no se duplica cuando un lector amplía la página al 500%%.
 #: includes/admin-page.php:1334
 msgid "With this setting on, new font sizes do not grow with browser zoom: a new responsive size keeps the slope you set and may not double at 500% zoom, and fit-to-width lines keep the same size on screen."
 msgstr "Con este ajuste activado, los nuevos tamaños de fuente no crecen con el zoom del navegador: un nuevo tamaño fluido mantiene la pendiente que ajustas y puede no duplicarse con un zoom del 500 %, y las líneas ajustadas al ancho mantienen el mismo tamaño en pantalla."
+
+#: includes/admin-page.php:1342
+msgid "Fake Bold and Italic"
+msgstr "Negrita y cursiva simuladas"
+
+#: includes/admin-page.php:1354
+#: includes/class-typost-admin-options.php:71
+msgid "Boldguard: show only the real faces of a font"
+msgstr "Boldguard: mostrar solo las variantes reales de una fuente"
+
+#: includes/admin-page.php:1357
+msgid "When a font has no face for a weight or for italic, the browser draws a fake bold or a fake italic, which looks thick or slanted and uneven. When this setting is on (the default), the browser does not do this for text that Typography Stylist styles, and shows the nearest real face of the font instead. The weight controls also tell you when the font has no face for the weight you choose, and name the weight the page shows. A font with no list of weights gets no message. Turn this off to let the browser draw fake bold and italic again. Saved content does not change."
+msgstr "Cuando una fuente no tiene variante para un peso o para la cursiva, el navegador dibuja una negrita o una cursiva simuladas, que se ven gruesas o inclinadas e irregulares. Cuando este ajuste está activado (por defecto), el navegador no lo hace en el texto al que Typography Stylist da estilo, y muestra en su lugar la variante real más cercana de la fuente. Los controles de peso también te indican cuándo la fuente no tiene variante para el peso que eliges, y nombran el peso que muestra la página. Una fuente sin lista de pesos no recibe ningún mensaje. Desactiva este ajuste para que el navegador vuelva a dibujar negrita y cursiva simuladas. El contenido guardado no cambia."
 
 #: assets/js/block-editor.js:3910
 #: assets/js/block-editor.js:3912
