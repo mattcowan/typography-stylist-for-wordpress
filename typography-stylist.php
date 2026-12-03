@@ -783,9 +783,18 @@ class Typost {
      *
      * Adds each removed callback again, the last removed first, and puts it
      * back at its place among the callbacks of its priority (a callback
-     * added during the render comes after them). Removes the rules that the
-     * render added to the style engine's `block-supports` store; a rule that
-     * was there before stays. Called from the `finally` block of
+     * added during the render comes after them). If the render runs inside
+     * an apply_filters() of one of these hooks, add_filter() and
+     * remove_filter() update the running iteration
+     * (WP_Hook::resort_active_iterations()), and the reorder only changes
+     * the order of keys in a priority that exists: the foreach that
+     * WP_Hook::apply_filters() runs over a priority works on its own copy
+     * of that array, so the reorder does not change the callbacks it runs.
+     * Removes the rules that the render added to the style engine's
+     * `block-supports` store; a rule that was there before stays, with any
+     * declarations the render added to it (core's gallery and navigation
+     * rules take a new class for each render, so they are always new).
+     * Called from the `finally` block of
      * render_content_for_detection(), so it also runs when the render throws.
      *
      * @since 2.4.0
