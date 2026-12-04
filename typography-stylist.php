@@ -1759,6 +1759,7 @@ class Typost {
      *                                    by WordPress); since 2.3.0
      * @return string Transient key. Under a persistent object cache it also
      *                hashes the `typost_font_css` generation (since 2.4.0).
+     *                It always hashes TYPOST_VERSION (since 2.4.0, #549).
      */
     private function get_font_css_cache_key($used_font_families, $used_font_ids, $load_settings, $library_printed_ids = array(), $adopted_face_slugs = array()) {
         $used_font_ids = array_map('intval', (array) $used_font_ids);
@@ -1771,8 +1772,8 @@ class Typost {
         sort($adopted_face_slugs);
         $key_input = serialize($used_font_families) . serialize($used_font_ids) . serialize($load_settings) . serialize($library_printed_ids);
         if (!empty($adopted_face_slugs)) {
-            // Appended only when present so keys for pages without adopted
-            // fonts are unchanged from 2.2.x. The face version rotates every
+            // Appended only when present, so pages without adopted fonts do
+            // not depend on the face version. The face version rotates every
             // key that carries adopted faces when a wp_font_face post is saved
             // (on_wp_font_face_saved()), instead of a wildcard delete + flush.
             $key_input .= serialize($adopted_face_slugs) . '|' . (string) get_option('typost_font_face_version', '0');
@@ -1787,6 +1788,10 @@ class Typost {
         if (wp_using_ext_object_cache()) {
             $key_input .= '|' . wp_cache_get_last_changed('typost_font_css');
         }
+        // The plugin version goes inside the hash too (#549): an update can
+        // change how the CSS is built, so it starts with new keys. Rows under
+        // the old keys expire within DAY_IN_SECONDS.
+        $key_input .= '|' . TYPOST_VERSION;
         return 'typost_font_css_' . md5($key_input);
     }
 
@@ -2265,8 +2270,9 @@ class Typost {
             return '';
         }
 
-        // Cache combined font CSS
-        $cache_key = 'typost_admin_font_css';
+        // Cache combined font CSS. The key carries the plugin version, so an
+        // update builds the CSS again (#549).
+        $cache_key = 'typost_admin_font_css_' . TYPOST_VERSION;
         $combined_css = get_transient($cache_key);
 
         if (false === $combined_css) {
@@ -3396,9 +3402,9 @@ class Typost {
 
         // Clear all font CSS caches
         delete_transient('typost_combined_font_css');
-        delete_transient('typost_admin_font_css');
-        delete_transient('typost_editor_font_css');
-        delete_transient('typost_block_font_css');
+        delete_transient('typost_admin_font_css_' . TYPOST_VERSION);
+        delete_transient('typost_editor_font_css_' . TYPOST_VERSION);
+        delete_transient('typost_block_font_css_' . TYPOST_VERSION);
         delete_transient('typost_css_variable_decls');
 
         // Clear per-page font caches (all cached variations)
@@ -3959,9 +3965,9 @@ class Typost {
      * @since 2.3.0
      */
     private function invalidate_font_face_css() {
-        delete_transient('typost_admin_font_css');
-        delete_transient('typost_editor_font_css');
-        delete_transient('typost_block_font_css');
+        delete_transient('typost_admin_font_css_' . TYPOST_VERSION);
+        delete_transient('typost_editor_font_css_' . TYPOST_VERSION);
+        delete_transient('typost_block_font_css_' . TYPOST_VERSION);
         // A UUID rather than a timestamp: two saves in the same instant
         // must not share a version (PR #194 review)
         update_option('typost_font_face_version', wp_generate_uuid4(), false);

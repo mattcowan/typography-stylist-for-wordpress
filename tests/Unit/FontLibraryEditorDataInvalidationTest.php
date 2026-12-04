@@ -119,8 +119,8 @@ class FontLibraryEditorDataInvalidationTest extends TestCase {
         $plugin->on_wp_font_face_saved(902, $this->makePost('wp_font_face'), false);
 
         // The three static CSS transients go by name (object-cache safe) …
-        foreach (array('typost_admin_font_css', 'typost_editor_font_css', 'typost_block_font_css') as $key) {
-            $this->assertContains($key, $deleted);
+        foreach (array('typost_admin_font_css_', 'typost_editor_font_css_', 'typost_block_font_css_') as $key) {
+            $this->assertContains($key . TYPOST_VERSION, $deleted);
         }
         // … the per-page frontend keys rotate through the face version …
         $this->assertArrayHasKey('typost_font_face_version', $updated);
@@ -144,8 +144,8 @@ class FontLibraryEditorDataInvalidationTest extends TestCase {
         $plugin = $this->getPluginInstance();
         $plugin->on_wp_font_family_deleted(908, $this->makePost('wp_font_face'));
 
-        foreach (array('typost_admin_font_css', 'typost_editor_font_css', 'typost_block_font_css') as $key) {
-            $this->assertContains($key, $deleted);
+        foreach (array('typost_admin_font_css_', 'typost_editor_font_css_', 'typost_block_font_css_') as $key) {
+            $this->assertContains($key . TYPOST_VERSION, $deleted);
         }
         $this->assertArrayHasKey('typost_font_face_version', $updated);
         $this->assertSame(array(), $this->editorDataDeletes(), 'a face deletion does not touch the editor data transients');
