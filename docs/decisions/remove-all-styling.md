@@ -84,7 +84,7 @@ Measured: a source with a plugin span, bold, an em inside a link and a br stores
 ## Known, not fixed
 
 - Core hides the block toolbar on an empty default Paragraph, so the switcher and the inline button cannot be reached there; authors use List View or the sidebar.
-- A whole-block Convert to block of a source with text still stores the dialog's slider defaults `fontSizePreferred: 24` / `fontSizeMax: 32`; nothing renders while the size is `inherit`, but a later switch to Responsive starts at 24/32.
+- Fixed in #421: a whole-block Convert to block of a source with text stored the dialog's slider defaults `fontSizePreferred: 24` / `fontSizeMax: 32`, and a later switch to Responsive started at 24/32. Now `buildConvertBlockAttributes()` stores the three slider values only with a responsive or fit size (the sizes `save()` reads them for). With inherit or a fixed size a new block keeps the block's 16/32/64, and an existing block its own values.
 - `index.js` builds the heading tag as `'h' + attributes.level`, which gives `'hundefined'` with no level (an older pattern, reused).
 
 ## Traps

@@ -120,8 +120,11 @@ function resolveApplyWeightChoice(detail) {
  * weight travels (a core heading is bold because of theme CSS, and the block
  * would otherwise render at its '400' default). With the whole block (or
  * nothing) selected the modal's settings become the block's settings, as
- * before. Updating an existing Typography Stylist block from a partial
- * selection changes its content only.
+ * before, except the three slider values, which go to the block only with a
+ * responsive or fit size (#421): otherwise a new block keeps the block's
+ * defaults and an existing block its own values. Updating an existing
+ * Typography Stylist block from a partial selection changes its content
+ * only.
  *
  * @param {object}  args                  Inputs.
  * @param {boolean} args.partialSelection True when a range of text is selected.
@@ -183,9 +186,15 @@ function buildConvertBlockAttributes(args) {
 	attrs.features = state.selectedFeatures || [];
 	attrs.fontFamily = state.selectedFont || '';
 	attrs.fontSize = state.fontSize || 'inherit';
-	attrs.fontSizeMin = state.fontSizeMin;
-	attrs.fontSizePreferred = state.fontSizePreferred;
-	attrs.fontSizeMax = state.fontSizeMax;
+	// The three slider values only with a size that uses them (#421). With
+	// inherit or a fixed size the dialog's own defaults (16/24/32) would
+	// replace the block's 16/32/64 on a new block, and the author's values
+	// on an existing one, unseen until the size became Responsive.
+	if (sizeUsesSliderValues(attrs.fontSize)) {
+		attrs.fontSizeMin = state.fontSizeMin;
+		attrs.fontSizePreferred = state.fontSizePreferred;
+		attrs.fontSizeMax = state.fontSizeMax;
+	}
 	attrs.fontWeight = a.isNewBlock ? (a.effectiveWeight || state.fontWeight || '400') : (state.fontWeight || '400');
 	attrs.letterSpacing = state.letterSpacing || 0;
 	attrs.lineHeight = state.lineHeight || 0;
@@ -210,6 +219,21 @@ function buildConvertBlockAttributes(args) {
 		setNewBlockFontSizeUnit(attrs, a.fontSizeUnit);
 	}
 	return attrs;
+}
+
+/**
+ * Whether a block font size uses the three slider values (#421).
+ *
+ * The block's save() builds a clamp() from fontSizeMin, fontSizePreferred
+ * and fontSizeMax for 'responsive', and for 'fit' (its fallback size). An
+ * inherit size writes no size and a fixed size ('64') writes a length, so
+ * the slider values mean nothing there.
+ *
+ * @param {*} size Block font size value.
+ * @return {boolean} True for 'responsive' and 'fit'.
+ */
+function sizeUsesSliderValues(size) {
+	return size === 'responsive' || size === 'fit';
 }
 
 /**
