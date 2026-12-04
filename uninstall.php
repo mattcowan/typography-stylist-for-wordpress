@@ -83,6 +83,16 @@ delete_transient('typost_combined_font_css');
 delete_transient('typost_admin_font_css');
 delete_transient('typost_editor_font_css');
 delete_transient('typost_block_font_css');
+// Since 2.4.0 these three keys end with the plugin version (#549)
+foreach (array('typost_admin_font_css_', 'typost_editor_font_css_', 'typost_block_font_css_') as $typost_font_css_prefix) {
+    $wpdb->query(
+        $wpdb->prepare(
+            "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s",
+            $wpdb->esc_like('_transient_' . $typost_font_css_prefix) . '%',
+            $wpdb->esc_like('_transient_timeout_' . $typost_font_css_prefix) . '%'
+        )
+    );
+}
 // --font-N declarations: the list since 2.4.0, the joined string before
 delete_transient('typost_css_variable_decls');
 delete_transient('typost_css_variables');

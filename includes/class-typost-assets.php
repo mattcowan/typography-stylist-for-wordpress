@@ -472,8 +472,10 @@ class Typost_Assets {
         // Cache combined font CSS. Adopted Library fonts are included
         // unconditionally here (the iframe only receives WordPress's own
         // @font-face for ACTIVATED families; a duplicate for one that is
-        // activated is harmless), so the static cache key stays valid.
-        $cache_key = 'typost_block_font_css';
+        // activated is harmless), so the static cache key stays valid. The
+        // key carries the plugin version, so an update builds the CSS again
+        // (#549).
+        $cache_key = 'typost_block_font_css_' . TYPOST_VERSION;
         $combined_css = get_transient($cache_key);
 
         if (false === $combined_css) {
@@ -514,8 +516,9 @@ class Typost_Assets {
             return;
         }
 
-        // Cache combined font CSS
-        $cache_key = 'typost_editor_font_css';
+        // Cache combined font CSS. The key carries the plugin version, so an
+        // update builds the CSS again (#549).
+        $cache_key = 'typost_editor_font_css_' . TYPOST_VERSION;
         $combined_css = get_transient($cache_key);
 
         if (false === $combined_css) {

@@ -197,9 +197,12 @@ class FontSaveCacheGenerationTest extends TestCase {
         return $this->invokePrivate($plugin, 'get_font_css_cache_key', ['A Font'], [41], [41 => false]);
     }
 
-    /** The font CSS key name before #505, byte for byte. */
+    /**
+     * The font CSS key name before #505, byte for byte, with the plugin
+     * version that #549 adds at the end of the hashed input.
+     */
     private function legacyFontCssKey() {
-        return 'typost_font_css_' . md5(serialize(['A Font']) . serialize([41]) . serialize([41 => false]) . serialize([]));
+        return 'typost_font_css_' . md5(serialize(['A Font']) . serialize([41]) . serialize([41 => false]) . serialize([]) . '|' . TYPOST_VERSION);
     }
 
     /** Whether the generation of $group is gone from the object cache. */
@@ -229,6 +232,65 @@ class FontSaveCacheGenerationTest extends TestCase {
     public function test_without_a_persistent_object_cache_the_font_css_key_is_the_old_name() {
         $this->assertSame($this->legacyFontCssKey(), $this->fontCssKey($this->plugin()));
         $this->assertSame(0, $this->generations, 'No generation is read without a persistent object cache');
+    }
+
+    public function test_the_font_css_key_hashes_the_plugin_version() {
+        // Without the version, the same page gets the key of the code before
+        // the update (#549).
+        $without_version = 'typost_font_css_' . md5(serialize(['A Font']) . serialize([41]) . serialize([41 => false]) . serialize([]));
+
+        $this->assertNotSame($without_version, $this->fontCssKey($this->plugin()));
+        $this->assertSame($this->legacyFontCssKey(), $this->fontCssKey($this->plugin()));
+    }
+
+    public function test_clear_caches_deletes_the_static_font_css_keys_of_this_version() {
+        $names = array('typost_admin_font_css_', 'typost_editor_font_css_', 'typost_block_font_css_');
+        foreach ($names as $name) {
+            set_transient($name . TYPOST_VERSION, '@font-face{old}');
+        }
+
+        $this->plugin()->clear_caches();
+
+        foreach ($names as $name) {
+            $this->assertFalse(get_transient($name . TYPOST_VERSION), $name . TYPOST_VERSION);
+        }
+        // The per-page keys keep their prefix, so the row delete finds them.
+        $this->assertStringStartsWith('typost_font_css_', $this->fontCssKey($this->plugin()));
+        $this->assertCount(1, $this->rowDeletes('typost_font_css_'));
+    }
+
+    public function test_the_static_font_css_keys_hold_the_plugin_version() {
+        // The admin preview, the editor canvas and the editor popover read
+        // and write their CSS under a key that ends with TYPOST_VERSION, and
+        // clear_caches() deletes that same key (#549).
+        $this->options['typost_custom_fonts'] = [[
+            'id' => 'kit-a-sans',
+            'name' => 'Kit Sans',
+            'font_id' => 41,
+            'css_content' => "@font-face{font-family:'Kit Sans';src:url('/wp-content/uploads/typography-stylist/fonts/kit-a/a.woff2')}",
+            'font_faces' => [['family' => 'Kit Sans', 'weight' => '400', 'style' => 'normal']],
+        ]];
+        Functions\when('wp_add_inline_style')->justReturn(true);
+        Functions\when('wp_register_style')->justReturn(true);
+        Functions\when('wp_enqueue_style')->justReturn(true);
+        Functions\when('post_type_exists')->justReturn(false);
+
+        $plugin = $this->plugin();
+        $plugin->get_admin_font_css();
+        $plugin->enqueue_custom_fonts_for_blocks();
+        $plugin->enqueue_custom_fonts_for_editor();
+
+        $written = array_values(array_filter(array_keys($this->transients), function ($name) {
+            return false !== strpos($name, '_font_css_');
+        }));
+        sort($written);
+        $this->assertSame(
+            ['typost_admin_font_css_' . TYPOST_VERSION, 'typost_block_font_css_' . TYPOST_VERSION, 'typost_editor_font_css_' . TYPOST_VERSION],
+            $written
+        );
+
+        $plugin->clear_caches();
+        $this->assertSame([], $this->transients, 'clear_caches() deletes every key the three paths wrote');
     }
 
     public function test_without_a_persistent_object_cache_the_editor_data_key_is_the_old_name() {

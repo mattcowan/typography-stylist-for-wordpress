@@ -1759,6 +1759,7 @@ class Typost {
      *                                    by WordPress); since 2.3.0
      * @return string Transient key. Under a persistent object cache it also
      *                hashes the `typost_font_css` generation (since 2.4.0).
+     *                It always hashes TYPOST_VERSION (since 2.4.0, #549).
      */
     private function get_font_css_cache_key($used_font_families, $used_font_ids, $load_settings, $library_printed_ids = array(), $adopted_face_slugs = array()) {
         $used_font_ids = array_map('intval', (array) $used_font_ids);
@@ -1771,8 +1772,8 @@ class Typost {
         sort($adopted_face_slugs);
         $key_input = serialize($used_font_families) . serialize($used_font_ids) . serialize($load_settings) . serialize($library_printed_ids);
         if (!empty($adopted_face_slugs)) {
-            // Appended only when present so keys for pages without adopted
-            // fonts are unchanged from 2.2.x. The face version rotates every
+            // Appended only when present, so pages without adopted fonts do
+            // not depend on the face version. The face version rotates every
             // key that carries adopted faces when a wp_font_face post is saved
             // (on_wp_font_face_saved()), instead of a wildcard delete + flush.
             $key_input .= serialize($adopted_face_slugs) . '|' . (string) get_option('typost_font_face_version', '0');
@@ -1787,6 +1788,10 @@ class Typost {
         if (wp_using_ext_object_cache()) {
             $key_input .= '|' . wp_cache_get_last_changed('typost_font_css');
         }
+        // The plugin version goes inside the hash too (#549): an update can
+        // change how the CSS is built, so it starts with new keys. Rows under
+        // the old keys expire within DAY_IN_SECONDS.
+        $key_input .= '|' . TYPOST_VERSION;
         return 'typost_font_css_' . md5($key_input);
     }
 
@@ -2265,8 +2270,9 @@ class Typost {
             return '';
         }
 
-        // Cache combined font CSS
-        $cache_key = 'typost_admin_font_css';
+        // Cache combined font CSS. The key carries the plugin version, so an
+        // update builds the CSS again (#549).
+        $cache_key = 'typost_admin_font_css_' . TYPOST_VERSION;
         $combined_css = get_transient($cache_key);
 
         if (false === $combined_css) {
@@ -3396,9 +3402,9 @@ class Typost {
 
         // Clear all font CSS caches
         delete_transient('typost_combined_font_css');
-        delete_transient('typost_admin_font_css');
-        delete_transient('typost_editor_font_css');
-        delete_transient('typost_block_font_css');
+        delete_transient('typost_admin_font_css_' . TYPOST_VERSION);
+        delete_transient('typost_editor_font_css_' . TYPOST_VERSION);
+        delete_transient('typost_block_font_css_' . TYPOST_VERSION);
         delete_transient('typost_css_variable_decls');
 
         // Clear per-page font caches (all cached variations)
@@ -3959,9 +3965,9 @@ class Typost {
      * @since 2.3.0
      */
     private function invalidate_font_face_css() {
-        delete_transient('typost_admin_font_css');
-        delete_transient('typost_editor_font_css');
-        delete_transient('typost_block_font_css');
+        delete_transient('typost_admin_font_css_' . TYPOST_VERSION);
+        delete_transient('typost_editor_font_css_' . TYPOST_VERSION);
+        delete_transient('typost_block_font_css_' . TYPOST_VERSION);
         // A UUID rather than a timestamp: two saves in the same instant
         // must not share a version (PR #194 review)
         update_option('typost_font_face_version', wp_generate_uuid4(), false);
@@ -4162,12 +4168,77 @@ class Typost {
     }
 
     /**
+     * One url() in font CSS; group 1 is its value (#549)
+     *
+     * A double- or single-quoted value can hold white space and ")", but no
+     * backslash and no line break. The last branch reads an unquoted value
+     * (and stray quotes) as the plugin always did.
+     *
+     * Twin: Typost_Font_Kit_Upload::CSS_URL_PATTERN, used when a kit is
+     * uploaded. Change both in the same commit.
+     *
+     * @since 2.4.0
+     */
+    private const FONT_CSS_URL_PATTERN = '/url\s*\(\s*(?|"([^"\\\\\r\n\f]*)"|\'([^\'\\\\\r\n\f]*)\'|[\'"]?([^)\'"\s]+)[\'"]?)\s*\)/i';
+
+    /**
+     * Whether FONT_CSS_URL_PATTERN reads every "url(" in a piece of CSS (#549)
+     *
+     * Twin: Typost_Font_Kit_Upload::css_urls_are_readable().
+     *
+     * @since 2.4.0
+     * @param string $css CSS text
+     * @return bool False when a "url(" does not start a url() that the pattern reads
+     */
+    private static function font_css_urls_are_readable($css) {
+        preg_match_all('/url\s*\(/i', $css, $opens, PREG_OFFSET_CAPTURE);
+        preg_match_all(self::FONT_CSS_URL_PATTERN, $css, $urls, PREG_OFFSET_CAPTURE);
+
+        $starts = array();
+        foreach ($urls[0] as $url) {
+            $starts[$url[1]] = true;
+        }
+        foreach ($opens[0] as $open) {
+            if (!isset($starts[$open[1]])) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
      * Sanitize CSS content to prevent XSS
+     *
+     * Font CSS never needs angle brackets: an @font-face rule that has one is
+     * removed, and any other "<" or ">" is removed too. Kit CSS stored before
+     * the upload refused such rules is printed the same way. An @font-face
+     * rule with a url() that FONT_CSS_URL_PATTERN cannot read is removed, and
+     * the pattern also reads quoted values with white space (#549).
      *
      * @internal Public only for the services split out of this class (#360).
      *           Not part of the extension API; it may change without notice.
      */
     public function sanitize_css_content($css) {
+        if (is_string($css) && false !== strpbrk($css, '<>')) {
+            $css = preg_replace_callback(
+                '/@font-face\s*\{(?:[^{}]+|\{[^{}]*\})*\}/is',
+                function ($matches) {
+                    return false !== strpbrk($matches[0], '<>') ? '' : $matches[0];
+                },
+                $css
+            );
+            $css = str_replace(array('<', '>'), '', (string) $css);
+        }
+        if (is_string($css) && preg_match('/url\s*\(/i', $css)) {
+            $css = (string) preg_replace_callback(
+                '/@font-face\s*\{(?:[^{}]+|\{[^{}]*\})*\}/is',
+                function ($matches) {
+                    return self::font_css_urls_are_readable($matches[0]) ? $matches[0] : '';
+                },
+                $css
+            );
+        }
+
         // Remove dangerous CSS expressions
         $css = preg_replace('/expression\s*\(/i', '', $css);
         $css = preg_replace('/-moz-binding\s*:/i', '', $css);
@@ -4180,7 +4251,7 @@ class Typost {
 
         // Validate URL schemes in url() - only allow http, https, data for fonts
         $css = preg_replace_callback(
-            '/url\s*\(\s*["\']?([^"\')\s]+)["\']?\s*\)/i',
+            self::FONT_CSS_URL_PATTERN,
             function($matches) {
                 $url = $matches[1];
                 // Allow relative URLs, http, https, data URIs for fonts
@@ -4421,7 +4492,7 @@ class Typost {
      */
     public function ensure_relative_font_urls($css_content) {
         return preg_replace_callback(
-            "/url\s*\(\s*['\"]?([^)'\"\s]+)['\"]?\s*\)/i",
+            self::FONT_CSS_URL_PATTERN,
             function($matches) {
                 $url = $matches[1];
 
@@ -4463,6 +4534,8 @@ class Typost {
                     }
                 }
 
+                // A double-quoted value can hold "'" (#549)
+                $path = str_replace("'", '%27', $path);
                 return "url('" . $path . "')";
             },
             $css_content

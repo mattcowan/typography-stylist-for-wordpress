@@ -953,6 +953,7 @@ add_filter('typost_presets', function($presets) {
 - **CSS sanitization:** The plugin removes dangerous CSS expressions, JavaScript protocols, and unwanted @ rules.
 - **Size limits:** A ZIP file can be 10 MB at most, and a CSS file 1 MB at most.
 - **Storage:** The plugin stores uploaded fonts in `wp-content/uploads/typography-stylist/fonts/`, with `.htaccess` protection.
+- **Kit cleanup:** The plugin also removes files whose names start with a dot. It does not keep kit CSS that contains angle brackets, and a url() in kit CSS must point to a file in the kit folder.
 
 ### Adobe Fonts Security
 
