@@ -375,6 +375,9 @@ describe('the inline editor writes the same span as before #532 for every value 
 		['Georgia, serif', 'Georgia, serif'],
 		// A name with a single quote keeps double quotes
 		['"A Family\'s Name", serif', '"A Family\'s Name", serif'],
+		// A name with a double quote keeps single quotes (the serializer writes
+		// the " as &quot;, so kses before WordPress 7.0.1 drops it, kses.md)
+		['\'Say "Hi"\', serif', '\'Say "Hi"\', serif'],
 		// Unquoted names stay as they are
 		['Georgia', 'Georgia'],
 		['Bookmania, serif', 'Bookmania, serif'],
