@@ -35,6 +35,7 @@ import {
 	unwrapFitLines,
 	computeHungFitRatio,
 	computeFitWordRatio,
+	buildFitProbeClassName,
 } from '../utils';
 
 const dataActions = require('@wordpress/data').__actions;
@@ -229,6 +230,106 @@ describe('useFitMeasurement: the probe renders the attributes the heading render
 
 	it('without a paragraph style, sets every attribute, as before', () => {
 		expect(measureProbe(Object.assign({}, STYLED, { styleClass: '', styleOverrides: null }))).toEqual(ALL);
+	});
+});
+
+describe('useFitMeasurement: the probe resets win over !important rules (#389)', () => {
+	// A stylesheet declaration marked !important wins over a plain inline
+	// declaration. A theme's h2 { text-indent: 2em !important } therefore
+	// kept its indent on the probe, the probe was measured wider than the
+	// line, and the line filled less than its box. jsdom applies no style
+	// sheet, so these tests check that each reset is an important inline
+	// declaration and that a copied property is not; the cascade itself is
+	// checked in a browser.
+	const RESETS = ['margin', 'padding', 'border', 'width', 'min-width', 'max-width', 'text-indent', 'hyphens', 'position', 'left', 'top', 'visibility', 'white-space', 'font-size', 'font-optical-sizing'];
+	const COPIED = ['font-family', 'font-weight', 'font-style', 'letter-spacing', 'font-feature-settings', 'font-variation-settings', 'text-transform', 'text-align', 'color'];
+	let calls;
+	let rectSpy;
+
+	beforeEach(() => {
+		jest.useFakeTimers();
+		document.body.innerHTML = '<div data-block="fit-block"><h2 class="typost-block-content typost-styled typost-fit" style="text-align: right; color: red; text-indent: 3em; width: 50%"></h2></div>';
+		calls = [];
+		rectSpy = jest.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function () {
+			if (this.style.left === '-9999px') {
+				const span = this.querySelector('[data-fontsize]');
+				calls.push({
+					whiteSpace: this.style.whiteSpace,
+					width: this.style.width,
+					textIndent: this.style.textIndent,
+					notImportant: RESETS.filter((name) => this.style.getPropertyPriority(name) !== 'important'),
+					copied: COPIED.filter((name) => this.style.getPropertyValue(name) !== ''),
+					copiedImportant: COPIED.filter((name) => this.style.getPropertyPriority(name) === 'important'),
+					spanFontSize: span ? [span.style.getPropertyValue('font-size'), span.style.getPropertyPriority('font-size')] : null,
+				});
+			}
+			return { width: 500, height: 100, top: 0, left: 0, right: 500, bottom: 100, x: 0, y: 0 };
+		});
+	});
+
+	afterEach(() => {
+		rectSpy.mockRestore();
+		jest.useRealTimers();
+		document.body.innerHTML = '';
+	});
+
+	function measure(props) {
+		renderHook((p) => useFitMeasurement(p), { initialProps: blockProps(props) });
+		act(() => {
+			jest.advanceTimersByTime(400);
+		});
+		return calls;
+	}
+
+	it('makes every reset important, in every measurement of every line', () => {
+		const result = measure();
+		// Two lines, each measured on one line and at min-content (rem)
+		expect(result).toHaveLength(4);
+		result.forEach((call) => {
+			expect(call.notImportant).toEqual([]);
+			// The heading's own text-indent is copied with its style and reset
+			expect(call.textIndent).toBe('0');
+		});
+	});
+
+	it('measures each line at width auto and its widest word at min-content, line 2 included', () => {
+		// After the word measurement of line 1 the width went back to '', not
+		// to the reset, so a stylesheet width reached the probe from line 2 on
+		expect(measure().map((call) => [call.whiteSpace, call.width])).toEqual([
+			['nowrap', 'auto'],
+			['normal', 'min-content'],
+			['nowrap', 'auto'],
+			['normal', 'min-content'],
+		]);
+	});
+
+	it('leaves the properties copied from the heading and the block plain, so they follow the heading', () => {
+		const result = measure({ fontId: 12, fontWeight: '700', fontStyle: 'italic', letterSpacing: -30, features: ['liga'], fontVariationSettings: '"wght" 650', textCase: 'uppercase' });
+		expect(result[0].copied).toEqual(COPIED);
+		expect(result[0].copiedImportant).toEqual([]);
+	});
+
+	it('gives an inline size span the inherited size, as the fit line rule does (font-size: inherit !important)', () => {
+		const result = measure({ content: 'A <span class="typost-styled typost-ps-3" data-fontsize="64" style="font-size: 4rem">big</span> word<br>party tonight' });
+		expect(result[0].spanFontSize).toEqual(['inherit', 'important']);
+	});
+
+	it('is left out of a paragraph style\'s First line rule, which an inline reset cannot reach', () => {
+		// ::first-line is a pseudo-element: no inline declaration on the
+		// probe can undo it, so the rule's guard must leave the probe out.
+		// The fit heading has typost-fit, so it takes no First line; the
+		// probe has the style class but not typost-fit, and the rule styled
+		// every line it measured.
+		const fs = require('fs');
+		const path = require('path');
+		const php = fs.readFileSync(path.join(__dirname, '../../../paragraph-styles/paragraph-styles.php'), 'utf8');
+		const selector = /'\.typost-ps-' \. \$ref \. ':not\(([^)]*)\)::first-line'/.exec(php);
+		expect(selector).not.toBeNull();
+		const excluded = selector[1].split(',').map((s) => s.trim().replace(/^\./, ''));
+		const probe = buildFitProbeClassName('typost-block-content typost-styled typost-fit typost-fit-editing typost-ps-3 typost-hang block-editor-rich-text__editable rich-text').split(' ');
+		expect(probe).toContain('typost-ps-3');
+		expect(excluded).toContain('typost-fit');
+		expect(probe.filter((name) => excluded.includes(name))).not.toEqual([]);
 	});
 });
 

@@ -2174,7 +2174,8 @@ final class Typost_Paragraph_Styles {
 	 * the paragraph's own, as in the spans. The spans of the rules before it
 	 * sit inside the first line: a property their style sets wins there,
 	 * the others come from the first line. Fit-to-width text is left out,
-	 * as for the spans.
+	 * as for the spans, and so is the copy that fit measurement builds in
+	 * the editor (#389).
 	 *
 	 * @param array $style  Style record.
 	 * @param array $styles Every stored style.
@@ -2211,8 +2212,14 @@ final class Typost_Paragraph_Styles {
 			}
 			if ( ! empty( $declarations ) ) {
 				$selectors = array();
+				// Not on fit-to-width text, nor on the hidden copy that fit
+				// measurement builds in the editor (typost-fit-editing, no
+				// typost-fit): every line of that copy took the rule, and
+				// an inline style on the copy cannot undo a ::first-line
+				// rule (#389). The form of the Line indent rule in the
+				// block's style.css (#364).
 				foreach ( self::style_refs_of( $style ) as $ref ) {
-					$selectors[] = '.typost-ps-' . $ref . ':not(.typost-fit)::first-line';
+					$selectors[] = '.typost-ps-' . $ref . ':not(.typost-fit, .typost-fit-editing)::first-line';
 				}
 				$css[] = implode( ",\n", $selectors ) . " {\n    " . implode( ";\n    ", $declarations ) . ";\n}";
 				// generate_style_css() writes this for the style's own selectors

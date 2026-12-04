@@ -46,8 +46,10 @@ describe('CSS (shared fixture)', () => {
 		expect(lineRule[0]).toMatch(/-webkit-hyphens: manual;/);
 		expect(lineRule[0]).toMatch(/\bhyphens: manual;/);
 		const edit = fs.readFileSync(path.join(block, 'hooks', 'use-fit-measurement.js'), 'utf8');
-		expect(edit).toMatch(/node\.style\.hyphens = 'manual';/);
-		expect(edit).toMatch(/node\.style\.webkitHyphens = 'manual';/);
+		// !important, as every reset of the probe (#389)
+		expect(edit).toMatch(/const reset = \(property, value\) => node\.style\.setProperty\(property, value, 'important'\);/);
+		expect(edit).toMatch(/reset\('hyphens', 'manual'\);/);
+		expect(edit).toMatch(/reset\('-webkit-hyphens', 'manual'\);/);
 	});
 
 	test('a styled span inside a fit line does not hyphenate either, whatever its style says', () => {
