@@ -488,6 +488,152 @@ describe('validateEditValues', () => {
 	});
 });
 
+describe('fixed size and letter spacing ranges (#542)', () => {
+	const fs = require('fs');
+	const path = require('path');
+	const { stateFromEditValues } = require('../assets/js/admin.js');
+	const utils = require('../assets/js/lib/ps-utils.js');
+	const php = fs.readFileSync(path.join(__dirname, '../paragraph-styles.php'), 'utf8');
+	const adminSource = fs.readFileSync(path.join(__dirname, '../assets/js/admin.js'), 'utf8');
+
+	const SIZE_MESSAGE = 'Enter a size greater than 0 and up to 1000000.';
+	const SPACING_MESSAGE = 'Enter a value from -10000 to 10000.';
+	const ABOVE_ZERO = 'Enter a size greater than 0.';
+
+	// A fixed-size style with letter spacing, in rem or px
+	function check(edits, unit = 'rem') {
+		const { form, baseline } = openForm({ id: 31, name: 'Ranges', properties: { fontSize: '24', fontSizeUnit: unit, letterSpacing: 25 } }, '', unit);
+		Object.keys(edits).forEach((key) => setField(form, key, edits[key]));
+		const values = readEditForm(form);
+		return { error: validateEditValues(values, { baseline, unit }), values };
+	}
+
+	test('the limits are the server\'s: the PHP constants equal the ps-utils exports', () => {
+		expect(Number(/const FONT_SIZE_MAX = (\d+);/.exec(php)[1])).toBe(utils.FONT_SIZE_MAX);
+		expect(Number(/const LETTER_SPACING_MAX = (\d+);/.exec(php)[1])).toBe(utils.LETTER_SPACING_MAX);
+		expect(utils.FONT_SIZE_MAX).toBe(1000000);
+		expect(utils.LETTER_SPACING_MAX).toBe(10000);
+	});
+
+	test('admin.js reads the limits from ps-utils and keeps no copy of its own', () => {
+		expect(adminSource).toContain('getUtils().LETTER_SPACING_MAX');
+		expect(adminSource).toContain('getUtils().isStorableFixedSize(');
+		expect(adminSource).not.toMatch(/(FONT_SIZE_MAX|LETTER_SPACING_MAX)\s*=/);
+	});
+
+	test('the messages name the limits', () => {
+		expect(SIZE_MESSAGE).toContain(String(utils.FONT_SIZE_MAX));
+		expect(SPACING_MESSAGE).toContain('-' + utils.LETTER_SPACING_MAX + ' to ' + utils.LETTER_SPACING_MAX);
+		expect(adminSource).toContain("__('" + SIZE_MESSAGE + "', 'typost-paragraph-styles')");
+		expect(adminSource).toContain("__('" + SPACING_MESSAGE + "', 'typost-paragraph-styles')");
+	});
+
+	test('letter spacing: -10000 to 10000 save, one more either way does not', () => {
+		['10000', '-10000', '0', '', '25', '-200', '10000.4', '-10000.5'].forEach((value) => {
+			expect([value, check({ letterSpacing: value }).error]).toEqual([value, null]);
+		});
+		['10001', '-10001', '10000.5', '1000000', '-1e9'].forEach((value) => {
+			expect([value, check({ letterSpacing: value }).error]).toEqual([value, { field: 'letterSpacing', message: SPACING_MESSAGE }]);
+		});
+	});
+
+	test('fixed size: up to 1000000 saves, above it does not', () => {
+		['1000000', '10000', '10001', '24', '18.5', '0.5', '1e3'].forEach((value) => {
+			expect([value, check({ fontSize: value }).error]).toEqual([value, null]);
+		});
+		['1000000.5', '1000001', '2e6', '0.0000001'].forEach((value) => {
+			expect([value, check({ fontSize: value }).error]).toEqual([value, { field: 'fontSize', message: SIZE_MESSAGE }]);
+		});
+	});
+
+	test('fixed size: empty, 0, negative and text keep the "greater than 0" message', () => {
+		['', '0', '-5', 'abc'].forEach((value) => {
+			expect([value, check({ fontSize: value }).error]).toEqual([value, { field: 'fontSize', message: ABOVE_ZERO }]);
+		});
+	});
+
+	test('fixed px size: the whole number is what is checked, as it is what is saved', () => {
+		expect(check({ fontSize: '1000000.5' }, 'px').error).toBeNull();
+		expect(check({ fontSize: '1000001' }, 'px').error).toEqual({ field: 'fontSize', message: SIZE_MESSAGE });
+	});
+
+	test('a style with no size is not checked', () => {
+		expect(check({ sizeMode: 'inherit', fontSize: '5000000' }).error).toBeNull();
+		expect(check({ sizeMode: 'responsive', fontSize: '5000000' }).error).toBeNull();
+	});
+
+	test('every size and spacing the check lets through is stored by the server as sent', () => {
+		// sanitize_properties(): a fixed size matches this pattern, is above 0 and up to the limit
+		const pattern = /preg_match\( '\/(.+?)\/D', \$size \) && \$size > 0 && \$size <= self::FONT_SIZE_MAX/.exec(php);
+		expect(pattern).not.toBeNull();
+		const serverKeeps = (size) => new RegExp(pattern[1]).test(size) && Number(size) > 0 && Number(size) <= utils.FONT_SIZE_MAX;
+		const sizes = ['1000000', '1000000.5', '1000001', '24', '18.5', '0.5', '1e3', '2e6', '0.0000001', '0.000001', '.5', '5.'];
+		['rem', 'px'].forEach((unit) => {
+			sizes.forEach((value) => {
+				const { error, values } = check({ fontSize: value }, unit);
+				const sent = stateFromEditValues(values, unit).fontSize;
+				if (error === null) {
+					expect([unit, value, sent, serverKeeps(sent)]).toEqual([unit, value, sent, true]);
+				} else {
+					expect([unit, value, sent, serverKeeps(sent)]).toEqual([unit, value, sent, false]);
+				}
+			});
+		});
+		['10000', '-10000', '10000.4', '10001', '-10001'].forEach((value) => {
+			const { error, values } = check({ letterSpacing: value });
+			const sent = stateFromEditValues(values, 'rem').letterSpacing;
+			// The server holds the value to the range: in range, it stores what is sent
+			expect([value, error === null]).toEqual([value, Math.abs(sent) <= utils.LETTER_SPACING_MAX]);
+		});
+	});
+
+	test('isStorableFixedSize is the server\'s rule', () => {
+		const pattern = /preg_match\( '\/(.+?)\/D', \$size \)/.exec(php)[1];
+		['1000000', '1000000.5', '24', '0', '0.0', '.5', '5.', '+5', '-5', '1e3', '0x1A', ' 5', '5 ', '1,5', 'abc', '', '00012'].forEach((value) => {
+			const server = new RegExp(pattern).test(value) && Number(value) > 0 && Number(value) <= 1000000;
+			expect([value, utils.isStorableFixedSize(value)]).toEqual([value, server]);
+		});
+		expect(utils.isStorableFixedSize(null)).toBe(false);
+		expect(utils.isStorableFixedSize(undefined)).toBe(false);
+		expect(utils.isStorableFixedSize(24)).toBe(true);
+	});
+
+	test('a value stored before #387 that the author did not change does not block a save', () => {
+		// The server already holds these: the size renders nothing and the
+		// spacing renders as 10em, so saving other changes changes no output
+		const { form, baseline } = openForm({ id: 32, name: 'Old', properties: { fontSize: '2000000', letterSpacing: 20000 } }, '', 'rem');
+		setField(form, 'name', 'Old renamed');
+		expect(validateEditValues(readEditForm(form), { baseline, unit: 'rem' })).toBeNull();
+		setField(form, 'letterSpacing', '20001');
+		expect(validateEditValues(readEditForm(form), { baseline, unit: 'rem' })).toEqual({ field: 'letterSpacing', message: SPACING_MESSAGE });
+		setField(form, 'letterSpacing', '20000');
+		setField(form, 'fontSize', '2000001');
+		expect(validateEditValues(readEditForm(form), { baseline, unit: 'rem' })).toEqual({ field: 'fontSize', message: SIZE_MESSAGE });
+	});
+
+	test('the error is shown like the indent errors: on the field, described by the alert box, focused', () => {
+		const { form, baseline } = openForm({ id: 33, name: 'Shown', properties: { fontSize: '24', letterSpacing: 25 } }, '', 'rem');
+		setField(form, 'letterSpacing', '10001');
+		const error = validateEditValues(readEditForm(form), { baseline, unit: 'rem' });
+		showFormError(form, error);
+		const input = form.querySelector('[data-field="letterSpacing"]');
+		const box = form.querySelector('.typost-ps-edit-error');
+		expect(box.getAttribute('role')).toBe('alert');
+		expect(box.hidden).toBe(false);
+		expect(box.textContent).toBe(SPACING_MESSAGE);
+		expect(input.getAttribute('aria-invalid')).toBe('true');
+		expect(input.getAttribute('aria-describedby')).toBe(box.id);
+		expect(document.activeElement).toBe(input);
+	});
+
+	test('the first invalid field in the form is the one reported', () => {
+		// Size comes before letter spacing in the form
+		expect(check({ fontSize: '2e6', letterSpacing: '10001' }).error).toMatchObject({ field: 'fontSize' });
+		// Letter spacing comes before the indents
+		expect(check({ letterSpacing: '10001', indentStart: '-1' }).error).toMatchObject({ field: 'letterSpacing' });
+	});
+});
+
 describe('form errors', () => {
 	test('a field error is shown, tied to the field, and focuses it', () => {
 		const { form } = openForm(RICH_STYLE);

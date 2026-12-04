@@ -377,6 +377,10 @@ msgstr[1] "%d styles correspondent."
 msgid "No paragraph styles saved yet. Set up the typography you want, and then click “Save Current Settings as Style” in the Paragraph Style panel."
 msgstr "Aucun style de paragraphe enregistré pour le moment. Réglez la typographie souhaitée, puis cliquez sur « Enregistrer les réglages actuels comme style » dans le panneau Style de paragraphe."
 
+#: assets/js/editor.js:1999
+msgid "No paragraph styles saved yet. Ask an administrator to add one."
+msgstr "Aucun style de paragraphe enregistré pour le moment. Demandez à un administrateur d’en ajouter un."
+
 #. translators: %s: search text
 #: assets/js/editor.js:1023
 #, js-format
@@ -649,6 +653,14 @@ msgstr "Saisissez un nom pour le style."
 #: assets/js/admin.js:496
 msgid "Enter a size greater than 0."
 msgstr "Saisissez une taille supérieure à 0."
+
+#: assets/js/admin.js:1135
+msgid "Enter a size greater than 0 and up to 1000000."
+msgstr "Saisissez une taille supérieure à 0 et jusqu’à 1000000."
+
+#: assets/js/admin.js:1150
+msgid "Enter a value from -10000 to 10000."
+msgstr "Saisissez une valeur de -10000 à 10000."
 
 #: assets/js/admin.js:503
 msgid "Enter all three sizes, each greater than 0."

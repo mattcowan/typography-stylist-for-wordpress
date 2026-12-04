@@ -454,6 +454,14 @@ msgstr ""
 msgid "Enter a size greater than 0."
 msgstr ""
 
+#: assets/js/admin.js:1135
+msgid "Enter a size greater than 0 and up to 1000000."
+msgstr ""
+
+#: assets/js/admin.js:1150
+msgid "Enter a value from -10000 to 10000."
+msgstr ""
+
 #: assets/js/admin.js:558
 msgid "Enter all three sizes, each greater than 0."
 msgstr ""
@@ -648,6 +656,10 @@ msgstr ""
 
 #: assets/js/editor.js:1135
 msgid "No paragraph styles saved yet. Set up the typography you want, and then click “Save Current Settings as Style” in the Paragraph Style panel."
+msgstr ""
+
+#: assets/js/editor.js:1999
+msgid "No paragraph styles saved yet. Ask an administrator to add one."
 msgstr ""
 
 #. translators: %s: search text
