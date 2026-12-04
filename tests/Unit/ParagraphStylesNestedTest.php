@@ -370,7 +370,7 @@ class ParagraphStylesNestedTest extends TestCase {
             ".typost-ps-1 .typost-nested.typost-nested.typost-nested[data-style-id=\"3\"][data-style-id][data-style-id][data-style-id],\n"
             . ".typost-ps-ps_1_2 .typost-nested.typost-nested.typost-nested[data-style-id=\"3\"][data-style-id][data-style-id][data-style-id] {\n"
             . "    font-feature-settings: \"onum\" 1, \"c2sc\" 1;\n}\n\n"
-            . ".typost-ps-1:not(.typost-fit)::first-line,\n.typost-ps-ps_1_2:not(.typost-fit)::first-line {\n"
+            . ".typost-ps-1:not(.typost-fit, .typost-fit-editing)::first-line,\n.typost-ps-ps_1_2:not(.typost-fit, .typost-fit-editing)::first-line {\n"
             . "    font-family: var(--font-8);\n    font-feature-settings: \"onum\" 1, \"smcp\" 1;\n    letter-spacing: 0.05em;\n"
             . "    text-transform: uppercase;\n    font-variant-caps: normal;\n}",
             $css
@@ -386,12 +386,29 @@ class ParagraphStylesNestedTest extends TestCase {
         $styles = $this->styles();
         $styles[0]['nestedRules'] = array(array('styleId' => 2, 'unit' => 'line'));
         $this->assertSame(
-            ".typost-ps-1:not(.typost-fit)::first-line {\n    font-weight: 700;\n}",
+            ".typost-ps-1:not(.typost-fit, .typost-fit-editing)::first-line {\n    font-weight: 700;\n}",
             \Typost_Paragraph_Styles::nested_css($styles[0], $styles)
         );
         // A deleted line style writes nothing
         $styles[0]['nestedRules'] = array(array('styleId' => 9, 'unit' => 'line'));
         $this->assertSame('', \Typost_Paragraph_Styles::nested_css($styles[0], $styles));
+    }
+
+    public function test_the_first_line_rule_leaves_out_fit_text_and_the_copy_that_fit_measurement_builds() {
+        // The editor measures a fit block's lines on a hidden copy of its
+        // heading that keeps typost-fit-editing and the style class but not
+        // typost-fit (buildFitProbeClassName(), pinned in
+        // blocks/typography-stylist/__tests__/fit-measurement.test.js). With
+        // :not(.typost-fit) only, the First line rule styled every line of
+        // that copy, which no line of the fit heading shows (#389).
+        HtmlApi::setSupported(true);
+        $styles = $this->styles();
+        $styles[0]['nestedRules'] = array(array('styleId' => 2, 'unit' => 'line'));
+        $css = \Typost_Paragraph_Styles::nested_css($styles[0], $styles);
+        $this->assertSame(1, preg_match('/^\.typost-ps-1:not\(([^)]*)\)::first-line \{/', $css, $m), $css);
+        $excluded = array_map('trim', explode(',', $m[1]));
+        $this->assertContains('.typost-fit', $excluded);
+        $this->assertContains('.typost-fit-editing', $excluded);
     }
 
     public function test_a_first_line_takes_no_hyphenation_from_its_style() {
@@ -400,7 +417,7 @@ class ParagraphStylesNestedTest extends TestCase {
         $styles[0]['nestedRules'] = array(array('styleId' => 4, 'unit' => 'line'));
         $styles[] = array('id' => 4, 'name' => 'Lead', 'properties' => array('fontWeight' => '700', 'hyphens' => 'auto', 'hyphenateLimitWord' => 6, 'hyphenateCharacter' => '='));
         $this->assertSame(
-            ".typost-ps-1:not(.typost-fit)::first-line {\n    font-weight: 700;\n}",
+            ".typost-ps-1:not(.typost-fit, .typost-fit-editing)::first-line {\n    font-weight: 700;\n}",
             \Typost_Paragraph_Styles::nested_css($styles[0], $styles)
         );
     }
@@ -412,7 +429,7 @@ class ParagraphStylesNestedTest extends TestCase {
         $styles[0]['nestedRules'] = array(array('styleId' => 2, 'unit' => 'line'));
         $module = $this->module($styles);
         $nested = $module->get_nested_css();
-        $this->assertSame(".typost-ps-1:not(.typost-fit)::first-line {\n    font-weight: 700;\n}", $nested);
+        $this->assertSame(".typost-ps-1:not(.typost-fit, .typost-fit-editing)::first-line {\n    font-weight: 700;\n}", $nested);
         $this->assertStringContainsString($nested, $module->get_all_css());
 
         $this->assertSame('', $this->module($this->styles())->get_nested_css());
@@ -505,7 +522,7 @@ class ParagraphStylesNestedTest extends TestCase {
         $styles[] = array('id' => 4, 'name' => 'Outline', 'properties' => array('textColor' => 'transparent', 'textStrokeWidth' => 2, 'textStrokeColor' => '#000000'));
         $css = \Typost_Paragraph_Styles::nested_css($styles[0], $styles);
         $this->assertStringContainsString(
-            "@media (forced-colors: active) {\n.typost-ps-1:not(.typost-fit)::first-line,\n.typost-ps-ps_1_2:not(.typost-fit)::first-line {\n    color: CanvasText;\n    -webkit-text-stroke-color: CanvasText;\n}\n}",
+            "@media (forced-colors: active) {\n.typost-ps-1:not(.typost-fit, .typost-fit-editing)::first-line,\n.typost-ps-ps_1_2:not(.typost-fit, .typost-fit-editing)::first-line {\n    color: CanvasText;\n    -webkit-text-stroke-color: CanvasText;\n}\n}",
             $css
         );
         // A first line with a real color needs none

@@ -105,27 +105,38 @@ export default function useFitMeasurement({
 		}
 		// Absolutely-positioned + nowrap = shrink-to-fit natural line width.
 		// The resets undo heading layout that is not part of the line width.
-		node.style.margin = '0';
-		node.style.padding = '0';
-		node.style.border = '0';
-		node.style.width = 'auto';
-		node.style.minWidth = '0';
-		node.style.maxWidth = 'none';
-		node.style.textIndent = '0';
+		// Each reset is !important (#389): a style sheet rule marked
+		// !important wins over a plain inline declaration, so a theme's
+		// h2 { text-indent: 2em !important } stayed on the probe, which was
+		// then measured too wide, and the line filled less than its width.
+		// An !important inline declaration wins over every rule of the
+		// page's style sheets, !important or not (a reader's own user style
+		// sheet can still win, by design).
+		// The properties copied from the heading and the block below stay
+		// plain: they must follow the heading, as the rendered line does.
+		const reset = (property, value) => node.style.setProperty(property, value, 'important');
+		reset('margin', '0');
+		reset('padding', '0');
+		reset('border', '0');
+		reset('width', 'auto');
+		reset('min-width', '0');
+		reset('max-width', 'none');
+		reset('text-indent', '0');
 		// As on the fit lines (style.css): a style's hyphenation must not give
 		// the min-content word measurement below extra break points (#208).
-		node.style.webkitHyphens = 'manual';
-		node.style.hyphens = 'manual';
-		node.style.position = 'absolute';
-		node.style.left = '-9999px';
-		node.style.top = '0';
-		node.style.visibility = 'hidden';
-		node.style.whiteSpace = 'nowrap';
-		node.style.fontSize = '100px';
+		reset('-webkit-hyphens', 'manual');
+		reset('hyphens', 'manual');
+		reset('position', 'absolute');
+		reset('left', '-9999px');
+		reset('top', '0');
+		reset('visibility', 'hidden');
+		reset('white-space', 'nowrap');
+		// The reference size every ratio is computed from
+		reset('font-size', '100px');
 		// Match the .typost-line rendering rule: automatic optical sizing
 		// varies glyph width with font size, which breaks the linear
 		// width-per-font-size assumption the stored ratio depends on.
-		node.style.fontOpticalSizing = 'none';
+		reset('font-optical-sizing', 'none');
 		// The block's attributes, only where they render on the heading:
 		// the same test as buildEditorStyle() (editor-style.js). Under a
 		// paragraph style the attributes are a copy of the style's values,
@@ -162,10 +173,15 @@ export default function useFitMeasurement({
 			const ratios = lines.map((lineHtml, i) => {
 				node.innerHTML = lineHtml;
 				// Inline font sizes are ignored in fit mode — mirror the
-				// frontend neutralization rule so measured widths match.
-				// Inline spans otherwise ride along: their own fonts, weights,
-				// features and variation settings all affect the width.
-				node.querySelectorAll('[data-fontsize]').forEach(s => { s.style.fontSize = ''; });
+				// fit line rule (style.css, font-size: inherit !important) so
+				// measured widths match: removing the inline size let a
+				// style sheet rule size the span, which the line rule
+				// overrides (#389). Inline spans otherwise ride along: their
+				// own fonts, weights, features and variation settings all
+				// affect the width.
+				node.querySelectorAll('[data-fontsize]').forEach((s) => {
+					s.style.setProperty('font-size', 'inherit', 'important');
+				});
 				// As on the frontend: a span's own style does not hyphenate here (#208)
 				node.querySelectorAll('*').forEach((s) => {
 					s.style.setProperty('-webkit-hyphens', 'manual', 'important');
@@ -176,12 +192,14 @@ export default function useFitMeasurement({
 				// width plus its hang (#242). Same alignment test as the CSS.
 				const hang = resolveFitLineHang(i, p.initialHang, p.fitLineHangs, initialHangApplies(p.textAlign, isRTL()));
 				if (measureWords) {
-					// min-content = the widest run the browser cannot break
-					node.style.whiteSpace = 'normal';
-					node.style.width = 'min-content';
+					// min-content = the widest run the browser cannot break.
+					// Back to the resets after it: an empty width let a style
+					// sheet width reach the probe from line 2 on (#389).
+					reset('white-space', 'normal');
+					reset('width', 'min-content');
 					wordRatios.push(computeFitWordRatio(100, node.getBoundingClientRect().width, hang));
-					node.style.whiteSpace = 'nowrap';
-					node.style.width = '';
+					reset('white-space', 'nowrap');
+					reset('width', 'auto');
 				}
 				return computeHungFitRatio(100, width, hang);
 			});
