@@ -950,7 +950,7 @@ add_filter('typost_presets', function($presets) {
 - **File type validation:** The plugin extracts only CSS, WOFF, WOFF2, TTF, OTF, and EOT files.
 - **ZIP extraction:** The plugin checks all extracted files and removes dangerous file types.
 - **Path traversal protection:** Files cannot go outside the font directory.
-- **CSS sanitization:** The plugin removes dangerous CSS expressions, JavaScript protocols, and unwanted @ rules.
+- **CSS sanitization:** The plugin removes dangerous CSS expressions, JavaScript protocols, and unwanted @ rules. In each @font-face rule, the plugin keeps only the font descriptors and removes all other declarations.
 - **Size limits:** A ZIP file can be 10 MB at most, and a CSS file 1 MB at most.
 - **Storage:** The plugin stores uploaded fonts in `wp-content/uploads/typography-stylist/fonts/`, with `.htaccess` protection.
 

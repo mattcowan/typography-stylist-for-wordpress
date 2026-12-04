@@ -20,6 +20,34 @@ if (!defined('ABSPATH')) {
 class Typost_Font_Kit_Upload {
 
     /**
+     * The @font-face descriptors an uploaded kit's rules keep (#370)
+     *
+     * sanitize_font_css() removes every other declaration from a rule.
+     * Typost_Font_Library_Bridge::build_font_face_rule() writes a subset of
+     * these names; it builds each value from its own checks, so it does not
+     * read this list.
+     *
+     * @since 2.4.0
+     * @var string[]
+     */
+    const FONT_FACE_DESCRIPTORS = array(
+        'font-family',
+        'src',
+        'font-style',
+        'font-weight',
+        'font-stretch',
+        'font-width',
+        'font-display',
+        'unicode-range',
+        'font-feature-settings',
+        'font-variation-settings',
+        'ascent-override',
+        'descent-override',
+        'line-gap-override',
+        'size-adjust',
+    );
+
+    /**
      * The plugin instance.
      *
      * @var Typost
@@ -565,7 +593,9 @@ class Typost_Font_Kit_Upload {
      * Sanitize uploaded font CSS content
      *
      * Removes dangerous CSS rules like @import, external URLs, and non-@font-face declarations
-     * to prevent CSS injection attacks and data exfiltration.
+     * to prevent CSS injection attacks and data exfiltration. Each @font-face rule that passes
+     * validate_font_face_block() then keeps only the descriptors in FONT_FACE_DESCRIPTORS
+     * (filter_font_face_descriptors(), #370); a rule that loses nothing is kept byte for byte.
      *
      * @param string $css_content Raw CSS content from uploaded font kit
      * @return string Sanitized CSS content containing only safe @font-face rules
@@ -590,13 +620,200 @@ class Typost_Font_Kit_Upload {
 
         $sanitized_font_faces = array();
         foreach ($matches[0] as $font_face) {
-            // Validate each @font-face block
-            if ($this->validate_font_face_block($font_face)) {
+            // Validate each @font-face block as uploaded, so the url() checks
+            // also see the declarations that are removed next
+            if (!$this->validate_font_face_block($font_face)) {
+                continue;
+            }
+            $font_face = $this->filter_font_face_descriptors($font_face);
+            if ('' !== $font_face) {
                 $sanitized_font_faces[] = $font_face;
             }
         }
 
         return implode("\n\n", $sanitized_font_faces);
+    }
+
+    /**
+     * Remove the declarations of an @font-face rule that are not known descriptors (#370)
+     *
+     * Splits the rule body into declarations the way a browser does: a ";"
+     * inside a string, a comment, a url() or a parenthesized, bracketed or
+     * braced group does not end a declaration, and a newline ends an unclosed string.
+     * A declaration is kept when its property name (compared without case) is
+     * in FONT_FACE_DESCRIPTORS. A name written with a CSS escape is not
+     * decoded, so that declaration is removed. Parts that hold only white space
+     * and comments are kept.
+     *
+     * @since 2.4.0
+     * @param string $font_face_block A single @font-face {...} block
+     * @return string The block unchanged when every declaration is kept; the block
+     *                without the other declarations; '' when no font-family or no
+     *                src declaration is left.
+     */
+    private function filter_font_face_descriptors($font_face_block) {
+        $open = strpos($font_face_block, '{');
+        $close = strrpos($font_face_block, '}');
+        if (false === $open || false === $close || $close < $open) {
+            return '';
+        }
+
+        $segments = $this->split_css_declarations(substr($font_face_block, $open + 1, $close - $open - 1));
+        $last = count($segments) - 1;
+        $removed = false;
+        $names = array();
+        $body = '';
+
+        foreach ($segments as $index => $segment) {
+            $name = $this->css_declaration_name($segment);
+            if ('' === $name || in_array($name, self::FONT_FACE_DESCRIPTORS, true)) {
+                $names[] = $name;
+                $body .= $segment . ($index < $last ? ';' : '');
+                continue;
+            }
+            $removed = true;
+            if ($index === $last) {
+                // Keep the white space before the closing brace.
+                preg_match('/\s*$/', $segment, $space);
+                $body .= $space[0];
+            }
+        }
+
+        if (!in_array('font-family', $names, true) || !in_array('src', $names, true)) {
+            return '';
+        }
+        if (!$removed) {
+            return $font_face_block;
+        }
+
+        return substr($font_face_block, 0, $open + 1) . $body . substr($font_face_block, $close);
+    }
+
+    /**
+     * Split a CSS declaration block body at the semicolons that end declarations
+     *
+     * @since 2.4.0
+     * @param string $body The text between the braces of a rule
+     * @return string[] The declarations without their ";" (count = semicolons + 1)
+     */
+    private function split_css_declarations($body) {
+        $segments = array();
+        $length = strlen($body);
+        $start = 0;
+        $depth = 0;
+
+        for ($i = 0; $i < $length; $i++) {
+            $char = $body[$i];
+
+            if ('\\' === $char) {
+                $i++; // An escaped character never ends or opens anything.
+                continue;
+            }
+            if ('/' === $char && $i + 1 < $length && '*' === $body[$i + 1]) {
+                $end = strpos($body, '*/', $i + 2);
+                $i = (false === $end) ? $length : $end + 1;
+                continue;
+            }
+            if ('"' === $char || "'" === $char) {
+                $i = $this->skip_css_string($body, $i);
+                continue;
+            }
+            if (('u' === $char || 'U' === $char)
+                && ($i === 0 || !preg_match('/[-\w\\\\]/', $body[$i - 1]))
+                && preg_match('/url\(\s*(?=[^\s"\'])/Ai', $body, $match, 0, $i)
+            ) {
+                // An unquoted url(...) runs to the first unescaped ")"; quotes,
+                // ";" and "/*" inside it are part of the URL.
+                for ($i += strlen($match[0]); $i < $length && ')' !== $body[$i]; $i++) {
+                    if ('\\' === $body[$i]) {
+                        $i++;
+                    }
+                }
+                continue;
+            }
+
+            if ('(' === $char || '[' === $char || '{' === $char) {
+                $depth++;
+            } elseif ((')' === $char || ']' === $char || '}' === $char) && $depth > 0) {
+                $depth--;
+            } elseif (';' === $char && 0 === $depth) {
+                $segments[] = substr($body, $start, $i - $start);
+                $start = $i + 1;
+            }
+        }
+
+        $segments[] = (string) substr($body, $start);
+        return $segments;
+    }
+
+    /**
+     * Find where a quoted CSS string ends
+     *
+     * @since 2.4.0
+     * @param string $css   CSS text
+     * @param int    $start Offset of the opening quote
+     * @return int Offset of the closing quote; of the character before the newline
+     *             that ends an unclosed string; or the last offset of $css.
+     */
+    private function skip_css_string($css, $start) {
+        $quote = $css[$start];
+        $length = strlen($css);
+
+        for ($i = $start + 1; $i < $length; $i++) {
+            $char = $css[$i];
+            if ('\\' === $char) {
+                $i++;
+            } elseif ($quote === $char) {
+                return $i;
+            } elseif ("\n" === $char || "\r" === $char || "\f" === $char) {
+                return $i - 1;
+            }
+        }
+
+        return $length - 1;
+    }
+
+    /**
+     * The lowercase property name of one declaration
+     *
+     * @since 2.4.0
+     * @param string $declaration One declaration, without its ";"
+     * @return string|null '' when it holds only white space and comments; the name;
+     *                     null when it does not start with "name:".
+     */
+    private function css_declaration_name($declaration) {
+        $rest = $this->strip_leading_css_comments($declaration);
+        if ('' === $rest) {
+            return '';
+        }
+        if (!preg_match('/^-?-?[a-zA-Z_][a-zA-Z0-9_-]*/', $rest, $match)) {
+            return null;
+        }
+        $after = $this->strip_leading_css_comments(substr($rest, strlen($match[0])));
+        if ('' === $after || ':' !== $after[0]) {
+            return null;
+        }
+        return strtolower($match[0]);
+    }
+
+    /**
+     * Remove the white space and comments at the start of CSS text
+     *
+     * @since 2.4.0
+     * @param string $css CSS text
+     * @return string The text from its first character that is not white space or in a
+     *                comment ('' when there is none)
+     */
+    private function strip_leading_css_comments($css) {
+        $css = ltrim((string) $css, " \t\n\r\f");
+        while (0 === strpos($css, '/*')) {
+            $end = strpos($css, '*/', 2);
+            if (false === $end) {
+                return '';
+            }
+            $css = ltrim((string) substr($css, $end + 2), " \t\n\r\f");
+        }
+        return $css;
     }
 
     /**
