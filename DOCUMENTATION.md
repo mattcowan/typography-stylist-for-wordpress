@@ -592,7 +592,7 @@ When you delete a font, the plugin removes its files from the server. You can ch
 - **Archive Page Font Detection:** Check the full post content on archive pages, so that fonts load there too.
 - **WordPress Font Library:** Register new uploads in the Font Library automatically (WordPress 6.5+).
 - **Glyphs Toolbar Button** and **Paragraph Styles Toolbar Button:** Add buttons to the block toolbar. Both are on by default. A button that you turn off stays off.
-- **Only administrators can change paragraph styles:** When this is on, users without the “Manage options” capability can apply and detach paragraph styles, but they cannot create, update or delete them: the editor does not show those buttons, and the plugin’s REST routes refuse their requests. Administrators can still change styles in the editor and on the Paragraph Styles tab. Off by default. Export and Import of settings include it.
+- **Only administrators can change paragraph styles:** When this is on, users without the “Manage options” capability can apply and detach paragraph styles, but they cannot create, update or delete them: the editor does not show those buttons, and the plugin’s REST routes refuse their requests. When the site has no paragraph styles, the style browser tells these users to ask an administrator to add one. Administrators can still change styles in the editor and on the Paragraph Styles tab. Off by default. Export and Import of settings include it.
 - **Clear Font Cache:** Remove the saved font detection results. The plugin finds the fonts again on the next page load.
 - **Show Editor Tips Again:** Show the tips notice in the editor panels again, in this browser.
 
