@@ -28,12 +28,18 @@ let Control;
 let store;
 
 // The format at the selection: enough of core's getActiveFormat() for one
-// format over the selected range
+// format over the selected range. A caret reads as core reads it
+// (getActiveFormats()): the formats before it, unless there are more after
+// it, so a caret at the start of a span reads no format.
 function getActiveFormat(value, type) {
 	if (!value || !Array.isArray(value.formats) || !Number.isFinite(value.start)) {
 		return undefined;
 	}
-	const at = value.formats[value.start] || [];
+	let at = value.formats[value.start] || [];
+	if (value.start === value.end) {
+		const before = value.formats[value.start - 1] || [];
+		at = before.length < at.length ? before : at;
+	}
 	return at.find((format) => format.type === type);
 }
 
@@ -187,6 +193,40 @@ describe('the reopen after a panel (#541)', () => {
 		forceClose(self);
 		createPanelClosedHandler(self)('inline', { range: { start: 8, end: 14 } });
 		expect(self.state).toMatchObject({ isOpen: true, modalX: 12, modalY: 34 });
+	});
+
+	// The live selection collapsed to a caret at the start of the span while
+	// focus was in the panel: the caret reads the formats before it (none),
+	// and every value must come from the saved range, as the style id does
+	test('with a collapsed live selection, reads every value at the saved range', () => {
+		const span = { type: FORMAT, attributes: { class: 'typost-styled', 'data-font-id': '3', 'data-features': 'dlig', 'data-fontweight': '700', 'data-letterspacing': '50', 'data-textcase': 'uppercase', 'data-animation-id': '4' } };
+		const self = makeInstance(richValue(TEXT, 8, 14, [ 8, 14, span ]));
+		self.togglePopover();
+		forceClose(self);
+		self.props = Object.assign({}, self.props, { value: richValue(TEXT, 8, 8, [ 8, 14, span ]) });
+		createPanelClosedHandler(self)('inline', { range: { start: 8, end: 14 } });
+
+		// A first open on the same text with the live selection on the span
+		const fresh = makeInstance(richValue(TEXT, 8, 14, [ 8, 14, span ]));
+		fresh.togglePopover();
+		expect(self.state).toEqual(fresh.state);
+		expect(self.state).toMatchObject({ selectedFontId: 3, selectedFeatures: [ 'dlig' ], fontWeight: '700', letterSpacing: 50, textCase: 'uppercase', animationId: 4, selectedText: 'garden' });
+
+		// The weight too, on an instance whose state has no weight to fall
+		// back to (getEffectiveFontWeight() ends at state.fontWeight)
+		const caret = makeInstance(richValue(TEXT, 8, 8, [ 8, 14, span ]));
+		expect(caret.readSelectionProperties({ start: 8, end: 14 }).fontWeight).toBe('700');
+		expect(caret.readSelectionProperties().fontWeight).toBe('400');
+
+		// The range holds only for that read: a getter called after it
+		// reads the caret
+		expect(self.getActiveFontId()).toBe(0);
+		expect(self.getStoredFontWeight()).toBe('');
+		// Without a range, the caret is read as before
+		expect(self.readSelectionProperties()).toMatchObject({ selectedFontId: 0, selectedFeatures: [], letterSpacing: 0, animationId: 0 });
+		// A range whose live selection did not collapse reads the live one
+		const live = makeInstance(richValue(TEXT, 0, 7, [ 8, 14, span ]));
+		expect(live.readSelectionProperties({ start: 8, end: 14 })).toEqual(live.readSelectionProperties());
 	});
 
 	test('after a glyph replaced the selection, opens on the selection the author has now', () => {

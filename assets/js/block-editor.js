@@ -142,6 +142,9 @@ class TypographyFeaturesControl extends Component {
         this.wordBoundaryNoticeId = '';
         // Pending deferred announcement of the word-boundary notice (see togglePopover)
         this._noticeSpeakTimer = null;
+        // The saved bounds a readSelectionProperties() call reads at (see
+        // getReadFormat()); null outside such a call
+        this._readRange = null;
 
         // Property changes recorded since the last apply. When the selection
         // is mixed (multiple distinct typost formats), only these changes are
@@ -414,7 +417,7 @@ class TypographyFeaturesControl extends Component {
      */
     getActiveFormatAttributes() {
         const { value } = this.props;
-        const activeFormat = value ? getActiveFormat(value, FORMAT_TYPE) : null;
+        const activeFormat = value ? this.getReadFormat() : null;
         if (!activeFormat || !activeFormat.attributes) {
             return { attrs: null, fromStyle: false };
         }
@@ -576,8 +579,7 @@ class TypographyFeaturesControl extends Component {
      * @return {string} Stored weight, or '' when the selection has none
      */
     getExplicitFontWeight() {
-        const { value } = this.props;
-        const activeFormat = getActiveFormat(value, FORMAT_TYPE);
+        const activeFormat = this.getReadFormat();
 
         if (activeFormat && activeFormat.attributes && activeFormat.attributes['data-fontweight']) {
             return activeFormat.attributes['data-fontweight'];
@@ -684,8 +686,7 @@ class TypographyFeaturesControl extends Component {
      * @return {string} Weight, or '' when none is stored or the style overrides it
      */
     getStoredFontWeight() {
-        const { value } = this.props;
-        const activeFormat = getActiveFormat(value, FORMAT_TYPE);
+        const activeFormat = this.getReadFormat();
         const attrs = activeFormat && activeFormat.attributes ? activeFormat.attributes : {};
         return resolveSpanStoredFontWeight({
             dataWeight: attrs['data-fontweight'],
@@ -701,8 +702,7 @@ class TypographyFeaturesControl extends Component {
      * @return {string} Weight, or '' when no style (or no style weight) applies
      */
     getParagraphStyleFontWeight() {
-        const { value } = this.props;
-        const activeFormat = getActiveFormat(value, FORMAT_TYPE);
+        const activeFormat = this.getReadFormat();
         const styleId = activeFormat && activeFormat.attributes ? activeFormat.attributes['data-style-id'] : '';
         return resolveParagraphStyleFontWeight(window.typostData && window.typostData.paragraphStyles, styleId);
     }
@@ -903,8 +903,25 @@ class TypographyFeaturesControl extends Component {
      */
     getSelectionFormat(range) {
         const { value } = this.props;
-        const lost = !!range && isSelectionLost(value, range.start, range.end);
+        const lost = !!range && !!value && isSelectionLost(value, range.start, range.end);
         return findSelectionFormat(value, lost, lost ? range.start : null, FORMAT_TYPE, getActiveFormat);
+    }
+
+    /**
+     * The typost/features format that the selection getters read
+     * (getActiveFormatAttributes() and the weight readers): at the live
+     * selection, or, while readSelectionProperties() reads with a range,
+     * at getSelectionFormat(range). So every value of one read comes from
+     * the same position as the style id (#541). Without a range, or with a
+     * live selection that did not collapse, this is
+     * getActiveFormat(value, FORMAT_TYPE), as before.
+     *
+     * @return {Object|undefined} The format, if any
+     */
+    getReadFormat() {
+        return this._readRange
+            ? this.getSelectionFormat(this._readRange)
+            : getActiveFormat(this.props.value, FORMAT_TYPE);
     }
 
     /**
@@ -1060,12 +1077,36 @@ class TypographyFeaturesControl extends Component {
      * panel without opening the modal. Call after _resetPendingChanges():
      * the weight reads a pending pick first.
      *
-     * @param {?{start: number, end: number}} [range] Saved bounds the style
-     *        and animation are read at when the live selection collapsed
+     * With a range, every value is read at getSelectionFormat(range): the
+     * range sets _readRange for the getters (getReadFormat()) until the read
+     * ends. A member, not a parameter, because the format is reached
+     * through about a dozen getters and the weight chain
+     * (getEffectiveFontWeight() → getSetFontWeight() → getStoredFontWeight()),
+     * which other callers use without a range (#541).
+     *
+     * @param {?{start: number, end: number}} [range] Saved bounds every value
+     *        is read at when the live selection collapsed
      *        (getSelectionFormat()); omitted, the live selection
      * @return {Object} State fields for the selection
      */
     readSelectionProperties(range) {
+        const previousRange = this._readRange;
+        this._readRange = range || null;
+        try {
+            return this._readSelectionValues(range);
+        } finally {
+            this._readRange = previousRange;
+        }
+    }
+
+    /**
+     * The values readSelectionProperties() returns, read while _readRange
+     * is set.
+     *
+     * @param {?{start: number, end: number}} [range] As readSelectionProperties()
+     * @return {Object} State fields for the selection
+     */
+    _readSelectionValues(range) {
         const activeCase = this.getActiveCase();
         return {
             selectedFeatures: this.getActiveFeatures() || [],
