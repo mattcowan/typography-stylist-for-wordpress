@@ -3068,7 +3068,7 @@
 			if (window.typostHooks) {
 				clearInterval(interval);
 				callback();
-			} else if (attempts > 50) {
+			} else if (attempts >= 50) {
 				clearInterval(interval);
 			}
 		}, 100);

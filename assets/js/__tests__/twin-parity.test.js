@@ -372,7 +372,7 @@ describe('modal drag clamp (the inline constrainToViewport and the block QFT mod
 	});
 });
 
-describe('waitForHooks (Glyphs, Paragraph Styles and Variable Fonts editor scripts): drifted', () => {
+describe('waitForHooks (Glyphs, Paragraph Styles and Variable Fonts editor scripts)', () => {
 	const copies = {
 		glyphs: 'glyphs-panel/assets/js/editor.js',
 		paragraphStyles: 'paragraph-styles/assets/js/editor.js',
@@ -389,6 +389,9 @@ describe('waitForHooks (Glyphs, Paragraph Styles and Variable Fonts editor scrip
 	});
 
 	// The hooks appear after this many 100 ms ticks; how often did the callback run?
+	// Check N (N = 1, 2, …) runs at N × 100 ms, after the hooks set at
+	// appearAfterTicks × 100 ms only when N > appearAfterTicks: run(file, 49)
+	// lets check 50 see the hooks, and run(file, 50) does not.
 	const run = (file, appearAfterTicks) => {
 		delete window.typostHooks;
 		const waitForHooks = loadFunction(file, 'waitForHooks');
@@ -411,10 +414,17 @@ describe('waitForHooks (Glyphs, Paragraph Styles and Variable Fonts editor scrip
 		expect(run(file, 3)).toBe(1);
 	});
 
-	test('differs: after 50 tries only the Glyphs copy is still waiting', () => {
-		expect(run(copies.glyphs, 60)).toBe(1);
-		expect(run(copies.paragraphStyles, 60)).toBe(0);
-		expect(run(copies.variableFonts, 60)).toBe(0);
+	// #395: the Glyphs copy polled with no limit
+	test.each(Object.entries(copies))('%s stops waiting after 50 tries', (name, file) => {
+		expect(run(file, 60)).toBe(0);
+	});
+
+	test.each(Object.entries(copies))('%s makes no 51st try', (name, file) => {
+		expect(run(file, 50)).toBe(0);
+	});
+
+	test.each(Object.entries(copies))('%s still runs the callback on the 50th try', (name, file) => {
+		expect(run(file, 49)).toBe(1);
 	});
 });
 
