@@ -110,6 +110,35 @@ function sanitizeCSSValue(value) {
     return stringValue.replace(/[;<>"']/g, '');
 }
 
+// A family list: names separated by commas, each a double-quoted string, a
+// single-quoted string (with spaces around it), or a name with no quote and
+// no comma. Only the quoted forms take the spaces, so the pattern has no two
+// parts that match the same spaces (no slow backtracking).
+const FAMILY = '(?:\\s*"[^"]*"\\s*|\\s*\'[^\']*\'\\s*|[^"\',]+)';
+const FAMILY_LIST = new RegExp('^' + FAMILY + '(?:,' + FAMILY + ')*$');
+
+/**
+ * Sanitize a font family list and keep the quotes that pair up (#532).
+ *
+ * sanitizeFontFamily() removes every quote. A WordPress Font Library family
+ * is a quoted list ('"Inter", system-ui, sans-serif'), and a name such as
+ * "Press Start 2P" is not a valid family without its quotes. This removes
+ * semicolons, angle brackets and backslashes (a CSS escape could hide a
+ * quote); it keeps the quotes when each one opens or closes a quoted name
+ * of the list, and otherwise removes every quote, as sanitizeFontFamily()
+ * does. A quote that does not pair up would make the rest of the style
+ * string part of the family name.
+ *
+ * @since 2.4.0
+ * @param {string} font Font family list
+ * @return {string} Sanitized font family list
+ */
+function sanitizeFontFamilyList(font) {
+    if (!font) return '';
+    const value = String(font).replace(/[;<>\\]/g, '');
+    return FAMILY_LIST.test(value) ? value : value.replace(/["']/g, '');
+}
+
 module.exports = {
     escapeHTML: escapeHTML,
     escapeAttribute: escapeAttribute,
@@ -117,5 +146,6 @@ module.exports = {
     validateSelectionBounds: validateSelectionBounds,
     isFlagEnabled: isFlagEnabled,
     sanitizeFontFamily: sanitizeFontFamily,
-    sanitizeCSSValue: sanitizeCSSValue
+    sanitizeCSSValue: sanitizeCSSValue,
+    sanitizeFontFamilyList: sanitizeFontFamilyList
 };

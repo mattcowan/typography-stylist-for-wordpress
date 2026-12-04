@@ -13,11 +13,16 @@
  * caller keeps the bytes it wrote before #472. The four differences that
  * #472 names: the family name in data-font (writeFontName), the paragraph
  * style case (paragraphStyle), the order of the case declarations
- * (caseAfterSize) and the sanitizing. The sanitizing is one option per
- * value (sanitizeFeatureTags, sanitizeRawFeatureSettings, parseFontId,
- * sanitizeFontFamily, sanitizeWeight, sanitizeFontStyle,
- * parseLetterSpacing, parseLineHeight, positiveLineHeightOnly,
- * sizeSliderDefaults). One more: the animation ID (writeAnimationId).
+ * (caseAfterSize) and the sanitizing. One more: the animation ID
+ * (writeAnimationId).
+ *
+ * Since #532 both callers sanitize each value with the same rules (the
+ * inline editor sanitized only the axes before), so the sanitizing is no
+ * option, except for the size slider defaults (sizeSliderDefaults). A
+ * family list keeps the quotes that pair up in both (Convert removed every
+ * quote before #532). For every value that a control gives, the inline
+ * editor's span is the same as before #532.
+ *
  * assets/js/__tests__/span-builder-twins.test.js pins each option and the
  * exact output of both callers (fixtures/span-builders.json).
  *
@@ -34,10 +39,10 @@ var fontVariationSettings = require('./font-variation-settings.js');
 var sanitize = require('./inline-editor/sanitize.js');
 
 /**
- * The options of the inline editor's apply: no value is sanitized but the
- * axes, the family name is in data-font, a paragraph style skips the CSS,
- * the animation ID is written, and the case declarations follow the font
- * style.
+ * The options of the inline editor's apply: the family name is in
+ * data-font, a paragraph style skips the CSS, the animation ID is written,
+ * the case declarations follow the font style, and the size sliders have
+ * no defaults.
  *
  * @type {Object}
  */
@@ -46,23 +51,14 @@ var INLINE_SPAN_OPTIONS = {
 	paragraphStyle: true,
 	writeAnimationId: true,
 	caseAfterSize: false,
-	sanitizeFeatureTags: false,
-	sanitizeRawFeatureSettings: false,
-	parseFontId: false,
-	sanitizeFontFamily: false,
-	sanitizeWeight: false,
-	sanitizeFontStyle: false,
-	parseLetterSpacing: false,
-	parseLineHeight: false,
-	positiveLineHeightOnly: false,
 	sizeSliderDefaults: false
 };
 
 /**
  * The options of a partial Convert to block: the attributes the block's
  * Quick Feature Toggles write (no data-font, no animation ID), no
- * paragraph style case, each value sanitized, and the case declarations
- * after the size.
+ * paragraph style case, the case declarations after the size, and a size
+ * slider that is not a number (or 0) at its default.
  *
  * @type {Object}
  */
@@ -71,15 +67,6 @@ var CONVERT_SPAN_OPTIONS = {
 	paragraphStyle: false,
 	writeAnimationId: false,
 	caseAfterSize: true,
-	sanitizeFeatureTags: true,
-	sanitizeRawFeatureSettings: true,
-	parseFontId: true,
-	sanitizeFontFamily: true,
-	sanitizeWeight: true,
-	sanitizeFontStyle: true,
-	parseLetterSpacing: true,
-	parseLineHeight: true,
-	positiveLineHeightOnly: true,
 	sizeSliderDefaults: true
 };
 
@@ -147,18 +134,14 @@ function buildSpanAttributes(state, input, options) {
 	// Features. Raw feature settings (indexed alternates) lead; a toggled
 	// tag the raw value does not name is appended with 1. A tag that
 	// sanitizes to nothing is dropped.
-	var features = o.sanitizeFeatureTags
-		? (s.selectedFeatures || []).map(function (f) {
-			return sanitize.sanitizeCSSValue(f);
-		}).filter(function (f) {
-			return f;
-		})
-		: s.selectedFeatures;
+	var features = (s.selectedFeatures || []).map(function (f) {
+		return sanitize.sanitizeCSSValue(f);
+	}).filter(function (f) {
+		return f;
+	});
 	// The raw value keeps its quotes; a ';' or an angle bracket could add a
 	// declaration or end the markup
-	var raw = o.sanitizeRawFeatureSettings
-		? (input.rawFeatureSettings ? String(input.rawFeatureSettings).replace(/[;<>]/g, '').trim() : '')
-		: input.rawFeatureSettings;
+	var raw = input.rawFeatureSettings ? String(input.rawFeatureSettings).replace(/[;<>]/g, '').trim() : '';
 	if (raw || features.length > 0) {
 		var cssValue;
 		if (raw) {
@@ -177,33 +160,39 @@ function buildSpanAttributes(state, input, options) {
 	}
 
 	// Font family: the CSS variable of the font ID (drives the @font-face
-	// detection), else the family name. With parseFontId, an ID that is
-	// not a positive number is no ID.
-	var fontId = o.parseFontId ? (parseInt(s.selectedFontId, 10) || 0) : s.selectedFontId;
-	var hasFontId = o.parseFontId ? fontId > 0 : !!fontId;
-	if (hasFontId) {
+	// detection), else the family name. An ID that is not a positive number
+	// is no ID. A family list keeps the quotes that pair up: the Glyphs
+	// Panel writes a WordPress Font Library family ('"Inter", system-ui')
+	// into data-font with no ID, and "Press Start 2P" is no valid family
+	// without its quotes. A family name that sanitizes to nothing is no
+	// family, like the weight below. data-font keeps the family name as the
+	// state holds it: it is not CSS, and the PHP font scan matches it by name.
+	var fontId = parseInt(s.selectedFontId, 10) || 0;
+	var family = sanitize.sanitizeFontFamilyList(s.selectedFont ? String(s.selectedFont) : '');
+	if (fontId > 0) {
 		if (o.writeFontName) {
 			attributes['data-font'] = s.selectedFont;
 		}
 		attributes['data-font-id'] = String(fontId);
 		declare('font-family', 'var(--font-' + fontId + ')');
-	} else if (s.selectedFont) {
+	} else if (family) {
 		if (o.writeFontName) {
 			attributes['data-font'] = s.selectedFont;
 		}
-		declare('font-family', o.sanitizeFontFamily ? sanitize.sanitizeFontFamily(s.selectedFont) : s.selectedFont);
+		declare('font-family', family);
 	}
 
 	// Font weight: only the weight the caller resolved (QA E-2). Tested
-	// before it is sanitized.
-	if (input.weight) {
-		var weight = o.sanitizeWeight ? sanitize.sanitizeCSSValue(input.weight) : input.weight;
+	// after it is sanitized, so a weight that sanitizes to nothing writes
+	// no weight (#532).
+	var weight = input.weight ? sanitize.sanitizeCSSValue(input.weight) : '';
+	if (weight) {
 		attributes['data-fontweight'] = weight;
 		declare('font-weight', weight);
 	}
 
 	// Font style (visual italic; semantic emphasis stays <em>)
-	var fontStyle = o.sanitizeFontStyle ? sanitize.sanitizeCSSValue(s.fontStyle) : s.fontStyle;
+	var fontStyle = sanitize.sanitizeCSSValue(s.fontStyle);
 	if (fontStyle) {
 		attributes['data-fontstyle'] = fontStyle;
 		declare('font-style', fontStyle);
@@ -221,17 +210,18 @@ function buildSpanAttributes(state, input, options) {
 		writeCase();
 	}
 
-	// Letter spacing, in thousandths of an em as the controls store it.
-	// With parseLetterSpacing, a value that is not a number is no spacing.
-	var letterSpacing = o.parseLetterSpacing ? (parseFloat(s.letterSpacing) || 0) : s.letterSpacing;
+	// Letter spacing, in thousandths of an em as the controls store it. A
+	// value that is not a number is no spacing. The controls give numbers,
+	// and parseFloat() gives a number back unchanged.
+	var letterSpacing = parseFloat(s.letterSpacing) || 0;
 	if (letterSpacing !== 0) {
 		attributes['data-letterspacing'] = letterSpacing.toString();
 		declare('letter-spacing', (letterSpacing / 1000) + 'em');
 	}
 
-	// Line height
-	var lineHeight = o.parseLineHeight ? (parseFloat(s.lineHeight) || 0) : s.lineHeight;
-	if (o.positiveLineHeightOnly ? lineHeight > 0 : lineHeight !== 0) {
+	// Line height: a positive number, else none (0 is the dialog's reset)
+	var lineHeight = parseFloat(s.lineHeight) || 0;
+	if (lineHeight > 0) {
 		attributes['data-lineheight'] = lineHeight.toString();
 		declare('line-height', lineHeight);
 	}

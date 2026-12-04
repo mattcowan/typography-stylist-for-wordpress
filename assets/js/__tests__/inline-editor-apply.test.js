@@ -451,6 +451,193 @@ describe('a preset or an extension\'s features on text in a style span (#468)', 
 	});
 });
 
+describe('the patch of a mixed selection and of a style span sanitizes each value, as the span builder does (#532)', () => {
+	const { patchTypostFormatAttributes, parseStyleString, buildStyleString } = require('../../../blocks/typography-stylist/utils.js');
+	const shared = { patchTypostFormatAttributes, parseStyleString, buildStyleString };
+	const pending = (keys, featureToggles = []) => ({ keys: new Set(keys), featureToggles });
+	const KEYS = ['font', 'fontWeight', 'fontStyle', 'letterSpacing', 'lineHeight'];
+	// What an apply event can put in the dialog state (buildApplyEventState()
+	// copies each value as it comes)
+	const unsafe = emptyState({ selectedFont: 'Bookmania', selectedFontId: '5;color:red', fontWeight: '700;color:red', fontStyle: 'italic;color:red', letterSpacing: 'wide', lineHeight: -1 });
+	const unsafeToggles = [{ tag: 'ss01"', enabled: true }, { tag: '";', enabled: true }];
+	const styles = [{ id: 12, properties: { fontWeight: '300' } }];
+
+	// The declarations of a style string, as "property: value"
+	const declarationsOf = (style) => String(style || '').split(';').map((d) => d.trim()).filter(Boolean);
+
+	test('the patch', () => {
+		expect(buildPatchFromPending(unsafe, pending(KEYS, unsafeToggles), false)).toEqual({
+			dataAttrs: {
+				'data-font': 'Bookmania',
+				'data-font-id': '5',
+				'data-font-variation-settings': null,
+				'data-fontweight': '700color:red',
+				'data-fontstyle': 'italiccolor:red',
+				'data-letterspacing': null,
+				'data-lineheight': null,
+			},
+			styleDecls: {
+				'font-family': 'var(--font-5)',
+				'font-variation-settings': null,
+				'font-weight': '700color:red',
+				'font-style': 'italiccolor:red',
+				'letter-spacing': null,
+				'line-height': null,
+			},
+			featureToggles: [{ tag: 'ss01', enabled: true }],
+		});
+	});
+
+	test('a run of a mixed selection gets no declaration that ends early and no stray quote', () => {
+		const calls = [];
+		const richText = {
+			applyFormat: (value, format) => { calls.push(format.attributes); return value; },
+			removeFormat: (value) => value,
+		};
+		const runs = [
+			{ start: 0, end: 4, attributes: { 'data-features': 'liga', class: 'typost-styled', style: 'font-feature-settings: "liga" 1' } },
+			{ start: 4, end: 9, attributes: { 'data-letterspacing': '50', class: 'typost-styled', style: 'letter-spacing: 0.05em' } },
+		];
+		applyPatchToRuns('v', runs, buildPatchFromPending(unsafe, pending(KEYS, unsafeToggles), false), shared, richText, FORMAT);
+		expect(calls[0].style).toBe('font-feature-settings: "liga" 1, "ss01" 1; font-family: var(--font-5); font-weight: 700color:red; font-style: italiccolor:red');
+		expect(calls[0]['data-features']).toBe('liga,ss01');
+		expect(calls[1].style).toBe('font-family: var(--font-5); font-weight: 700color:red; font-style: italiccolor:red; font-feature-settings: "ss01" 1');
+		expect(calls[1]['data-letterspacing']).toBeUndefined();
+		// A ';' in a value would add a declaration
+		expect(declarationsOf(calls[0].style)).toHaveLength(4);
+		expect(declarationsOf(calls[1].style)).toHaveLength(4);
+	});
+
+	test('a style span gets the same patch, and keeps its style', () => {
+		const span = { 'data-style-id': '12', class: 'typost-styled' };
+		const attrs = buildStyleSpanAttributes(span, buildPatchFromPending(Object.assign({}, unsafe, { paragraphStyleId: 12 }), pending(KEYS, unsafeToggles), false), styles, shared);
+		expect(attrs['data-style-id']).toBe('12');
+		expect(attrs.style).toBe('font-family: var(--font-5); font-weight: 700color:red; font-style: italiccolor:red; font-feature-settings: "ss01" 1');
+		expect(attrs['data-fontweight']).toBe('700color:red');
+		expect(attrs['data-lineheight']).toBeUndefined();
+	});
+
+	test('a weight that sanitizes to nothing removes the weight, as Inherit does', () => {
+		const patch = buildPatchFromPending(emptyState({ fontWeight: '";' }), pending(['fontWeight']), false);
+		expect(patch.dataAttrs).toEqual({ 'data-fontweight': '' });
+		expect(patch.styleDecls).toEqual({ 'font-weight': '' });
+		const span = { 'data-style-id': '12', 'data-fontweight': '700', class: 'typost-styled', style: 'font-weight: 700' };
+		const attrs = buildStyleSpanAttributes(span, patch, styles, shared);
+		expect(attrs.style).toBeUndefined();
+		expect(attrs['data-fontweight']).toBeUndefined();
+	});
+
+	test('a font ID that is not a positive number is no ID: the family name, or no font', () => {
+		[-3, 'abc', '0', NaN].forEach((id) => {
+			expect(buildPatchFromPending(emptyState({ selectedFontId: id }), pending(['font']), false)).toEqual({
+				dataAttrs: { 'data-font': null, 'data-font-id': null, 'data-font-variation-settings': null },
+				styleDecls: { 'font-family': null, 'font-variation-settings': null },
+				featureToggles: [],
+			});
+		});
+		const patch = buildPatchFromPending(emptyState({ selectedFont: 'Evil;Font<b>"', selectedFontId: -3 }), pending(['font']), false);
+		// data-font is not CSS: it keeps the name as the state holds it
+		expect(patch.dataAttrs).toEqual({ 'data-font': 'Evil;Font<b>"', 'data-font-id': null, 'data-font-variation-settings': null });
+		expect(patch.styleDecls['font-family']).toBe('EvilFontb');
+		// A family name that sanitizes to nothing is no font
+		expect(buildPatchFromPending(emptyState({ selectedFont: '";' }), pending(['font']), false).styleDecls['font-family']).toBe(null);
+	});
+
+	test('a negative or non-numeric line height and a non-numeric letter spacing remove theirs', () => {
+		[-1, -0.5, '-2', 'tall', '', null, undefined, NaN, '0'].forEach((value) => {
+			const patch = buildPatchFromPending(emptyState({ lineHeight: value }), pending(['lineHeight']), false);
+			expect(patch.dataAttrs).toEqual({ 'data-lineheight': null });
+			expect(patch.styleDecls).toEqual({ 'line-height': null });
+		});
+		['wide', '', null, undefined, NaN, '0'].forEach((value) => {
+			const patch = buildPatchFromPending(emptyState({ letterSpacing: value }), pending(['letterSpacing']), false);
+			expect(patch.dataAttrs).toEqual({ 'data-letterspacing': null });
+			expect(patch.styleDecls).toEqual({ 'letter-spacing': null });
+		});
+	});
+});
+
+describe('the patch of a mixed selection and of a style span is the same as before #532 for every value a control gives', () => {
+	const fs = require('fs');
+	const path = require('path');
+	const pending = (keys, featureToggles = []) => ({ keys: new Set(keys), featureToggles });
+	const FEATURE_TAGS = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'includes', 'available-features.php'), 'utf8')
+		.match(/'id' => '[^']*'/g)
+		.map((line) => line.slice("'id' => '".length, -1));
+
+	test('each feature tag of the feature list, turned on and off', () => {
+		expect(FEATURE_TAGS).toContain('liga');
+		const toggles = [];
+		FEATURE_TAGS.forEach((tag) => toggles.push({ tag: tag, enabled: true }, { tag: tag, enabled: false }));
+		expect(buildPatchFromPending(emptyState(), pending([], toggles), false).featureToggles).toEqual(toggles);
+	});
+
+	test('each weight, and Inherit', () => {
+		['100', '200', '300', '400', '500', '600', '700', '800', '900', '350', '1000', '1', ''].forEach((weight) => {
+			const patch = buildPatchFromPending(emptyState({ fontWeight: weight }), pending(['fontWeight']), false);
+			expect(patch.dataAttrs).toEqual({ 'data-fontweight': weight });
+			expect(patch.styleDecls).toEqual({ 'font-weight': weight });
+		});
+	});
+
+	test('each font style', () => {
+		['normal', 'italic', 'oblique'].forEach((fontStyle) => {
+			const patch = buildPatchFromPending(emptyState({ fontStyle: fontStyle }), pending(['fontStyle']), false);
+			expect(patch.dataAttrs).toEqual({ 'data-fontstyle': fontStyle });
+			expect(patch.styleDecls).toEqual({ 'font-style': fontStyle });
+		});
+		expect(buildPatchFromPending(emptyState({ fontStyle: '' }), pending(['fontStyle']), false).styleDecls).toEqual({ 'font-style': null });
+	});
+
+	test('each letter spacing of the slider (-200 to 200)', () => {
+		for (let spacing = -200; spacing <= 200; spacing++) {
+			const patch = buildPatchFromPending(emptyState({ letterSpacing: spacing }), pending(['letterSpacing']), false);
+			expect(patch.dataAttrs).toEqual({ 'data-letterspacing': spacing !== 0 ? String(spacing) : null });
+			expect(patch.styleDecls).toEqual({ 'letter-spacing': spacing !== 0 ? `${spacing / 1000}em` : null });
+		}
+	});
+
+	test('each line height of the slider (0.5 to 3), with the float noise of a sum, and 0 (the reset)', () => {
+		const values = [0];
+		for (let tenth = 5; tenth <= 30; tenth++) {
+			values.push(tenth / 10, parseFloat((tenth / 10).toFixed(1)), 0.5 + (tenth - 5) * 0.1);
+		}
+		values.push(1.25, 1.333, 2.999);
+		values.forEach((lineHeight) => {
+			const patch = buildPatchFromPending(emptyState({ lineHeight: lineHeight }), pending(['lineHeight']), false);
+			expect(patch.dataAttrs).toEqual({ 'data-lineheight': lineHeight !== 0 ? String(lineHeight) : null });
+			expect(patch.styleDecls).toEqual({ 'line-height': lineHeight !== 0 ? String(lineHeight) : null });
+		});
+	});
+
+	test('each font ID, as a number and as a string, and no font', () => {
+		for (let id = 1; id <= 300; id++) {
+			[id, String(id)].forEach((value) => {
+				expect(buildPatchFromPending(emptyState({ selectedFont: 'Bookmania', selectedFontId: value }), pending(['font']), false)).toEqual({
+					dataAttrs: { 'data-font': 'Bookmania', 'data-font-id': String(id), 'data-font-variation-settings': null },
+					styleDecls: { 'font-family': `var(--font-${id})`, 'font-variation-settings': null },
+					featureToggles: [],
+				});
+			});
+		}
+		expect(buildPatchFromPending(emptyState(), pending(['font']), false).styleDecls).toEqual({ 'font-family': null, 'font-variation-settings': null });
+	});
+
+	test('a family list with no font ID keeps its quotes (the Glyphs Panel writes a WordPress Font Library family)', () => {
+		[
+			'"Press Start 2P"',
+			'"Inter", system-ui, sans-serif',
+			'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif',
+			'\'Single Quoted\', serif',
+			'Georgia',
+		].forEach((family) => {
+			const patch = buildPatchFromPending(emptyState({ selectedFont: family }), pending(['font']), false);
+			expect(patch.dataAttrs).toEqual({ 'data-font': family, 'data-font-id': null, 'data-font-variation-settings': null });
+			expect(patch.styleDecls).toEqual({ 'font-family': family, 'font-variation-settings': null });
+		});
+	});
+});
+
 describe('applyPatchToRuns', () => {
 	test('patches each run, and removes the format where the patch leaves nothing', () => {
 		const calls = [];

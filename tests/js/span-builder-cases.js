@@ -5,7 +5,9 @@
  *
  * The golden fixture assets/js/__tests__/fixtures/span-builders.json holds
  * the exact output of both builders for every case here, generated from the
- * code before #472 changed the builders. A case added here needs its golden
+ * code before #472 changed the builders; the cases that #532 changed (values
+ * that no control gives, and the quotes of a family list in Convert) and the
+ * cases it added, from the code of #532. A case added here needs its golden
  * output: generate it from the code as it is, never write it by hand.
  *
  * This file is outside every folder Jest collects (`__tests__`, `test/`,
@@ -111,8 +113,12 @@ const SAME = {
 };
 
 // Values that no control of the dialog gives, but that an extension or a
-// span written by hand can put in the state. Convert sanitizes each value;
-// the inline editor sanitizes only the axes.
+// span written by hand can put in the state. Convert sanitizes each value.
+// The inline editor sanitized only the axes; since #532 both sanitize each
+// value with the same rules, so for these cases both write the same span
+// but for the size sliders (sizeSliderDefaults). The golden output of these
+// cases is the code of #532: the cases that #532 changed are listed in its
+// pull request.
 const SANITIZING = {
 	'a feature tag with a semicolon': only({ selectedFeatures: ['liga', 'ss01;color:red'] }),
 	'a feature tag that sanitizes to nothing': only({ selectedFeatures: ['liga', '"'] }),
@@ -121,6 +127,8 @@ const SANITIZING = {
 	'a font ID that is not positive': only({ selectedFont: 'Georgia', selectedFontId: -3 }),
 	'a font ID with text after the number': only({ selectedFont: 'Bookmania', selectedFontId: '7x' }),
 	'a family name with quotes and a semicolon': only({ selectedFont: '"Bad";Font' }),
+	'a family list with a quote that does not pair up': only({ selectedFont: '"Inter, serif' }),
+	'a family name that sanitizes to nothing': only({ selectedFont: '";' }),
 	'a weight with a semicolon': only({}, { weight: '700;color:red' }),
 	'a weight that sanitizes to nothing': only({}, { weight: '";' }),
 	'a font style with a quote': only({ fontStyle: 'italic"' }),
@@ -137,6 +145,10 @@ const OTHER = {
 	'a paragraph style ID "0" as a string': only({ paragraphStyleId: '0', selectedFeatures: ['liga'] }),
 	'an animation ID and a feature': only({ animationId: 3, selectedFeatures: ['liga'] }),
 	'an animation ID alone': only({ animationId: 3 }),
+	// The Glyphs Panel writes a WordPress Font Library family (a quoted
+	// list) into data-font with no data-font-id; the next apply reads it
+	// back. Since #532 both keep the quotes; Convert removed them before.
+	'a quoted family list with no font ID (a WordPress Font Library family that the Glyphs Panel wrote)': only({ selectedFont: '"Press Start 2P", system-ui' }),
 };
 
 /**
