@@ -3083,6 +3083,21 @@
 	var FONT_SIZE_MAX = 1000000;
 	var LETTER_SPACING_MAX = 10000;
 
+	/**
+	 * Whether sanitize_properties() in paragraph-styles.php stores this
+	 * fontSize as a fixed size (#387): a positive decimal number (digits and
+	 * at most one point; no sign, exponent, hex or spaces) up to
+	 * FONT_SIZE_MAX. The same test as the PHP one; the Edit form checks the
+	 * size it sends with it (#542).
+	 *
+	 * @param {*} value
+	 * @return {boolean}
+	 */
+	function isStorableFixedSize(value) {
+		var s = value === null || value === undefined ? '' : String(value);
+		return /^\d*\.?\d+$/.test(s) && Number(s) > 0 && Number(s) <= FONT_SIZE_MAX;
+	}
+
 	// PHP float-to-string equivalent: PHP prints floats at precision=14
 	// significant digits, JS at up to 17 — trim to match.
 	function phpFloatStr(x) {
@@ -4898,6 +4913,9 @@
 		normalizeLength: normalizeLength,
 		indentAfterSameApplies: indentAfterSameApplies,
 		LENGTH_MAX: LENGTH_MAX,
+		FONT_SIZE_MAX: FONT_SIZE_MAX,
+		LETTER_SPACING_MAX: LETTER_SPACING_MAX,
+		isStorableFixedSize: isStorableFixedSize,
 		SPACING_PROPERTIES: SPACING_PROPERTIES,
 		ALIGN_LAST_VALUES: ALIGN_LAST_VALUES,
 		TEXT_WRAP_VALUES: TEXT_WRAP_VALUES,

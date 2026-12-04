@@ -1109,7 +1109,11 @@
 	 *                         author did not change is not checked against
 	 *                         the axis format: a stored value the check
 	 *                         rejects (the editor writes single quotes and
-	 *                         exponents) must not block a rename.
+	 *                         exponents) must not block a rename. The same
+	 *                         goes for the fixed size and letter spacing
+	 *                         ranges (#542): a value stored before #387 can
+	 *                         be outside them, and renders as the server
+	 *                         would store it (no size, or held to 10em).
 	 *                         grep: typostPSAdmin.grep, for the GREP checks.
 	 * @return {{field: string, message: string}|null}
 	 */
@@ -1121,6 +1125,15 @@
 		if (values.sizeMode === 'fixed' && !(fixedSizeFor(values.fontSize, opts.unit) > 0)) {
 			return { field: 'fontSize', message: __('Enter a size greater than 0.', 'typost-paragraph-styles') };
 		}
+		// The size as stateFromEditValues() sends it, held to the server's
+		// rule (#542): above FONT_SIZE_MAX, or a number String() writes with
+		// an exponent (1e-7), the server drops the size with no message
+		var sizeUnchanged = opts.baseline && opts.baseline.sizeMode === values.sizeMode &&
+			opts.baseline.fontSize === values.fontSize;
+		if (values.sizeMode === 'fixed' && !sizeUnchanged &&
+			!getUtils().isStorableFixedSize(String(fixedSizeFor(values.fontSize, opts.unit)))) {
+			return { field: 'fontSize', message: __('Enter a size greater than 0 and up to 1000000.', 'typost-paragraph-styles') };
+		}
 		if (values.sizeMode === 'responsive' || values.sizeMode === 'fit') {
 			var missing = ['fontSizeMin', 'fontSizePreferred', 'fontSizeMax'].filter(function(key) {
 				return !(Math.round(values[key]) >= 1);
@@ -1128,6 +1141,13 @@
 			if (missing.length) {
 				return { field: missing[0], message: __('Enter all three sizes, each greater than 0.', 'typost-paragraph-styles') };
 			}
+		}
+		// Letter spacing as stateFromEditValues() sends it (whole
+		// thousandths of an em); outside the range the server changes it to
+		// the limit with no message (#542)
+		var spacingUnchanged = opts.baseline && opts.baseline.letterSpacing === values.letterSpacing;
+		if (!spacingUnchanged && Math.abs(Math.round(values.letterSpacing) || 0) > getUtils().LETTER_SPACING_MAX) {
+			return { field: 'letterSpacing', message: __('Enter a value from -10000 to 10000.', 'typost-paragraph-styles') };
 		}
 		// Indents and spacing (#199): zero or more (the first line indent can
 		// be negative), up to the sanitizer's caps. A hidden field holds what
