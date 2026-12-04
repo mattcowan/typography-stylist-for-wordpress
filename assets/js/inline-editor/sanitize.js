@@ -162,8 +162,10 @@ function quoteFamilyName(name) {
  * CSS keyword ('serif'), and double quotes only for a name with a single
  * quote in it. Before WordPress 7.0.1, kses drops a double-quoted family
  * from the content of a user without unfiltered_html: the serializer writes
- * the quotes as &quot; (docs/decisions/kses.md). The unquoted names and the
- * separators stay as they are. Otherwise every quote is removed, as
+ * the quotes as &quot; (docs/decisions/kses.md). A quoted name with
+ * nothing in it after sanitizing ('";"') is left out with its comma, so a
+ * list with no name left is '' and writes no declaration. The unquoted
+ * names and the separators stay as they are. Otherwise every quote is removed, as
  * sanitizeFontFamily() does: a quote that does not pair up would make the
  * rest of the style string part of the family name.
  *
@@ -177,8 +179,19 @@ function sanitizeFontFamilyList(font) {
     if (!FAMILY_LIST.test(value)) {
         return value.replace(/["']/g, '');
     }
-    // The list is valid, so each quoted string is a whole name of it
-    return value.replace(/"([^"]*)"|'([^']*)'/g, (match, doubleQuoted, singleQuoted) => quoteFamilyName(doubleQuoted !== undefined ? doubleQuoted : singleQuoted));
+    // The list is valid, so each quoted string is a whole name of it. A
+    // quoted name with nothing in it (or only spaces) is left out with its
+    // comma: font-family: '' is no family
+    const EMPTY = '\u0000';
+    return value
+        .replace(/"([^"]*)"|'([^']*)'/g, (match, doubleQuoted, singleQuoted) => {
+            const name = doubleQuoted !== undefined ? doubleQuoted : singleQuoted;
+            return name.trim() === '' ? EMPTY : quoteFamilyName(name);
+        })
+        .replace(/\u0000\s*,\s*/g, '')
+        .replace(/\s*,\s*\u0000/g, '')
+        .replace(/\u0000/g, '')
+        .trim();
 }
 
 module.exports = {

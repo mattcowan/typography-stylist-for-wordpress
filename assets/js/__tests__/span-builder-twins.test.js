@@ -388,6 +388,21 @@ describe('the inline editor writes the same span as before #532 for every value 
 		expect(runConvert(only({ selectedFont: family })).styleString).toBe(`font-family: ${css}`);
 	});
 
+	// A quoted name with nothing left after sanitizing ('";"' loses its
+	// semicolon) is left out of the list, with its comma; a list with no name
+	// left writes no declaration, as a family that sanitizes to nothing
+	test('a quoted name that sanitizes to nothing is left out of the list', () => {
+		const { sanitizeFontFamilyList } = require('../inline-editor/sanitize.js');
+		expect(sanitizeFontFamilyList('";"')).toBe('');
+		expect(sanitizeFontFamilyList('""')).toBe('');
+		expect(sanitizeFontFamilyList('"", serif')).toBe('serif');
+		expect(sanitizeFontFamilyList('";", serif')).toBe('serif');
+		expect(sanitizeFontFamilyList('serif, \'\'')).toBe('serif');
+		expect(sanitizeFontFamilyList('Inter, "  ", serif')).toBe('Inter, serif');
+		expect(runConvert(only({ selectedFont: '";"' })).styleString).toBe('');
+		expect(runInline(only({ selectedFont: '";"' })).style).toBeFalsy();
+	});
+
 	test('a family list with a quote that does not pair up loses its quotes', () => {
 		expect(runInline(only({ selectedFont: '"Inter, serif' })).style).toBe('font-family: Inter, serif');
 		expect(runInline(only({ selectedFont: '"Inter" serif' })).style).toBe('font-family: Inter serif');

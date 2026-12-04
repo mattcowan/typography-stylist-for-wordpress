@@ -541,6 +541,8 @@ describe('the patch of a mixed selection and of a style span sanitizes each valu
 		expect(patch.styleDecls['font-family']).toBe('EvilFontb');
 		// A family name that sanitizes to nothing is no font
 		expect(buildPatchFromPending(emptyState({ selectedFont: '";' }), pending(['font']), false).styleDecls['font-family']).toBe(null);
+		// Also when the quotes pair up and the name inside is empty
+		expect(buildPatchFromPending(emptyState({ selectedFont: '";"' }), pending(['font']), false).styleDecls['font-family']).toBe(null);
 	});
 
 	test('a negative or non-numeric line height and a non-numeric letter spacing remove theirs', () => {
