@@ -208,6 +208,18 @@ class FontKitDescriptorAllowListTest extends TestCase {
         );
     }
 
+    public function test_unterminated_comment_is_kept_as_a_comment() {
+        // An unterminated comment runs to the end of the rule for the browser
+        // and for the split, so the text after it is not read as a
+        // declaration, and the comment itself is kept.
+        $css = '@font-face { font-family: "Kit Sans"; src: ' . self::FONT_URL . '; foo: bar; /* note; behavior: x }';
+
+        $this->assertSame(
+            '@font-face { font-family: "Kit Sans"; src: ' . self::FONT_URL . '; /* note; behavior: x }',
+            $this->sanitize($css)
+        );
+    }
+
     public function test_last_declaration_without_semicolon() {
         $kept = '@font-face { font-family: "Kit Sans"; src: ' . self::FONT_URL . ' }';
         $this->assertSame($kept, $this->sanitize($kept));
