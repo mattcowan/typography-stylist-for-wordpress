@@ -242,6 +242,17 @@ WordPress copies the class and the colors, and the plugin's filter removes
 them. The clear confirmation option and the size unit are set in the page
 only. It runs in Chromium only.
 
+### `convert-size-defaults.spec.js` — #421
+
+"Convert to Typography Stylist Block" in the inline dialog with a caret
+only: with the size Inherit the new block stores no slider value, its
+saved markup has no font size, and the sidebar's Responsive sliders start
+at 16, 32 and 64; with Responsive 20, 40 and 80 the block stores 20, 40
+and 80. A third test sends `typost-convert-to-block` to a Typography
+Stylist block with the size Inherit and its own slider values, and expects
+the values to stay. Each test works on its own draft. It runs in Chromium
+only.
+
 ### `hook-container-unmount.spec.js` — #419
 
 What an extension renders into a hook container is unmounted when the

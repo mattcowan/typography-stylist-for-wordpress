@@ -349,6 +349,75 @@ describe('buildConvertBlockAttributes (E-3)', () => {
 	});
 });
 
+// #421: the three slider values go to the block only with a size that uses
+// them (Responsive, or Fit to Width from a paragraph style). Otherwise a new
+// block keeps block.json's 16/32/64 and an existing block keeps its own.
+describe('buildConvertBlockAttributes: size slider values (#421)', () => {
+	const SLIDERS = ['fontSizeMin', 'fontSizePreferred', 'fontSizeMax'];
+	// The dialog's own slider defaults, which a block with no size used to store
+	const dialogState = (fontSize, min = 16, preferred = 24, max = 32) => ({
+		selectedFeatures: [], fontSize, fontSizeMin: min, fontSizePreferred: preferred, fontSizeMax: max,
+	});
+	const convert = (isNewBlock, state) => buildConvertBlockAttributes({
+		partialSelection: false, isNewBlock, content: 'Whole text', tagName: 'p', fontSizeUnit: 'rem', state,
+	});
+	const expectNoSliders = (attrs) => SLIDERS.forEach((key) => expect(attrs).not.toHaveProperty(key));
+
+	it.each([true, false])('stores no slider value with the size inherit (new block: %s)', (isNewBlock) => {
+		const attrs = convert(isNewBlock, dialogState('inherit'));
+		expect(attrs.fontSize).toBe('inherit');
+		expectNoSliders(attrs);
+	});
+
+	it.each([
+		['an empty size', ''],
+		['no size', undefined],
+		['null', null],
+	])('treats %s as inherit', (label, fontSize) => {
+		const attrs = convert(true, dialogState(fontSize));
+		expect(attrs.fontSize).toBe('inherit');
+		expectNoSliders(attrs);
+	});
+
+	it('stores no slider value when the state has none at all', () => {
+		expectNoSliders(convert(true, {}));
+		expectNoSliders(convert(false, {}));
+	});
+
+	it.each([true, false])('stores the dialog values with a responsive size (new block: %s)', (isNewBlock) => {
+		expect(convert(isNewBlock, dialogState('responsive', 20, 40, 80))).toMatchObject({
+			fontSize: 'responsive', fontSizeMin: 20, fontSizePreferred: 40, fontSizeMax: 80,
+		});
+	});
+
+	it.each([true, false])('stores the dialog values with Fit to Width, whose fallback clamp uses them (new block: %s)', (isNewBlock) => {
+		expect(convert(isNewBlock, dialogState('fit', 18, 36, 72))).toMatchObject({
+			fontSize: 'fit', fontSizeMin: 18, fontSizePreferred: 36, fontSizeMax: 72,
+		});
+	});
+
+	it.each([true, false])('stores the fixed size but no slider value (new block: %s)', (isNewBlock) => {
+		const attrs = convert(isNewBlock, dialogState('64', 20, 40, 80));
+		expect(attrs.fontSize).toBe('64');
+		expectNoSliders(attrs);
+	});
+
+	it('keeps the rest of a whole-block conversion as before', () => {
+		const attrs = convert(true, Object.assign(dialogState('inherit'), { selectedFeatures: ['dlig'], selectedFont: 'Fraunces', fontWeight: '700', letterSpacing: 20, lineHeight: 1.4 }));
+		expect(attrs).toEqual({
+			content: 'Whole text',
+			tagName: 'p',
+			fontSizeUnit: 'rem',
+			features: ['dlig'],
+			fontFamily: 'Fraunces',
+			fontSize: 'inherit',
+			fontWeight: '700',
+			letterSpacing: 20,
+			lineHeight: 1.4,
+		});
+	});
+});
+
 describe('resolvePresetFontState (presets, #240)', () => {
 	const fontIdMap = {
 		1: { family: 'bookmania', fallbacks: 'serif' },
