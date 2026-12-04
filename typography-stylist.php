@@ -4162,12 +4162,77 @@ class Typost {
     }
 
     /**
+     * One url() in font CSS; group 1 is its value (#549)
+     *
+     * A double- or single-quoted value can hold white space and ")", but no
+     * backslash and no line break. The last branch reads an unquoted value
+     * (and stray quotes) as the plugin always did.
+     *
+     * Twin: Typost_Font_Kit_Upload::CSS_URL_PATTERN, used when a kit is
+     * uploaded. Change both in the same commit.
+     *
+     * @since 2.4.0
+     */
+    private const FONT_CSS_URL_PATTERN = '/url\s*\(\s*(?|"([^"\\\\\r\n\f]*)"|\'([^\'\\\\\r\n\f]*)\'|[\'"]?([^)\'"\s]+)[\'"]?)\s*\)/i';
+
+    /**
+     * Whether FONT_CSS_URL_PATTERN reads every "url(" in a piece of CSS (#549)
+     *
+     * Twin: Typost_Font_Kit_Upload::css_urls_are_readable().
+     *
+     * @since 2.4.0
+     * @param string $css CSS text
+     * @return bool False when a "url(" does not start a url() that the pattern reads
+     */
+    private static function font_css_urls_are_readable($css) {
+        preg_match_all('/url\s*\(/i', $css, $opens, PREG_OFFSET_CAPTURE);
+        preg_match_all(self::FONT_CSS_URL_PATTERN, $css, $urls, PREG_OFFSET_CAPTURE);
+
+        $starts = array();
+        foreach ($urls[0] as $url) {
+            $starts[$url[1]] = true;
+        }
+        foreach ($opens[0] as $open) {
+            if (!isset($starts[$open[1]])) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
      * Sanitize CSS content to prevent XSS
+     *
+     * Font CSS never needs angle brackets: an @font-face rule that has one is
+     * removed, and any other "<" or ">" is removed too. Kit CSS stored before
+     * the upload refused such rules is printed the same way. An @font-face
+     * rule with a url() that FONT_CSS_URL_PATTERN cannot read is removed, and
+     * the pattern also reads quoted values with white space (#549).
      *
      * @internal Public only for the services split out of this class (#360).
      *           Not part of the extension API; it may change without notice.
      */
     public function sanitize_css_content($css) {
+        if (is_string($css) && false !== strpbrk($css, '<>')) {
+            $css = preg_replace_callback(
+                '/@font-face\s*\{(?:[^{}]+|\{[^{}]*\})*\}/is',
+                function ($matches) {
+                    return false !== strpbrk($matches[0], '<>') ? '' : $matches[0];
+                },
+                $css
+            );
+            $css = str_replace(array('<', '>'), '', (string) $css);
+        }
+        if (is_string($css) && preg_match('/url\s*\(/i', $css)) {
+            $css = (string) preg_replace_callback(
+                '/@font-face\s*\{(?:[^{}]+|\{[^{}]*\})*\}/is',
+                function ($matches) {
+                    return self::font_css_urls_are_readable($matches[0]) ? $matches[0] : '';
+                },
+                $css
+            );
+        }
+
         // Remove dangerous CSS expressions
         $css = preg_replace('/expression\s*\(/i', '', $css);
         $css = preg_replace('/-moz-binding\s*:/i', '', $css);
@@ -4180,7 +4245,7 @@ class Typost {
 
         // Validate URL schemes in url() - only allow http, https, data for fonts
         $css = preg_replace_callback(
-            '/url\s*\(\s*["\']?([^"\')\s]+)["\']?\s*\)/i',
+            self::FONT_CSS_URL_PATTERN,
             function($matches) {
                 $url = $matches[1];
                 // Allow relative URLs, http, https, data URIs for fonts
@@ -4421,7 +4486,7 @@ class Typost {
      */
     public function ensure_relative_font_urls($css_content) {
         return preg_replace_callback(
-            "/url\s*\(\s*['\"]?([^)'\"\s]+)['\"]?\s*\)/i",
+            self::FONT_CSS_URL_PATTERN,
             function($matches) {
                 $url = $matches[1];
 
@@ -4463,6 +4528,8 @@ class Typost {
                     }
                 }
 
+                // A double-quoted value can hold "'" (#549)
+                $path = str_replace("'", '%27', $path);
                 return "url('" . $path . "')";
             },
             $css_content

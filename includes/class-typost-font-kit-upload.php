@@ -91,7 +91,14 @@ class Typost_Font_Kit_Upload {
         // Note: SVG font files are intentionally excluded here, even though SVG is a valid font format,
         // because SVG can embed JavaScript (e.g. <script> tags or event handlers) and therefore pose an XSS risk.
         // SVG fonts were previously allowed but were removed for defense-in-depth and to avoid serving active content.
-        $all_files = list_files($kit_base_path, 100);
+        $all_files = $this->list_extracted_files($kit_base_path);
+        if (false === $all_files) {
+            $wp_filesystem->rmdir($kit_base_path, true);
+            return new WP_Error(
+                'iterator_failed',
+                esc_html__('Failed to process font kit. The archive may be corrupted.', 'typography-stylist')
+            );
+        }
         $allowed_extensions = array('css', 'woff', 'woff2', 'ttf', 'otf', 'eot');
 
         foreach ($all_files as $file) {
@@ -516,7 +523,7 @@ class Typost_Font_Kit_Upload {
     public function rewrite_css_urls($css_content, $base_url) {
         // Replace url('path') with url('absolute-path')
         $css_content = preg_replace_callback(
-            "/url\s*\(\s*['\"]?([^)'\"\s]+)['\"]?\s*\)/i",
+            self::CSS_URL_PATTERN,
             function($matches) use ($base_url) {
                 $url = $matches[1];
 
@@ -553,6 +560,8 @@ class Typost_Font_Kit_Upload {
                     }
                 }
 
+                // A double-quoted file name can hold "'" (#549)
+                $relative_url = str_replace("'", '%27', $relative_url);
                 return "url('" . $relative_url . "')";
             },
             $css_content
@@ -620,8 +629,18 @@ class Typost_Font_Kit_Upload {
             return false;
         }
 
+        // Font CSS never needs angle brackets: a rule that has one is not kept
+        if (false !== strpbrk($font_face_block, '<>')) {
+            return false;
+        }
+
+        // Every url( must be one that CSS_URL_PATTERN reads (#549)
+        if (!self::css_urls_are_readable($font_face_block)) {
+            return false;
+        }
+
         // Extract all URLs from the @font-face block
-        preg_match_all('/url\s*\(\s*[\'"]?([^\)\'"\s]+)[\'"]?\s*\)/i', $font_face_block, $url_matches);
+        preg_match_all(self::CSS_URL_PATTERN, $font_face_block, $url_matches);
 
         if (empty($url_matches[1])) {
             // No URLs found - might use local() only, which is fine
@@ -683,10 +702,146 @@ class Typost_Font_Kit_Upload {
                     // URL is from our host but not in our uploads directory - reject
                     return false;
                 }
+
+                // With its "." and ".." segments resolved, the path must still be
+                // in the fonts folder
+                if (!$this->font_url_path_is_inside($url_path, false)) {
+                    return false;
+                }
+            } elseif (!$this->font_url_path_is_inside($url, true)) {
+                // Any other URL was made root-relative by rewrite_css_urls(), which
+                // runs first. With its "." and ".." segments resolved, it must stay
+                // in the kit folder that its path names.
+                return false;
             }
-            // Relative URLs are fine - they'll be rewritten by rewrite_css_urls()
         }
 
+        return true;
+    }
+
+    /**
+     * Whether a font URL path stays in the plugin's fonts folder
+     *
+     * Resolves "." and ".." segments the way a browser does: a backslash
+     * counts as "/", and "%2e" counts as ".". The query and the fragment are
+     * not part of the path.
+     *
+     * @since 2.4.0
+     * @param string $path     A root-relative URL, or the path of an absolute URL
+     * @param bool   $same_kit Also require the resolved path to stay in the kit
+     *                         folder that the path names (the first segment after
+     *                         the fonts folder)
+     * @return bool True when the resolved path is a file path in the fonts folder
+     *              (in the named kit folder when $same_kit is true)
+     */
+    private function font_url_path_is_inside($path, $same_kit) {
+        $path = preg_replace('/[?#].*$/s', '', str_replace('\\', '/', (string) $path));
+        if ('' === $path || '/' !== $path[0]) {
+            return false;
+        }
+
+        $upload_dir = wp_upload_dir();
+        $upload_path = isset($upload_dir['baseurl']) ? wp_parse_url($upload_dir['baseurl'], PHP_URL_PATH) : '';
+        $prefix = explode('/', trim((string) $upload_path, '/') . '/typography-stylist/fonts');
+        if ('' === $prefix[0]) {
+            array_shift($prefix); // Uploads at the site root
+        }
+
+        $segments = explode('/', substr($path, 1));
+        $resolved = array();
+        foreach ($segments as $segment) {
+            $dots = str_ireplace('%2e', '.', $segment);
+            if ('.' === $dots) {
+                continue;
+            }
+            if ('..' === $dots) {
+                array_pop($resolved);
+                continue;
+            }
+            $resolved[] = $segment;
+        }
+
+        $length = count($prefix);
+        // The fonts folder, a kit folder, then at least a file name
+        if (count($resolved) < $length + 2 || array_slice($resolved, 0, $length) !== $prefix) {
+            return false;
+        }
+        if ($same_kit && (!isset($segments[$length]) || $segments[$length] !== $resolved[$length])) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * List every file that a font kit ZIP extracted
+     *
+     * Includes files and folders whose names start with a dot. list_files()
+     * leaves those out (and has an argument to include them only from
+     * WordPress 6.3), so the extension check would not see them.
+     *
+     * @since 2.4.0
+     * @param string $folder The kit folder
+     * @return string[]|false File paths; false when the folder cannot be read
+     */
+    private function list_extracted_files($folder) {
+        if (!is_dir($folder)) {
+            return false;
+        }
+
+        $files = array();
+        try {
+            $iterator = new RecursiveIteratorIterator(
+                new RecursiveDirectoryIterator($folder, RecursiveDirectoryIterator::SKIP_DOTS)
+            );
+            foreach ($iterator as $file) {
+                if (!$file->isDir()) {
+                    $files[] = $file->getPathname();
+                }
+            }
+        } catch (Exception $e) {
+            return false;
+        }
+
+        return $files;
+    }
+
+    /**
+     * One url() in kit CSS; group 1 is its value (#549)
+     *
+     * A double- or single-quoted value can hold white space and ")", but no
+     * backslash and no line break. The last branch reads an unquoted value
+     * (and stray quotes) as the plugin always did.
+     *
+     * Twin: Typost::FONT_CSS_URL_PATTERN (typography-stylist.php), used when
+     * stored kit CSS is printed. Change both in the same commit.
+     *
+     * @since 2.4.0
+     */
+    private const CSS_URL_PATTERN = '/url\s*\(\s*(?|"([^"\\\\\r\n\f]*)"|\'([^\'\\\\\r\n\f]*)\'|[\'"]?([^)\'"\s]+)[\'"]?)\s*\)/i';
+
+    /**
+     * Whether CSS_URL_PATTERN reads every "url(" in a piece of CSS (#549)
+     *
+     * Twin: Typost::font_css_urls_are_readable().
+     *
+     * @since 2.4.0
+     * @param string $css CSS text
+     * @return bool False when a "url(" does not start a url() that the pattern reads
+     */
+    private static function css_urls_are_readable($css) {
+        preg_match_all('/url\s*\(/i', $css, $opens, PREG_OFFSET_CAPTURE);
+        preg_match_all(self::CSS_URL_PATTERN, $css, $urls, PREG_OFFSET_CAPTURE);
+
+        $starts = array();
+        foreach ($urls[0] as $url) {
+            $starts[$url[1]] = true;
+        }
+        foreach ($opens[0] as $open) {
+            if (!isset($starts[$open[1]])) {
+                return false;
+            }
+        }
         return true;
     }
 
