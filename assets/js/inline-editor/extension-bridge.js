@@ -150,8 +150,82 @@ function buildApplyEventState(detail, props, state, resolveFontFamily) {
 }
 
 /**
+ * The bounds saved in the state ({start, end}), or null when none are.
+ *
+ * @param {Object} state Component state
+ * @return {?{start: number, end: number}} Saved bounds
+ */
+function getSavedRange(state) {
+    if (state && Number.isFinite(state.savedSelectionStart) && Number.isFinite(state.savedSelectionEnd)) {
+        return { start: state.savedSelectionStart, end: state.savedSelectionEnd };
+    }
+    return null;
+}
+
+/**
+ * Apply one typost-apply-block-properties event to the state and the text.
+ * The part of the listener after the confirm question.
+ *
+ * @param {Object} self   The TypographyFeaturesControl instance
+ * @param {Object} detail Event detail
+ */
+function applyInlineEvent(self, detail) {
+    const props = detail.properties;
+    // Record which properties this event changes so mixed
+    // selections only get those patched per-run. On text in a
+    // paragraph style span, features and an animation id are
+    // changes on the span too, as a preset's are (#468); read
+    // before the event's state is set.
+    const styleSpan = detail.paragraphStyleId === undefined && typeof self.getStyleSpanTarget === 'function'
+        ? self.getStyleSpanTarget()
+        : null;
+    const changes = resolveApplyEventChanges(detail, props, !!styleSpan);
+    if (changes === null) {
+        self._resetPendingChanges();
+    } else {
+        changes.forEach(function(key) { self._recordChange(key); });
+        if (styleSpan && props.features !== undefined) {
+            self._recordFeatureList(styleSpan, props.features);
+        }
+    }
+    // Three states (PR #194 review): a truthy weight from an
+    // extension counts as picked and is written; a falsy one is
+    // an explicit clear, which strips the weight in both apply
+    // paths; an absent key leaves it untouched. Detach hands
+    // back the style's weight and counts too, although it takes
+    // the reset branch above (#278).
+    const weightChoice = resolveApplyWeightChoice(detail);
+    if (weightChoice) {
+        self._authorPickedWeight = weightChoice.authorPicked;
+        self._clearWeight = weightChoice.clearWeight;
+    }
+    self.setState(buildApplyEventState(detail, props, self.state, function(fontId) {
+        return self.resolveFontFamily(fontId);
+    }), function() {
+        // Nothing to change on the style span: a rebuild would
+        // drop its earlier changes (#468)
+        if (styleSpan && !self._hasPendingChanges()) {
+            return;
+        }
+        self._doApplyFeatures();
+    });
+}
+
+/**
  * Build the typost-apply-block-properties listener (block property
  * application from extensions, e.g. a paragraph style or Detach).
+ *
+ * While the modal is closed, the state need not be the selection's: the
+ * initial state and every close set paragraphStyleId and animationId to 0,
+ * and the other values are from the last read (an open, a close or a
+ * toolbar launch). So an event with no style id first loads the
+ * selection's own properties, as a toolbar launch does
+ * (handleExtensionToolbarClick()), and applies after that commit.
+ * Before, on text in a paragraph style span, the change was not
+ * seen as a change on the span (getStyleSpanTarget() compares the span's
+ * style id with the state's), and the span was rebuilt without its
+ * data-style-id (#541). An event with a style id (a style apply or Detach)
+ * replaces the styling and applies at once, as before.
  *
  * @param {Object} self The TypographyFeaturesControl instance
  * @return {Function} Event listener
@@ -165,56 +239,32 @@ function createApplyBlockPropertiesHandler(self) {
             return;
         }
         if (e.detail && e.detail.source === 'inline' && e.detail.properties) {
-            const props = e.detail.properties;
+            const detail = e.detail;
             // A paragraph style replaces whatever styling the selected
             // runs carry (applying the format drops their previous
             // attributes). The block editor asks first; so does this
             // one now (QA finding PS-2). A cancel is reported so the
             // panel that dispatched the apply can drop its badge.
-            if (e.detail.paragraphStyleId && !self.confirmParagraphStyleOverride(!!e.detail.savedFromSelection)) {
+            if (detail.paragraphStyleId && !self.confirmParagraphStyleOverride(!!detail.savedFromSelection)) {
                 document.dispatchEvent(new CustomEvent('typost-paragraph-style-apply-cancelled', {
-                    detail: { source: 'inline', paragraphStyleId: e.detail.paragraphStyleId }
+                    detail: { source: 'inline', paragraphStyleId: detail.paragraphStyleId }
                 }));
                 return;
             }
-            // Record which properties this event changes so mixed
-            // selections only get those patched per-run. On text in a
-            // paragraph style span, features and an animation id are
-            // changes on the span too, as a preset's are (#468); read
-            // before the event's state is set.
-            const styleSpan = e.detail.paragraphStyleId === undefined && typeof self.getStyleSpanTarget === 'function'
-                ? self.getStyleSpanTarget()
-                : null;
-            const changes = resolveApplyEventChanges(e.detail, props, !!styleSpan);
-            if (changes === null) {
+            if (!self.state.isOpen && detail.paragraphStyleId === undefined) {
+                // A fresh read, as a toolbar launch makes: no change
+                // waits, no weight pick is kept
                 self._resetPendingChanges();
-            } else {
-                changes.forEach(function(key) { self._recordChange(key); });
-                if (styleSpan && props.features !== undefined) {
-                    self._recordFeatureList(styleSpan, props.features);
-                }
+                self._authorPickedWeight = false;
+                self._clearWeight = false;
+                self.setState(self.readSelectionProperties(getSavedRange(self.state)), function() {
+                    if (self._isMounted) {
+                        applyInlineEvent(self, detail);
+                    }
+                });
+                return;
             }
-            // Three states (PR #194 review): a truthy weight from an
-            // extension counts as picked and is written; a falsy one is
-            // an explicit clear, which strips the weight in both apply
-            // paths; an absent key leaves it untouched. Detach hands
-            // back the style's weight and counts too, although it takes
-            // the reset branch above (#278).
-            const weightChoice = resolveApplyWeightChoice(e.detail);
-            if (weightChoice) {
-                self._authorPickedWeight = weightChoice.authorPicked;
-                self._clearWeight = weightChoice.clearWeight;
-            }
-            self.setState(buildApplyEventState(e.detail, props, self.state, function(fontId) {
-                return self.resolveFontFamily(fontId);
-            }), function() {
-                // Nothing to change on the style span: a rebuild would
-                // drop its earlier changes (#468)
-                if (styleSpan && !self._hasPendingChanges()) {
-                    return;
-                }
-                self._doApplyFeatures();
-            });
+            applyInlineEvent(self, detail);
         }
     };
 }
@@ -360,14 +410,25 @@ function createInsertContentHandler(self, formatType) {
  * the author never asked for would be a surprise. An absent flag
  * (as older extensions send) keeps the reopen behavior.
  *
- * The forced close set paragraphStyleId and animationId to 0, as every
- * close does, so the reopen reads them from the selection again, as
- * togglePopover() does on open (#507), at info.range when the live
- * selection collapsed while focus was in the panel. Without this the Paragraph
- * Styles panel and typost_inline_modal_opened saw no style on styled
- * text. The style browser applies before it closes; its pick or Detach
- * is in the selection's format by the time this runs (measured in the
- * editor), so the reopen shows that result.
+ * The forced close cleared the open-time state, as every close does, so
+ * the reopen builds it again with the builder of a first open,
+ * readOpenState() (#541): the selection's properties with its paragraph
+ * style and animation (#507), the selected text for the previews and for
+ * a second panel launch, the block's inherited font, the word-boundary
+ * notice (announced again, once) and the Convert capability. It starts a
+ * new session, as a first open does: no change waits. The modal keeps the
+ * position the author left it at.
+ *
+ * The selection is the live one: it does not change while a panel is open
+ * (measured in the editor), and an insertion moves it to the inserted text.
+ * Saved bounds stand in only when the live selection collapsed: those an
+ * insertion saved while the modal was closed (they follow the changed
+ * text), else info.range. The style browser applies before it closes; its
+ * pick or Detach is in the selection's format by the time this runs
+ * (measured in the editor), so the reopen shows that result.
+ *
+ * A modal that is still open was not closed by the panel: nothing to
+ * reopen.
  *
  * @param {Object} self The TypographyFeaturesControl instance
  * @return {Function} Action callback (src, info)
@@ -384,20 +445,21 @@ function createPanelClosedHandler(self) {
         if (info && info.reopenHost === false) {
             return;
         }
-        // The range the panel saved: the live selection can have collapsed
-        // while focus was in the panel
-        var range = info && info.range ? info.range : null;
-        var reopenState = {
-            isOpen: true,
-            paragraphStyleId: self.getActiveStyleId(range) || 0,
-            animationId: self.getActiveAnimationId(range) || 0
-        };
-        if (info && info.range) {
-            reopenState.savedSelectionStart = info.range.start;
-            reopenState.savedSelectionEnd = info.range.end;
+        if (self.state.isOpen) {
+            return;
         }
+        var range = getSavedRange(self.state) || (info && info.range ? info.range : null);
+        // A new session, as a first open (togglePopover())
+        self._resetPendingChanges();
+        self._authorPickedWeight = false;
+        self._clearWeight = false;
+        var reopenState = Object.assign({ isOpen: true }, self.readOpenState(range), {
+            isDragging: false,
+            isResizing: false
+        });
         self.setState(reopenState, function() {
             window.typostHooks.doAction('typost_inline_modal_opened', self.state);
+            self.scheduleWordBoundaryAnnouncement();
         });
     };
 }
@@ -441,6 +503,7 @@ module.exports = {
     createStateProviderFilter: createStateProviderFilter,
     resolveApplyEventChanges: resolveApplyEventChanges,
     buildApplyEventState: buildApplyEventState,
+    getSavedRange: getSavedRange,
     createApplyBlockPropertiesHandler: createApplyBlockPropertiesHandler,
     resolveInsertRange: resolveInsertRange,
     createInsertContentHandler: createInsertContentHandler,

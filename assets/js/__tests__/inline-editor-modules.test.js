@@ -120,53 +120,56 @@ describe('extension bridge', () => {
 		expect(Object.keys(inline)).toEqual(['editorType', 'fontId', 'explicitFontId', 'fontWeight', 'explicitFontWeight', 'selectionFontWeight', 'fontStyle', 'explicitFontStyle', 'textCase', 'fakeSmallCaps', 'fontSize', 'fontSizeMin', 'fontSizePreferred', 'fontSizeMax', 'letterSpacing', 'lineHeight', 'features', 'paragraphStyleId', 'selectionParagraphStyleId', 'animationId', 'fontVariationSettings']);
 	});
 
+	// A stand-in instance: readOpenState() reports the range it was given
+	// (the real builder is tested in inline-reopen-state.test.js)
+	function reopenInstance(state) {
+		return {
+			_isMounted: true,
+			state: Object.assign({ isOpen: false }, state),
+			_resetPendingChanges: jest.fn(),
+			readOpenState: jest.fn((range) => ({ range })),
+			scheduleWordBoundaryAnnouncement: jest.fn(),
+			setState: jest.fn(function(update, done) { this.state = Object.assign({}, this.state, update); done(); }),
+		};
+	}
+
 	test('a closed panel reopens the modal with its range, unless it was launched from the toolbar', () => {
 		window.typostHooks = createHookRegistry();
 		const opened = jest.fn();
 		window.typostHooks.addAction('typost_inline_modal_opened', opened);
-		const self = { _isMounted: true, state: { isOpen: false }, getActiveStyleId: () => 0, getActiveAnimationId: () => 0, setState: jest.fn(function(update, done) { this.state = Object.assign({}, this.state, update); done(); }) };
+		const self = reopenInstance();
 		const handler = createPanelClosedHandler(self);
 		handler('qft', {});
 		handler('inline', { reopenHost: false });
 		expect(self.setState).not.toHaveBeenCalled();
 		handler('inline', { range: { start: 2, end: 5 } });
-		expect(self.state).toEqual({ isOpen: true, paragraphStyleId: 0, animationId: 0, savedSelectionStart: 2, savedSelectionEnd: 5 });
+		// The open-time state comes from the builder of a first open (#541)
+		expect(self.state).toEqual({ isOpen: true, range: { start: 2, end: 5 }, isDragging: false, isResizing: false });
 		expect(opened).toHaveBeenCalledWith(self.state);
+		expect(self.scheduleWordBoundaryAnnouncement).toHaveBeenCalledTimes(1);
 		self._isMounted = false;
+		self.state.isOpen = false;
 		handler('inline', {});
 		expect(self.setState).toHaveBeenCalledTimes(1);
 	});
 
-	// The forced close set both to 0, as every close does (#507): the
-	// Paragraph Styles panel then showed no style on styled text
-	test('a reopen reads the selection\'s paragraph style and animation again', () => {
+	// The forced close set the style and animation to 0, as every close
+	// does (#507): the Paragraph Styles panel then showed no style on styled
+	// text. The builder reads them from the selection, at the range when
+	// the live selection collapsed while focus was in the panel.
+	test('a reopen builds its state at the range the panel saved, or at bounds an insertion saved', () => {
 		window.typostHooks = createHookRegistry();
-		const opened = jest.fn();
-		window.typostHooks.addAction('typost_inline_modal_opened', opened);
-		const self = {
-			_isMounted: true,
-			state: { isOpen: false, paragraphStyleId: 0, animationId: 0 },
-			getActiveStyleId: jest.fn(() => '7'),
-			getActiveAnimationId: jest.fn(() => 3),
-			setState: jest.fn(function(update, done) { this.state = Object.assign({}, this.state, update); done(); }),
-		};
+		let self = reopenInstance();
 		createPanelClosedHandler(self)('inline', { range: { start: 2, end: 5 } });
-		expect(self.state).toMatchObject({ isOpen: true, paragraphStyleId: '7', animationId: 3 });
-		// Both are read at the range the panel saved, in case the live
-		// selection collapsed while focus was in the panel
-		expect(self.getActiveStyleId).toHaveBeenCalledWith({ start: 2, end: 5 });
-		expect(self.getActiveAnimationId).toHaveBeenCalledWith({ start: 2, end: 5 });
+		expect(self.readOpenState).toHaveBeenCalledWith({ start: 2, end: 5 });
+		self = reopenInstance();
 		createPanelClosedHandler(self)('inline', {});
-		expect(self.getActiveStyleId).toHaveBeenLastCalledWith(null);
-		expect(opened).toHaveBeenCalledWith(expect.objectContaining({ paragraphStyleId: '7', animationId: 3 }));
-
-		// Text with no style or animation reopens with none, whatever the
-		// state held before
-		self.state = { isOpen: false, paragraphStyleId: '9', animationId: 4 };
-		self.getActiveStyleId = () => 0;
-		self.getActiveAnimationId = () => 0;
+		expect(self.readOpenState).toHaveBeenCalledWith(null);
+		// A glyph inserted while the modal was closed saved the caret after
+		// it; the panel's range is of the text before the insertion
+		self = reopenInstance({ savedSelectionStart: 3, savedSelectionEnd: 3 });
 		createPanelClosedHandler(self)('inline', { range: { start: 2, end: 5 } });
-		expect(self.state).toMatchObject({ isOpen: true, paragraphStyleId: 0, animationId: 0 });
+		expect(self.readOpenState).toHaveBeenCalledWith({ start: 3, end: 3 });
 	});
 });
 

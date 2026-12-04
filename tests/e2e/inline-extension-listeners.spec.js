@@ -140,7 +140,12 @@ test('The dialog opens again when the Glyphs panel closes', async ({ page }) => 
 
 	// What the Glyphs panel fires when it closes (HOOKS.md)
 	await page.evaluate(() => window.typostHooks.doAction('typost_glyphs_panel_closed', 'inline', { range: { start: 8, end: 14 } }));
-	await expect(inlineDialog(page)).toBeVisible();
+	const reopened = inlineDialog(page);
+	await expect(reopened).toBeVisible();
+	// The state of a first open on the same selection (#541): before, the
+	// reopened dialog had no Convert button and previewed "ffi ffl Th AE"
+	await expect(reopened.getByRole('button', { name: 'Convert to Typography Stylist Block' })).toBeVisible();
+	await expect(reopened.locator('.typost-feature-apply-btn').first()).toHaveText('garden');
 });
 
 test('typost_current_editor_state returns the open dialog\'s state after a feature is turned on', async ({ page }) => {

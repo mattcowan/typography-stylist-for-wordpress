@@ -1060,9 +1060,12 @@ class TypographyFeaturesControl extends Component {
      * panel without opening the modal. Call after _resetPendingChanges():
      * the weight reads a pending pick first.
      *
+     * @param {?{start: number, end: number}} [range] Saved bounds the style
+     *        and animation are read at when the live selection collapsed
+     *        (getSelectionFormat()); omitted, the live selection
      * @return {Object} State fields for the selection
      */
-    readSelectionProperties() {
+    readSelectionProperties(range) {
         const activeCase = this.getActiveCase();
         return {
             selectedFeatures: this.getActiveFeatures() || [],
@@ -1081,64 +1084,87 @@ class TypographyFeaturesControl extends Component {
             letterSpacing: this.getActiveLetterSpacing() || 0,
             lineHeight: this.getActiveLineHeight() || 0,
             fontVariationSettings: this.getActiveFontVariationSettings() || '',
-            paragraphStyleId: this.getActiveStyleId() || 0,
-            animationId: this.getActiveAnimationId() || 0
+            paragraphStyleId: this.getActiveStyleId(range) || 0,
+            animationId: this.getActiveAnimationId(range) || 0
         };
+    }
+
+    /**
+     * The state the modal opens with, for one selection: the selection's
+     * own properties (readSelectionProperties()), the text the feature
+     * previews show, the block's inherited font, the word-boundary warning,
+     * the Convert capability and the bounds saved for the apply paths.
+     * isOpen, the modal position and the drag and resize flags are the
+     * caller's.
+     *
+     * The one builder of an open (#541): togglePopover() builds a first
+     * open from it, and the reopen after a panel (createPanelClosedHandler()
+     * in inline-editor/extension-bridge.js) builds the reopen from it, so
+     * the reopened modal is the modal a first open on that selection gives.
+     *
+     * The selection is the live one. With a range (bounds a panel or an
+     * insertion saved) and a live selection that collapsed while focus was
+     * elsewhere, it is the range (isSelectionLost(), as the apply paths
+     * decide). Call after _resetPendingChanges(): the weight reads a pending
+     * pick first. It sets no state.
+     *
+     * @param {?{start: number, end: number}} [range] Saved bounds, or null
+     * @return {Object} State fields for an open modal
+     */
+    readOpenState(range) {
+        const { value } = this.props;
+        const open = Object.assign(this.readSelectionProperties(range), {
+            selectedText: '',
+            inlineFeatures: [],
+            blockInheritedFont: '',
+            fontDetectionFailed: false,
+            wordBoundaryWarning: '',
+            canConvert: false,
+            convertBlockedReason: CONVERT_BLOCKED.UNSUPPORTED,
+            convertParentTitle: '',
+            savedSelectionStart: null,
+            savedSelectionEnd: null
+        });
+        if (!value) {
+            return open;
+        }
+
+        const lost = !!range && isSelectionLost(value, range.start, range.end);
+        // Save selection bounds so they survive modal focus changes
+        const start = lost ? range.start : value.start;
+        const end = lost ? range.end : value.end;
+        open.savedSelectionStart = start;
+        open.savedSelectionEnd = end;
+
+        // The selected text for the feature previews; the whole text for a
+        // caret
+        open.selectedText = start !== end ? getTextContent(slice(value, start, end)) : getTextContent(value);
+
+        // Computed only when opening (performance optimization)
+        open.inlineFeatures = this.getInlineFeaturesForTypostBlock();
+
+        // The block's inherited font, for the preview when the Default font
+        // is selected. No font found and none set on the text: the
+        // detection failed.
+        open.blockInheritedFont = this.getBlockInheritedFont();
+        open.fontDetectionFailed = !open.blockInheritedFont && !this.getActiveFont();
+
+        // Informational, not blocking (v2.0.0). Honours the Settings →
+        // Accessibility switch, which the notice ignored until 2.3.0.
+        open.wordBoundaryWarning = this.getSelectionAccessibility(start, end).wordBoundaryWarning;
+
+        // Resolved on every open, not only when a word-boundary warning
+        // fires: the Convert action is offered for any convertible block,
+        // and the warning's own button reuses the same answer.
+        const convertCapability = this.resolveConvertState();
+        open.canConvert = convertCapability.canConvert;
+        open.convertBlockedReason = convertCapability.reason;
+        open.convertParentTitle = convertCapability.parentTitle;
+        return open;
     }
 
     togglePopover() {
         const { value } = this.props;
-        const { select } = wp.data;
-
-        // Compute inline features when opening popover
-        let computedInlineFeatures = [];
-        let inheritedFont = '';
-        let detectionFailed = false;
-        let extractedText = '';
-        let modalPosition = {};
-        let selectionStart = null;
-        let selectionEnd = null;
-        let wordBoundaryWarning = '';
-        let convertCapability = { canConvert: false, reason: CONVERT_BLOCKED.UNSUPPORTED, parentTitle: '' };
-
-        if (!this.state.isOpen && value) {
-            // Save selection bounds so they survive modal focus changes
-            selectionStart = value.start;
-            selectionEnd = value.end;
-            // Extract selected text for feature previews
-            if (value.start !== value.end) {
-                const slicedValue = slice(value, value.start, value.end);
-                extractedText = getTextContent(slicedValue);
-            } else {
-                extractedText = getTextContent(value);
-            }
-
-            // Compute inline features only when opening (performance optimization)
-            computedInlineFeatures = this.getInlineFeaturesForTypostBlock();
-
-            // Detect block's inherited font for preview (when Default font is selected)
-            inheritedFont = this.getBlockInheritedFont();
-
-            // Check if font detection failed (no font found and user hasn't selected a custom font)
-            if (!inheritedFont && !this.getActiveFont()) {
-                detectionFailed = true;
-            }
-
-            // Check word boundary when opening (v2.0.0 - now informational,
-            // not blocking). Honours the Settings → Accessibility switch,
-            // which the notice ignored until 2.3.0.
-            wordBoundaryWarning = this.getSelectionAccessibility(selectionStart, selectionEnd).wordBoundaryWarning;
-
-            // Convert capability is resolved on every open, not only when a
-            // word-boundary warning fires: the Convert action is offered for
-            // any convertible block, and the warning's own button reuses the
-            // same answer.
-            convertCapability = this.resolveConvertState();
-
-            // Initialize modal position when opening
-            modalPosition = this.initializeModalPosition();
-        }
-
         const wasOpen = this.state.isOpen;
 
         // Fresh popover session: no property changes recorded yet
@@ -1146,27 +1172,37 @@ class TypographyFeaturesControl extends Component {
         this._authorPickedWeight = false;
         this._clearWeight = false;
 
-        this.setState(state => ({
-            isOpen: !state.isOpen,
+        const openState = !wasOpen ? this.readOpenState(null) : null;
+        // Initialize modal position when opening
+        const modalPosition = !wasOpen && value ? this.initializeModalPosition() : {};
+
+        this.setState(state => (!state.isOpen ? {
+            isOpen: true,
+            ...(openState || this.readOpenState(null)),
+            ...modalPosition,
+            isDragging: false,
+            isResizing: false
+        } : {
+            isOpen: false,
             ...this.readSelectionProperties(),
-            selectedText: !state.isOpen ? extractedText : '',
-            inlineFeatures: computedInlineFeatures,
-            blockInheritedFont: inheritedFont,
-            fontDetectionFailed: detectionFailed,
-            wordBoundaryWarning: !state.isOpen ? wordBoundaryWarning : '',
-            canConvert: convertCapability.canConvert,
-            convertBlockedReason: convertCapability.reason,
-            convertParentTitle: convertCapability.parentTitle,
-            // Save selection bounds when opening, clear when closing
-            savedSelectionStart: !state.isOpen ? selectionStart : null,
-            savedSelectionEnd: !state.isOpen ? selectionEnd : null,
-            // Reset modal position and drag/resize state
-            ...(!state.isOpen && modalPosition),
+            selectedText: '',
+            inlineFeatures: [],
+            blockInheritedFont: '',
+            fontDetectionFailed: false,
+            wordBoundaryWarning: '',
+            canConvert: false,
+            convertBlockedReason: CONVERT_BLOCKED.UNSUPPORTED,
+            convertParentTitle: '',
+            // Clear the saved selection bounds when closing
+            savedSelectionStart: null,
+            savedSelectionEnd: null,
             isDragging: false,
             isResizing: false,
-            // Reset paragraph style ID (extension sets via event)
-            paragraphStyleId: !state.isOpen ? (this.getActiveStyleId() || 0) : 0,
-            animationId: !state.isOpen ? (this.getActiveAnimationId() || 0) : 0
+            // No style or animation while closed: an apply event with no
+            // style id reads the selection's own first
+            // (createApplyBlockPropertiesHandler(), #541)
+            paragraphStyleId: 0,
+            animationId: 0
         }), () => {
             // Fire lifecycle hooks for extensions
             if (!wasOpen && this.state.isOpen) {
