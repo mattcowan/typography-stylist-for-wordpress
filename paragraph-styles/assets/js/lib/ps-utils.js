@@ -2556,6 +2556,27 @@
 	}
 
 	/**
+	 * Which empty state the style browser shows, if any (#470).
+	 *
+	 * With no styles saved, a user who can change styles is told to save
+	 * one; a locked user (the #452 lock is on and the user has no
+	 * manage_options) has no button for that and is told to ask an
+	 * administrator. "Select the text first" and "No styles match" do not
+	 * depend on the lock.
+	 *
+	 * @param {Object} args {needsSelection, styleCount, matchCount, locked}
+	 * @return {string} 'needs-selection', 'no-styles-locked', 'no-styles',
+	 *                  'no-match', or '' when there is a list to show.
+	 */
+	function resolveBrowserEmptyState(args) {
+		var a = args || {};
+		if (a.needsSelection) return 'needs-selection';
+		if (!(Number(a.styleCount) > 0)) return a.locked ? 'no-styles-locked' : 'no-styles';
+		if (!(Number(a.matchCount) > 0)) return 'no-match';
+		return '';
+	}
+
+	/**
 	 * The detail of the typost-paragraph-style-edit-mode event: a mode
 	 * started (active) or ended, and whether the block is about to be put
 	 * back as it was (restored). The end event is sent before the restore,
@@ -4950,6 +4971,7 @@
 		createStyleEditRegistry: createStyleEditRegistry,
 		runEditModeEnd: runEditModeEnd,
 		resolveStylePanelView: resolveStylePanelView,
+		resolveBrowserEmptyState: resolveBrowserEmptyState,
 		buildEditModeEventDetail: buildEditModeEventDetail,
 		CORE_BLOCK_STYLE_KEYS: CORE_BLOCK_STYLE_KEYS,
 		readCoreBlockTypography: readCoreBlockTypography,

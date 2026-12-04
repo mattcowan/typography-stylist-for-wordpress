@@ -1982,14 +1982,25 @@
 			});
 		}
 
+		// A locked user (#452) has no "Save Current Settings as Style"
+		// button, so the no-styles text asks for an administrator (#470)
+		var emptyState = utils.resolveBrowserEmptyState({
+			needsSelection: !!props.needsSelection,
+			styleCount: currentStyles.length,
+			matchCount: filtered.length,
+			locked: styleChangesLocked(),
+		});
 		var body;
-		if (props.needsSelection) {
+		if (emptyState === 'needs-selection') {
 			body = el('p', { className: 'typost-ps-browser-empty' },
 				__('Select the text to style first. A style applies to a whole block only in Paragraph and Heading blocks.', 'typost-paragraph-styles'));
-		} else if (currentStyles.length === 0) {
+		} else if (emptyState === 'no-styles-locked') {
+			body = el('p', { className: 'typost-ps-browser-empty' },
+				__('No paragraph styles saved yet. Ask an administrator to add one.', 'typost-paragraph-styles'));
+		} else if (emptyState === 'no-styles') {
 			body = el('p', { className: 'typost-ps-browser-empty' },
 				__('No paragraph styles saved yet. Set up the typography you want, and then click “Save Current Settings as Style” in the Paragraph Style panel.', 'typost-paragraph-styles'));
-		} else if (filtered.length === 0) {
+		} else if (emptyState === 'no-match') {
 			body = el('p', { className: 'typost-ps-browser-empty', role: 'status' },
 				sprintf(/* translators: %s: search text */ __('No styles match “%s”.', 'typost-paragraph-styles'), query));
 		} else {
