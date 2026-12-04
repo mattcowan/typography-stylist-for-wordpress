@@ -894,9 +894,11 @@ class TypographyFeaturesControl extends Component {
     /**
      * The typost/features format at the selection. With a range (the bounds
      * a panel saved, #507) and a live selection that collapsed while focus
-     * was in the panel, the format is read at the range's start, as the
-     * apply paths do (findSelectionFormat()): a collapsed caret at the
-     * start of a span reads the formats before it.
+     * was in the panel (a collapsed caret at the start of a span reads the
+     * formats before it), the format is read over the saved range as a
+     * first open on that selection reads it: core's getActiveFormats()
+     * keeps only a format that every character of the range has, so a
+     * range over styled and plain text reads none (#541).
      *
      * @param {?{start: number, end: number}} range Saved bounds, or null
      * @return {Object|undefined} The format, if any
@@ -904,7 +906,7 @@ class TypographyFeaturesControl extends Component {
     getSelectionFormat(range) {
         const { value } = this.props;
         const lost = !!range && !!value && isSelectionLost(value, range.start, range.end);
-        return findSelectionFormat(value, lost, lost ? range.start : null, FORMAT_TYPE, getActiveFormat);
+        return findSelectionFormat(value, lost, lost ? range.start : null, lost ? range.end : null, FORMAT_TYPE, getActiveFormat);
     }
 
     /**
@@ -1217,6 +1219,10 @@ class TypographyFeaturesControl extends Component {
         // Initialize modal position when opening
         const modalPosition = !wasOpen && value ? this.initializeModalPosition() : {};
 
+        // The updater reads the queued state, not wasOpen. If another update
+        // in the same batch closed the modal before this one, the updater
+        // opens it, and openState (read only when wasOpen is false) is null:
+        // the builder then runs here
         this.setState(state => (!state.isOpen ? {
             isOpen: true,
             ...(openState || this.readOpenState(null)),
@@ -1474,7 +1480,7 @@ class TypographyFeaturesControl extends Component {
         let format = null;
         if (value) {
             const selectionLost = isSelectionLost(value, savedSelectionStart, savedSelectionEnd);
-            format = findSelectionFormat(value, selectionLost, savedSelectionStart, FORMAT_TYPE, getActiveFormat);
+            format = findSelectionFormat(value, selectionLost, savedSelectionStart, savedSelectionEnd, FORMAT_TYPE, getActiveFormat);
         }
         const attrs = (format && format.attributes) || {};
         return resolveSpanFontSizeUnit({
@@ -1955,7 +1961,7 @@ class TypographyFeaturesControl extends Component {
             // span, as an apply keeps it (#454). The format is read at the
             // saved bounds when the live selection collapsed.
             const convertSelectionLost = isSelectionLost(value, savedSelectionStart, savedSelectionEnd);
-            const convertFormat = findSelectionFormat(value, convertSelectionLost, savedSelectionStart, FORMAT_TYPE, getActiveFormat);
+            const convertFormat = findSelectionFormat(value, convertSelectionLost, savedSelectionStart, savedSelectionEnd, FORMAT_TYPE, getActiveFormat);
             const contentForBlock = buildPartialConvertContent({
                 existingContent: String(currentBlock.attributes.content || ''),
                 fullText: getTextContent(value),
@@ -2054,7 +2060,7 @@ class TypographyFeaturesControl extends Component {
         // minus the clauses the toggles since the last apply override.
         // The format is read at the saved bounds when the live selection
         // collapsed due to modal focus.
-        const activeFormatForRaw = findSelectionFormat(value, selectionLost, savedSelectionStart, FORMAT_TYPE, getActiveFormat);
+        const activeFormatForRaw = findSelectionFormat(value, selectionLost, savedSelectionStart, savedSelectionEnd, FORMAT_TYPE, getActiveFormat);
         const rawFeatureSettings = resolveRawFeatureSettings(activeFormatForRaw, this._pendingChanges, window.typostSharedUtils || {});
 
         // MIXED SELECTIONS: when the range spans multiple distinct typost

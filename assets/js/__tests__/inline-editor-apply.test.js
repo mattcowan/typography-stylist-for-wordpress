@@ -65,14 +65,36 @@ describe('findSelectionFormat', () => {
 	const typost = { type: FORMAT, attributes: { 'data-features': 'liga' } };
 	const value = { formats: [[], [{ type: 'core/bold' }, typost]] };
 
-	test('reads the saved start when the selection was lost', () => {
-		expect(findSelectionFormat(value, true, 1, FORMAT, () => null)).toBe(typost);
-		expect(findSelectionFormat(value, true, 0, FORMAT, () => null)).toBeUndefined();
+	// Core's rule for an expanded selection (getActiveFormats()): a format
+	// counts only when every character in the range has it
+	const coreActiveFormat = (val, type) => {
+		const first = (val.formats[val.start] || []).find((format) => format.type === type);
+		for (let i = val.start; first && i < val.end; i++) {
+			if (!(val.formats[i] || []).includes(first)) {
+				return undefined;
+			}
+		}
+		return first;
+	};
+
+	test('reads the saved range as a first open reads it when the selection was lost', () => {
+		const getActive = jest.fn(() => 'active');
+		expect(findSelectionFormat(Object.assign({ start: 2, end: 2 }, value), true, 1, 2, FORMAT, getActive)).toBe('active');
+		expect(getActive).toHaveBeenCalledWith(Object.assign({}, value, { start: 1, end: 2 }), FORMAT);
 	});
 
-	test('asks getActiveFormat otherwise', () => {
+	// #541: the range's first character decided the format, so an apply over
+	// styled and plain text read the span's attributes (raw feature values,
+	// the size unit, the style span target, Convert)
+	test('a lost range over styled and plain text reads no format; a range inside the span reads it', () => {
+		const mixed = { start: 0, end: 0, formats: [[typost], [typost], [], []] };
+		expect(findSelectionFormat(mixed, true, 0, 4, FORMAT, coreActiveFormat)).toBeUndefined();
+		expect(findSelectionFormat(mixed, true, 0, 2, FORMAT, coreActiveFormat)).toBe(typost);
+	});
+
+	test('asks getActiveFormat about the live selection otherwise', () => {
 		const getActive = jest.fn(() => 'active');
-		expect(findSelectionFormat(value, false, 1, FORMAT, getActive)).toBe('active');
+		expect(findSelectionFormat(value, false, 1, 2, FORMAT, getActive)).toBe('active');
 		expect(getActive).toHaveBeenCalledWith(value, FORMAT);
 	});
 });

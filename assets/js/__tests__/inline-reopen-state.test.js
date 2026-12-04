@@ -27,20 +27,29 @@ const STYLE_SPAN = { type: FORMAT, attributes: { class: 'typost-styled typost-ps
 let Control;
 let store;
 
-// The format at the selection: enough of core's getActiveFormat() for one
-// format over the selected range. A caret reads as core reads it
-// (getActiveFormats()): the formats before it, unless there are more after
-// it, so a caret at the start of a span reads no format.
+// The format at the selection, as core's getActiveFormat() reads it
+// (getActiveFormats()). A caret reads the formats before it, unless there
+// are more after it, so a caret at the start of a span reads no format. An
+// expanded selection reads only a format that every character in it has
+// with the same attributes, so a range over two spans reads none.
 function getActiveFormat(value, type) {
 	if (!value || !Array.isArray(value.formats) || !Number.isFinite(value.start)) {
 		return undefined;
 	}
-	let at = value.formats[value.start] || [];
+	const same = (a, b) => a.type === b.type && JSON.stringify(a.attributes) === JSON.stringify(b.attributes);
 	if (value.start === value.end) {
+		let at = value.formats[value.start] || [];
 		const before = value.formats[value.start - 1] || [];
 		at = before.length < at.length ? before : at;
+		return at.find((format) => format.type === type);
 	}
-	return at.find((format) => format.type === type);
+	const first = (value.formats[value.start] || []).find((format) => format.type === type);
+	for (let i = value.start; first && i < value.end; i++) {
+		if (!(value.formats[i] || []).some((format) => same(format, first))) {
+			return undefined;
+		}
+	}
+	return first;
 }
 
 function slice(value, start = value.start, end = value.end) {
@@ -184,6 +193,28 @@ describe('the reopen after a panel (#541)', () => {
 		// editor.js openModal(): savedSelectionStart/End and selectedText)
 		expect(opened).toHaveBeenCalledTimes(1);
 		expect(opened.mock.calls[0][0]).toMatchObject({ selectedText: 'arde', savedSelectionStart: 9, savedSelectionEnd: 13 });
+	});
+
+	// A saved range over styled and plain text: a first open reads no format
+	// (core keeps only the formats the whole selection shares), so the reopen
+	// must not read the format of the range's first character
+	test('with a collapsed live selection over a mixed range, reads what a first open reads', () => {
+		const span = { type: FORMAT, attributes: { class: 'typost-styled', 'data-font-id': '3', 'data-features': 'dlig' } };
+		const self = makeInstance(richValue(TEXT, 8, 14, [ 8, 10, span ]));
+		self.togglePopover();
+		const first = self.state;
+		expect(first).toMatchObject({ selectedFontId: 0, selectedFeatures: [] });
+		forceClose(self);
+		self.props = Object.assign({}, self.props, { value: richValue(TEXT, 8, 8, [ 8, 10, span ]) });
+		createPanelClosedHandler(self)('inline', { range: { start: 8, end: 14 } });
+		expect(self.state).toEqual(first);
+		// A range inside the span still reads it
+		expect(self.readSelectionProperties({ start: 8, end: 10 })).toMatchObject({ selectedFontId: 3, selectedFeatures: [ 'dlig' ] });
+		// The style id too (getActiveStyleId() reads the same format)
+		const styled = { type: FORMAT, attributes: { class: 'typost-styled typost-ps-7', 'data-style-id': '7' } };
+		const caret = makeInstance(richValue(TEXT, 8, 8, [ 8, 10, styled ]));
+		expect(caret.getActiveStyleId({ start: 8, end: 14 })).toBe(0);
+		expect(caret.getActiveStyleId({ start: 8, end: 10 })).toBe('7');
 	});
 
 	test('keeps where the author moved the dialog', () => {
