@@ -18,9 +18,10 @@
  *
  * Since #532 both callers sanitize each value with the same rules (the
  * inline editor sanitized only the axes before), so the sanitizing is no
- * option, except for the size slider defaults (sizeSliderDefaults). A
- * family list keeps the quotes that pair up in both (Convert removed every
- * quote before #532). For every value that a control gives, the inline
+ * option, except for the size slider defaults (sizeSliderDefaults). In a
+ * family list with no font ID, both quote a name only when it needs quotes,
+ * with single quotes (sanitizeFontFamilyList(); Convert removed every quote
+ * before #532). For every other value that a control gives, the inline
  * editor's span is the same as before #532.
  *
  * assets/js/__tests__/span-builder-twins.test.js pins each option and the
@@ -161,12 +162,14 @@ function buildSpanAttributes(state, input, options) {
 
 	// Font family: the CSS variable of the font ID (drives the @font-face
 	// detection), else the family name. An ID that is not a positive number
-	// is no ID. A family list keeps the quotes that pair up: the Glyphs
-	// Panel writes a WordPress Font Library family ('"Inter", system-ui')
-	// into data-font with no ID, and "Press Start 2P" is no valid family
-	// without its quotes. A family name that sanitizes to nothing is no
-	// family, like the weight below. data-font keeps the family name as the
-	// state holds it: it is not CSS, and the PHP font scan matches it by name.
+	// is no ID. In a family list, a name is quoted only when it needs quotes,
+	// with single quotes (sanitizeFontFamilyList()): the Glyphs Panel writes
+	// a WordPress Font Library family ('"Inter", system-ui') into data-font
+	// with no ID, "Press Start 2P" is no valid family without its quotes, and
+	// kses drops a double-quoted family before WordPress 7.0.1. A family name
+	// that sanitizes to nothing is no family, like the weight below.
+	// data-font keeps the family name as the state holds it: it is not CSS,
+	// and the PHP font scan matches it by name.
 	var fontId = parseInt(s.selectedFontId, 10) || 0;
 	var family = sanitize.sanitizeFontFamilyList(s.selectedFont ? String(s.selectedFont) : '');
 	if (fontId > 0) {

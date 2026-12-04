@@ -349,21 +349,40 @@ describe('the inline editor writes the same span as before #532 for every value 
 
 	// A font with no ID: the Glyphs Panel writes a WordPress Font Library
 	// family (its fontFamily, often a quoted list) into data-font with no
-	// data-font-id, and the next apply reads it back. Without its quotes,
-	// "Press Start 2P" is not a valid family name.
-	test('a family list with quotes, as the WordPress Font Library gives it, keeps its quotes', () => {
-		[
-			'"Press Start 2P"',
-			'"Inter", system-ui, sans-serif',
-			'"Playfair Display", Georgia, serif',
-			'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif',
-			'\'Single Quoted\', serif',
-			'"A Family\'s Name", serif',
-			'Georgia',
-			'Bookmania, serif',
-		].forEach((family) => {
-			expect(runInline(only({ selectedFont: family }))).toEqual({ 'data-font': family, style: `font-family: ${family}` });
-		});
+	// data-font-id, and the next apply reads it back. kses drops a
+	// double-quoted family before WordPress 7.0.1 (the serializer writes
+	// &quot;, kses.md), so a name is quoted only when it needs quotes, and
+	// then with single quotes. Without its quotes, "Press Start 2P" is not a
+	// valid family name. data-font keeps the name as read.
+	const QUOTING = [
+		// A valid unquoted family: no quotes
+		['"Inter", system-ui, sans-serif', 'Inter, system-ui, sans-serif'],
+		['"Playfair Display", Georgia, serif', 'Playfair Display, Georgia, serif'],
+		['system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif', 'system-ui, -apple-system, Segoe UI, Roboto, Helvetica Neue, Arial, Noto Sans, sans-serif'],
+		['\'Single Quoted\', serif', 'Single Quoted, serif'],
+		['"Fira_Sans-2", serif', 'Fira_Sans-2, serif'],
+		['"Zapf Ä Dingbats"', 'Zapf Ä Dingbats'],
+		// A name that needs quotes: single quotes
+		['"Press Start 2P"', '\'Press Start 2P\''],
+		['"Press Start 2P", system-ui', '\'Press Start 2P\', system-ui'],
+		['"Font -2X", serif', '\'Font -2X\', serif'],
+		['"Dr. Sugi"', '\'Dr. Sugi\''],
+		['"Two  Spaces"', '\'Two  Spaces\''],
+		['"-"', '\'-\''],
+		// A quoted generic family or CSS keyword keeps single quotes (unquoted,
+		// it would mean the generic family); an unquoted one stays unquoted
+		['"serif", "Sans-Serif", "inherit", "default", "ui-rounded"', '\'serif\', \'Sans-Serif\', \'inherit\', \'default\', \'ui-rounded\''],
+		['Georgia, serif', 'Georgia, serif'],
+		// A name with a single quote keeps double quotes
+		['"A Family\'s Name", serif', '"A Family\'s Name", serif'],
+		// Unquoted names stay as they are
+		['Georgia', 'Georgia'],
+		['Bookmania, serif', 'Bookmania, serif'],
+	];
+
+	test.each(QUOTING)('the one change for a value a control gives: a family list with no font ID: %s', (family, css) => {
+		expect(runInline(only({ selectedFont: family }))).toEqual({ 'data-font': family, style: `font-family: ${css}` });
+		expect(runConvert(only({ selectedFont: family })).styleString).toBe(`font-family: ${css}`);
 	});
 
 	test('a family list with a quote that does not pair up loses its quotes', () => {
@@ -371,7 +390,7 @@ describe('the inline editor writes the same span as before #532 for every value 
 		expect(runInline(only({ selectedFont: '"Inter" serif' })).style).toBe('font-family: Inter serif');
 		// A backslash (a CSS escape) is removed first, so it cannot hide a quote
 		expect(runInline(only({ selectedFont: '"Inter\\", "serif' })).style).toBe('font-family: Inter, serif');
-		expect(runInline(only({ selectedFont: '"Inter\\", serif' })).style).toBe('font-family: "Inter", serif');
+		expect(runInline(only({ selectedFont: '"Inter\\", serif' })).style).toBe('font-family: Inter, serif');
 	});
 });
 
@@ -615,11 +634,13 @@ describe('span builders of the inline editor and of Convert to block (#472)', ()
 	});
 
 	// #532: Convert removed every quote, and wrote the invalid
-	// `font-family: Press Start 2P, system-ui`
-	test('same since #532: a family list with no font ID keeps the quotes that pair up, in both builders', () => {
+	// `font-family: Press Start 2P, system-ui`. Both now quote a name only
+	// when it needs quotes, with single quotes (kses before WordPress 7.0.1
+	// drops a double-quoted family)
+	test('same since #532: a family list with no font ID quotes a name that needs quotes, in both builders', () => {
 		const c = OTHER['a quoted family list with no font ID (a WordPress Font Library family that the Glyphs Panel wrote)'];
-		expect(inlineView(c)).toEqual(expect.objectContaining({ data: { 'data-font': '"Press Start 2P", system-ui' }, style: 'font-family: "Press Start 2P", system-ui' }));
-		expect(convertView(c)).toEqual(expect.objectContaining({ data: {}, style: 'font-family: "Press Start 2P", system-ui' }));
+		expect(inlineView(c)).toEqual(expect.objectContaining({ data: { 'data-font': '"Press Start 2P", system-ui' }, style: 'font-family: \'Press Start 2P\', system-ui' }));
+		expect(convertView(c)).toEqual(expect.objectContaining({ data: {}, style: 'font-family: \'Press Start 2P\', system-ui' }));
 		expect(differences(inlineView(c), convertView(c))).toEqual([]);
 		// A quote that does not pair up: both remove every quote
 		expect(differences(inlineView(SANITIZING['a family list with a quote that does not pair up']), convertView(SANITIZING['a family list with a quote that does not pair up']))).toEqual([]);

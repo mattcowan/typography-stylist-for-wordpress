@@ -6,9 +6,9 @@
  * The golden fixture assets/js/__tests__/fixtures/span-builders.json holds
  * the exact output of both builders for every case here, generated from the
  * code before #472 changed the builders; the cases that #532 changed (values
- * that no control gives, and the quotes of a family list in Convert) and the
- * cases it added, from the code of #532. A case added here needs its golden
- * output: generate it from the code as it is, never write it by hand.
+ * that no control gives, and the quotes of a family list with no font ID)
+ * and the cases it added, from the code of #532. A case added here needs its
+ * golden output: generate it from the code as it is, never write it by hand.
  *
  * This file is outside every folder Jest collects (`__tests__`, `test/`,
  * `*.test.js`), so it is a helper, not a test. It does not ship (`/tests` is
@@ -147,7 +147,9 @@ const OTHER = {
 	'an animation ID alone': only({ animationId: 3 }),
 	// The Glyphs Panel writes a WordPress Font Library family (a quoted
 	// list) into data-font with no data-font-id; the next apply reads it
-	// back. Since #532 both keep the quotes; Convert removed them before.
+	// back. Since #532 both quote a name only when it needs quotes, with
+	// single quotes (kses drops a double-quoted family before WordPress
+	// 7.0.1); Convert removed every quote before.
 	'a quoted family list with no font ID (a WordPress Font Library family that the Glyphs Panel wrote)': only({ selectedFont: '"Press Start 2P", system-ui' }),
 };
 

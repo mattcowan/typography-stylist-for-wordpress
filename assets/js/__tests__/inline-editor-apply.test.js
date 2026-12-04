@@ -623,17 +623,23 @@ describe('the patch of a mixed selection and of a style span is the same as befo
 		expect(buildPatchFromPending(emptyState(), pending(['font']), false).styleDecls).toEqual({ 'font-family': null, 'font-variation-settings': null });
 	});
 
-	test('a family list with no font ID keeps its quotes (the Glyphs Panel writes a WordPress Font Library family)', () => {
+	// The one change for a value a control gives (#532): the Glyphs Panel
+	// writes a WordPress Font Library family into data-font with no font ID.
+	// kses drops a double-quoted family before WordPress 7.0.1, so a name is
+	// quoted only when it needs quotes, and then with single quotes.
+	// data-font keeps the name as read.
+	test('a family list with no font ID quotes only a name that needs quotes, with single quotes', () => {
 		[
-			'"Press Start 2P"',
-			'"Inter", system-ui, sans-serif',
-			'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif',
-			'\'Single Quoted\', serif',
-			'Georgia',
-		].forEach((family) => {
+			['"Press Start 2P"', '\'Press Start 2P\''],
+			['"Inter", system-ui, sans-serif', 'Inter, system-ui, sans-serif'],
+			['system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif', 'system-ui, -apple-system, Segoe UI, Roboto, Helvetica Neue, Arial, Noto Sans, sans-serif'],
+			['\'Single Quoted\', "serif"', 'Single Quoted, \'serif\''],
+			['"A Family\'s Name"', '"A Family\'s Name"'],
+			['Georgia', 'Georgia'],
+		].forEach(([family, css]) => {
 			const patch = buildPatchFromPending(emptyState({ selectedFont: family }), pending(['font']), false);
 			expect(patch.dataAttrs).toEqual({ 'data-font': family, 'data-font-id': null, 'data-font-variation-settings': null });
-			expect(patch.styleDecls).toEqual({ 'font-family': family, 'font-variation-settings': null });
+			expect(patch.styleDecls).toEqual({ 'font-family': css, 'font-variation-settings': null });
 		});
 	});
 });

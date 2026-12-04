@@ -1,5 +1,5 @@
 {
-	"description": "Exact output of buildFormatAttributes() (inline editor) and buildConvertSpanParts() (Convert to block) for each case of tests/js/span-builder-cases.js, generated from the code before #472 changed the builders; the cases that #532 changed (values that no control gives, and the quotes of a family list in Convert) and the cases it added, from the code of #532. Read by assets/js/__tests__/span-builder-twins.test.js. Never edit by hand.",
+	"description": "Exact output of buildFormatAttributes() (inline editor) and buildConvertSpanParts() (Convert to block) for each case of tests/js/span-builder-cases.js, generated from the code before #472 changed the builders; the cases that #532 changed (values that no control gives, and the quotes of a family list with no font ID) and the cases it added, from the code of #532. Read by assets/js/__tests__/span-builder-twins.test.js. Never edit by hand.",
 	"cases": {
 		"same": {
 			"the full state (font, weight, italic, letter spacing, line height, size, case, axes, features)": {
@@ -819,11 +819,11 @@
 			"a quoted family list with no font ID (a WordPress Font Library family that the Glyphs Panel wrote)": {
 				"inline": {
 					"data-font": "\"Press Start 2P\", system-ui",
-					"style": "font-family: \"Press Start 2P\", system-ui"
+					"style": "font-family: 'Press Start 2P', system-ui"
 				},
 				"convert": {
 					"attributes": {},
-					"styleString": "font-family: \"Press Start 2P\", system-ui",
+					"styleString": "font-family: 'Press Start 2P', system-ui",
 					"sizeAttributes": null,
 					"caseAttributes": {}
 				}

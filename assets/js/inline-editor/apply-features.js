@@ -136,11 +136,12 @@ function buildFormatAttributes(state, opts) {
  * Each value is sanitized with the rules of the span builder
  * (buildSpanAttributes() in span-attributes.js, #532), so an apply event on
  * a mixed selection or on a style span writes the same CSS as a rebuild: a
- * font ID is a positive number, a family list keeps only the quotes that
- * pair up, the weight, the font style and the feature tags lose ; < > and
- * quotes, the letter spacing is a number and the line height a positive
- * number. A weight or a family name that sanitizes to nothing removes its
- * declaration. A value a control gives patches as before.
+ * font ID is a positive number, a family list quotes a name only when it
+ * needs quotes, with single quotes (sanitizeFontFamilyList()), the weight,
+ * the font style and the feature tags lose ; < > and quotes, the letter
+ * spacing is a number and the line height a positive number. A weight or a
+ * family name that sanitizes to nothing removes its declaration. Every other
+ * value a control gives patches as before.
  *
  * @param {Object}  state       Component state
  * @param {Object}  pending     { keys: Set, featureToggles: [] }
