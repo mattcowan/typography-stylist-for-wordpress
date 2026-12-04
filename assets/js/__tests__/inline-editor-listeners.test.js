@@ -242,6 +242,9 @@ describe('the inline editor component in React StrictMode', () => {
 	let doc;
 	let container;
 	let root;
+	// wp.richText.getActiveFormat(): finds no format, except in a test that
+	// sets a closer copy of core's
+	let activeFormat = () => undefined;
 
 	beforeAll(() => {
 		global.IS_REACT_ACT_ENVIRONMENT = true;
@@ -257,7 +260,7 @@ describe('the inline editor component in React StrictMode', () => {
 				registerFormatType: (name, settings) => { edit = settings.edit; },
 				applyFormat: (value) => value,
 				removeFormat: (value) => value,
-				getActiveFormat: () => undefined,
+				getActiveFormat: (...args) => activeFormat(...args),
 				slice: (value) => value,
 				getTextContent: (value) => (value && value.text) || '',
 			},
@@ -298,6 +301,7 @@ describe('the inline editor component in React StrictMode', () => {
 	afterEach(() => {
 		doc.restore();
 		container.remove();
+		activeFormat = () => undefined;
 	});
 
 	test('the instance React keeps holds each listener once; the thrown-away instance holds none; unmount removes all', () => {
@@ -384,14 +388,30 @@ describe('the inline editor component in React StrictMode', () => {
 	// The reopen after a panel closed passes the range the panel saved
 	// (#507). When the live selection collapsed to a caret at the start of
 	// the styled span, getActiveFormat() reads the formats before the caret
-	// (this file's mock finds none), so the style and animation are read at
-	// the saved range instead.
+	// (none), so the style and animation are read over the saved range
+	// instead (#541).
 	test('the style and animation are read at a saved range when the live selection collapsed', () => {
 		const styled = { type: 'typost/features', attributes: { 'data-style-id': '7', 'data-animation-id': '3' } };
 		const formats = [];
 		for (let i = 8; i < 14; i++) {
 			formats[i] = [ styled ];
 		}
+		// Core's rule, for this one format: a caret reads the formats before
+		// it unless there are more after it; a range reads a format only when
+		// every character has it
+		activeFormat = (value, type) => {
+			if (value.start === value.end) {
+				const before = value.formats[value.start - 1] || [];
+				const after = value.formats[value.start] || [];
+				return (before.length < after.length ? before : after).find((format) => format.type === type);
+			}
+			for (let i = value.start; i < value.end; i++) {
+				if (!(value.formats[i] || []).includes(styled)) {
+					return undefined;
+				}
+			}
+			return type === styled.type ? styled : undefined;
+		};
 		const self = Object.create(Control.prototype);
 		self.getStyledSpanAtSelection = () => null;
 		self.props = { value: { text: 'Moonlit garden', formats, replacements: [], start: 8, end: 8 } };
@@ -400,8 +420,12 @@ describe('the inline editor component in React StrictMode', () => {
 		expect(self.getActiveStyleId({ start: 8, end: 14 })).toBe('7');
 		expect(self.getActiveAnimationId({ start: 8, end: 14 })).toBe(3);
 
-		// A live selection that did not collapse is read as before
-		self.props = { value: { text: 'Moonlit garden', formats, replacements: [], start: 8, end: 14 } };
+		// A range over the span and the text before it reads neither
+		expect(self.getActiveStyleId({ start: 6, end: 14 })).toBe(0);
+
+		// A live selection that did not collapse is read as before, not the
+		// range: "Moon" has no style
+		self.props = { value: { text: 'Moonlit garden', formats, replacements: [], start: 0, end: 4 } };
 		expect(self.getActiveStyleId({ start: 8, end: 14 })).toBe(0);
 		expect(self.getActiveAnimationId({ start: 8, end: 14 })).toBe(0);
 	});

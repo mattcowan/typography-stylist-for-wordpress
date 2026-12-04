@@ -34,19 +34,22 @@ function isSelectionLost(value, savedSelectionStart, savedSelectionEnd) {
  * The inline format at the selection. When the live selection collapsed
  * due to modal focus, the format must be read at the saved bounds —
  * getActiveFormat() looks at the collapsed caret, which may sit outside the
- * styled span.
+ * styled span. The saved range is read as a first open on that selection
+ * reads it: getActiveFormat() keeps only a format that every character of
+ * the range has, so a range over styled and plain text reads none. Before
+ * #541 the range's first character decided.
  *
  * @param {Object}   value               RichText value
  * @param {boolean}  selectionLost       From isSelectionLost()
  * @param {?number}  savedSelectionStart Saved start
+ * @param {?number}  savedSelectionEnd   Saved end
  * @param {string}   formatType          Format type name
  * @param {Function} getActiveFormat     wp.richText.getActiveFormat
  * @return {Object|undefined} The format, if any
  */
-function findSelectionFormat(value, selectionLost, savedSelectionStart, formatType, getActiveFormat) {
+function findSelectionFormat(value, selectionLost, savedSelectionStart, savedSelectionEnd, formatType, getActiveFormat) {
     if (selectionLost) {
-        const formatsAtSaved = (value.formats && value.formats[savedSelectionStart]) || [];
-        return formatsAtSaved.find((format) => format.type === formatType);
+        return getActiveFormat(Object.assign({}, value, { start: savedSelectionStart, end: savedSelectionEnd }), formatType);
     }
     return getActiveFormat(value, formatType);
 }
@@ -352,7 +355,7 @@ function findStyleSpanTarget(value, state, formatType, getActiveFormat, shared) 
     }
     const { savedSelectionStart, savedSelectionEnd } = state;
     const selectionLost = isSelectionLost(value, savedSelectionStart, savedSelectionEnd);
-    const format = findSelectionFormat(value, selectionLost, savedSelectionStart, formatType, getActiveFormat);
+    const format = findSelectionFormat(value, selectionLost, savedSelectionStart, savedSelectionEnd, formatType, getActiveFormat);
     const spanAttrs = format && format.attributes;
     if (!isStyleSpanChange(state, spanAttrs, true)) {
         return null;

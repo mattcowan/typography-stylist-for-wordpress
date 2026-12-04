@@ -720,7 +720,7 @@ Descriptors without an `id` or a callable `onClick` are dropped.
 
 `context.state` carries two style ids: `paragraphStyleId` is the style on the block (or, in the inline editor, at the selection), and `selectionParagraphStyleId` (*since 2.3.0*) is the `data-style-id` of the span that covers the whole selected text, `0` when no single style does (a style over part of the selection does not count). In the inline editor the two are the same value. A panel that applies to a selection should treat the second as "active"; the block's style says nothing about the selected words.
 
-**`typost_extension_panel_closed`** (*since 2.3.0*, `typostHooks` action, `(source, { range, reopenHost })`). Opening a second `Modal` from inside the inline editor's modal makes WordPress close the inline modal. A panel launched from inside it fires this action when it closes so the inline modal reopens where the author was; `range` is the host's saved selection (`{ start, end }`) as received from the `typost_inline_modal_top` / `typost_inline_modal_opened` hook state, and `reopenHost: false` means "do not reopen" (launched from the toolbar). `typost_glyphs_panel_closed` is the older, Glyphs-specific name for the same contract and keeps working.
+**`typost_extension_panel_closed`** (*since 2.3.0*, `typostHooks` action, `(source, { range, reopenHost })`). Opening a second `Modal` from inside the inline editor's modal makes WordPress close the inline modal. A panel launched from inside it fires this action when it closes so the inline modal reopens where the author was; `range` is the host's saved selection (`{ start, end }`) as received from the `typost_inline_modal_top` / `typost_inline_modal_opened` hook state, and `reopenHost: false` means "do not reopen" (launched from the toolbar). `typost_glyphs_panel_closed` is the older, Glyphs-specific name for the same contract and keeps working. *Since 2.4.0* the action does nothing while the inline modal is still open (#541).
 
 **`typost_glyphs_panel_closed`** (`typostHooks` action, `(source, { clientId, range, reopenHost })`). The bundled Glyphs panel fires it when it closes. For `source: 'inline'`, the inline editor handles it like `typost_extension_panel_closed`. For `source: 'qft'`, the Typography Stylist block with that `clientId` opens its Quick Feature Toggles modal again. With `reopenHost: false`, neither editor opens a modal.
 
@@ -910,7 +910,7 @@ The bundled Variable Fonts module uses this to hide the weight checkboxes again 
 
 #### `typost_inline_modal_opened`
 
-Fired when the inline editor modal opens. It also fires when the modal opens again after a panel that closed it (the Glyphs panel, the style browser) is closed. *Since 2.4.0* (#507), `paragraphStyleId` and `animationId` are then the selection's, as on the first open; `selectedText` is `''` in that case.
+Fired when the inline editor modal opens. It also fires when the modal opens again after a panel that closed it (the Glyphs panel, the style browser) is closed. *Since 2.4.0* (#507), `paragraphStyleId` and `animationId` are then the selection's, as on the first open. *Since 2.4.0* (#541) the whole state is the state of a first open on the selection the author has then, including `selectedText`, `canConvert`, `wordBoundaryWarning` and the saved bounds. It does not fire when the modal is still open.
 
 ```javascript
 window.typostHooks.addAction('typost_inline_modal_opened', function(state) {
@@ -972,7 +972,7 @@ The `layeredConfigId` field contains the active layered font configuration ID (i
 
 #### Writing Editor State
 
-Dispatch a `typost-apply-block-properties` CustomEvent to programmatically apply properties to the editor. This is a generic mechanism — any extension can use it to set block attributes and inline editor state.
+Dispatch a `typost-apply-block-properties` CustomEvent to programmatically apply properties to the editor. This is a generic mechanism — any extension can use it to set block attributes and inline editor state. *Since 2.4.0* (#541), with `source: 'inline'` and the inline modal closed, an event with no `paragraphStyleId` first loads the selected text's own properties, as a toolbar launch does, and applies after that.
 
 ```javascript
 document.dispatchEvent(new CustomEvent('typost-apply-block-properties', {

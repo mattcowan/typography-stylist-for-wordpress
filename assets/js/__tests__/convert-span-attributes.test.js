@@ -173,7 +173,23 @@ describe('partial Convert span attributes (#454)', () => {
 				registerFormatType: (name, settings) => { edit = settings.edit; },
 				applyFormat: (value) => value,
 				removeFormat: (value) => value,
-				getActiveFormat: () => undefined,
+				// Core's rule (getActiveFormats()): a caret reads the formats
+				// before it unless there are more after it; a range reads a
+				// format only when every character in it has it
+				getActiveFormat: (value, type) => {
+					if (value.start === value.end) {
+						const before = value.formats[value.start - 1] || [];
+						const after = value.formats[value.start] || [];
+						return (before.length < after.length ? before : after).find((f) => f.type === type);
+					}
+					const first = (value.formats[value.start] || []).find((f) => f.type === type);
+					for (let i = value.start; first && i < value.end; i++) {
+						if (!(value.formats[i] || []).includes(first)) {
+							return undefined;
+						}
+					}
+					return first;
+				},
 				slice: (value) => value,
 				getTextContent: (value) => (value && value.text) || '',
 			},
@@ -199,7 +215,7 @@ describe('partial Convert span attributes (#454)', () => {
 			});
 			const Control = edit({}).type;
 			// The modal took the selection: the live value is a caret, the
-			// saved bounds hold "garden", and the format is at the saved start
+			// saved bounds hold "garden", and the format covers them
 			const formats = [];
 			for (let i = 8; i < 14; i++) {
 				formats[i] = [ format ];
