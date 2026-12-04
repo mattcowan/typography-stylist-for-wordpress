@@ -38,17 +38,22 @@
 	}
 
 	/**
-	 * Wait for the core plugin's hook system to be available.
+	 * Wait for the core plugin's hook system to be available. Stops after
+	 * 50 tries (5 seconds), as the other modules' copies do (#395).
 	 */
 	function waitForHooks(callback) {
 		if (window.typostHooks) {
 			callback();
 			return;
 		}
+		var attempts = 0;
 		var interval = setInterval(function() {
+			attempts++;
 			if (window.typostHooks) {
 				clearInterval(interval);
 				callback();
+			} else if (attempts > 50) {
+				clearInterval(interval);
 			}
 		}, 100);
 	}

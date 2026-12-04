@@ -372,7 +372,7 @@ describe('modal drag clamp (the inline constrainToViewport and the block QFT mod
 	});
 });
 
-describe('waitForHooks (Glyphs, Paragraph Styles and Variable Fonts editor scripts): drifted', () => {
+describe('waitForHooks (Glyphs, Paragraph Styles and Variable Fonts editor scripts)', () => {
 	const copies = {
 		glyphs: 'glyphs-panel/assets/js/editor.js',
 		paragraphStyles: 'paragraph-styles/assets/js/editor.js',
@@ -411,10 +411,13 @@ describe('waitForHooks (Glyphs, Paragraph Styles and Variable Fonts editor scrip
 		expect(run(file, 3)).toBe(1);
 	});
 
-	test('differs: after 50 tries only the Glyphs copy is still waiting', () => {
-		expect(run(copies.glyphs, 60)).toBe(1);
-		expect(run(copies.paragraphStyles, 60)).toBe(0);
-		expect(run(copies.variableFonts, 60)).toBe(0);
+	// #395: the Glyphs copy polled with no limit
+	test.each(Object.entries(copies))('%s stops waiting after 50 tries', (name, file) => {
+		expect(run(file, 60)).toBe(0);
+	});
+
+	test.each(Object.entries(copies))('%s still runs the callback on the 50th try', (name, file) => {
+		expect(run(file, 49)).toBe(1);
 	});
 });
 
