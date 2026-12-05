@@ -20,7 +20,7 @@ import { resolveBlockSelectionRange, parseInlineStylesAtCursor, findCoveringPara
  */
 export default function createModalActions(ctx) {
 	const {
-		populateControlsFromDetectedStyles, clientId, content, isPopoverOpen, letterSpacing,
+		populateControlsFromDetectedStyles, clientId, content, flushPendingApplies, isPopoverOpen, letterSpacing,
 		originalContentRef, originalLetterSpacingRef, qftStateRef, selectionEnd, selectionStart,
 		setAttributes, setCapturedSelection, setInlineApplyNotice, setInlineFitScale, setInlineFitShift,
 		setInlineFontFamily, setInlineFontSize, setInlineFontSizeMax, setInlineFontSizeMin,
@@ -81,6 +81,11 @@ export default function createModalActions(ctx) {
 
 	// Handle popover close - reset to original if not applied
 	const handlePopoverClose = () => {
+		// Apply a change that still waits for its debounce first, with the
+		// open modal's values (#554). The resets below clear the values the
+		// apply reads: run after the close, it did nothing and the change
+		// was lost.
+		flushPendingApplies();
 		// Restore original content if we were previewing
 		if (originalContentRef.current) {
 			setAttributes({ content: originalContentRef.current });

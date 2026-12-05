@@ -10,7 +10,7 @@ Moved from the root [CLAUDE.md](../../CLAUDE.md) by #361. Every `data-*` attribu
 
 1. User selects text in heading block → clicks toolbar button
 2. A modal shows presets (from `typostData.presets`) and features (from `typostData.features`)
-3. User toggles features or selects preset → the change applies at once (sliders, selects and the font size apply after a debounce)
+3. User toggles features or selects preset → the change applies at once (sliders, selects and the font size apply after a debounce; closing the dialog first applies a waiting change, with the open dialog's state, #554)
 4. JavaScript applies inline format with `data-features` attribute and `font-feature-settings` style
 5. Frontend displays with CSS only (no JavaScript required)
 

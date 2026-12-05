@@ -48,6 +48,8 @@ const { Component, Fragment } = wp.element;
 const { Modal } = wp.components;
 const { __, sprintf } = wp.i18n;
 
+// wp.compose.debounce exists from WordPress 6.2 (Gutenberg 14.2), which is
+// why 2.4.0 raised the plugin's floor from 5.8 to 6.2 (#554).
 const { compose, debounce } = wp.compose;
 
 /**
@@ -231,8 +233,9 @@ class TypographyFeaturesControl extends Component {
      * a staged value back, and after the restore has rendered, load the
      * controls from the selection again, as opening the dialog does. Only on
      * the block of the mode; the controls load again only while the dialog
-     * is open (a mode also ends when the dialog closes, and a change can
-     * still wait for its debounce then).
+     * is open. A mode also ends when the dialog closes: the close has
+     * already applied a change that waited for its debounce (#554), and the
+     * restore after this event writes the block back over it.
      *
      * @param {CustomEvent} event The edit mode event.
      */
@@ -1210,6 +1213,16 @@ class TypographyFeaturesControl extends Component {
         const { value } = this.props;
         const wasOpen = this.state.isOpen;
 
+        // A close (Escape, a close button, or a panel's Modal that closes
+        // this one) first applies a change that still waits for its
+        // debounce, with the open dialog's state (#554). The reset below
+        // and the closed state cleared what that apply reads: run after the
+        // close, it rebuilt a style span without its data-style-id, with
+        // the values from before the change.
+        if (wasOpen) {
+            this._flushScheduledApplies();
+        }
+
         // Fresh popover session: no property changes recorded yet
         this._resetPendingChanges();
         this._authorPickedWeight = false;
@@ -1507,6 +1520,30 @@ class TypographyFeaturesControl extends Component {
         this.debouncedApplySlider.cancel();
         this.debouncedApplyDropdown.cancel();
         this.debouncedApplyFontSize.cancel();
+    }
+
+    /**
+     * Run now an apply that still waits for its debounce (#554); nothing
+     * when none waits. The close calls it before it resets the pending
+     * changes and the state, so the apply reads what it reads with the
+     * dialog open.
+     *
+     * The three debounces call the same _doApplyFeatures(), and one run
+     * applies every change since the last apply (the changes are in the
+     * state and in _pendingChanges), so it runs once and the waiting
+     * applies are cancelled. With one flush() each, the full rebuild (text
+     * with no style) would run again for each waiting debounce, and a run
+     * after the first reads the value from before the first write: the new
+     * value comes with the next render.
+     */
+    _flushScheduledApplies() {
+        const waiting = [this.debouncedApplySlider, this.debouncedApplyDropdown, this.debouncedApplyFontSize]
+            .some((debounced) => debounced.pending());
+        if (!waiting) {
+            return;
+        }
+        this._cancelScheduledApplies();
+        this._doApplyFeatures();
     }
 
     /**
