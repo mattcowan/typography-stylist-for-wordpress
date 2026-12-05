@@ -2385,22 +2385,45 @@ export function isValidFontSizeRange(min, preferred, max) {
  * Debounce function - delays function execution until after delay milliseconds
  * have elapsed since the last time it was invoked
  *
+ * The methods: cancel() drops a waiting call; pending() says whether a call
+ * waits; flush() runs a waiting call now, with its arguments, and does
+ * nothing when none waits (a closing modal applies a change that waits,
+ * #554).
+ *
  * @param {Function} func - Function to debounce
  * @param {number} delay - Delay in milliseconds
- * @return {Function} - Debounced function with cancel method
+ * @return {Function} - Debounced function with cancel, pending and flush methods
  */
 export function debounce(func, delay) {
 	let timeoutId;
+	// { context, args } of the call that waits, or null
+	let waiting = null;
+
+	const run = () => {
+		const call = waiting;
+		waiting = null;
+		func.apply(call.context, call.args);
+	};
 
 	const debounced = function(...args) {
 		clearTimeout(timeoutId);
-		timeoutId = setTimeout(() => {
-			func.apply(this, args);
-		}, delay);
+		waiting = { context: this, args };
+		timeoutId = setTimeout(run, delay);
 	};
 
 	debounced.cancel = () => {
 		clearTimeout(timeoutId);
+		waiting = null;
+	};
+
+	debounced.pending = () => waiting !== null;
+
+	debounced.flush = () => {
+		if (waiting === null) {
+			return;
+		}
+		clearTimeout(timeoutId);
+		run();
 	};
 
 	return debounced;

@@ -322,7 +322,8 @@ export default function Edit({ attributes, setAttributes: setBlockAttributes, cl
 		applyLetterSpacingRef, applyLineHeightRef, applyFontFamilyRef, applyFontWeightRef, applyFontSizeRef,
 		applyFontVariationSettingsRef, applyParagraphStyleRef, applyFitScaleRef, applyFitShiftRef,
 		debouncedApplyLetterSpacing, debouncedApplyLineHeight, debouncedApplyFitScale, debouncedApplyFitShift,
-		debouncedApplyFontFamily, debouncedApplyFontWeight, debouncedApplyFontSize, cancelPendingApplies
+		debouncedApplyFontFamily, debouncedApplyFontWeight, debouncedApplyFontSize, cancelPendingApplies,
+		flushPendingApplies
 	} = useDebouncedAppliers();
 
 	// The typost-apply-block-properties bridge (hooks/use-apply-block-properties.js).
@@ -553,6 +554,7 @@ export default function Edit({ attributes, setAttributes: setBlockAttributes, cl
 		inlineStylesAtSelection, inlineFeaturesAtSelection,
 		// Modal, preview and reset confirmations
 		isPopoverOpen, setIsPopoverOpen, setPreviewText, originalContentRef, originalLetterSpacingRef, qftStateRef,
+		flushPendingApplies,
 		setInlineApplyNotice, setShowInlineResetConfirm, setShowFullResetConfirm,
 		previewLetterSpacing, setPreviewLetterSpacing, previewLineHeight, setPreviewLineHeight,
 		previewFontSize, setPreviewFontSize, previewFontSizeMin, setPreviewFontSizeMin,

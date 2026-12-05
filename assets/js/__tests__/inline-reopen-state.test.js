@@ -15,6 +15,11 @@
  * The second part: an apply event (typost-apply-block-properties) on text
  * in a paragraph style span while the dialog is closed. The state then has
  * no style id, so the span was rebuilt without its data-style-id.
+ *
+ * The third part (#554): a slider, select or font size change waits for its
+ * debounce. A close within that time left the apply to run after the close,
+ * with the closed dialog's state: on text in a paragraph style span the
+ * span lost its data-style-id and the change was lost.
  */
 
 const { createHookRegistry } = require('../inline-editor/hook-registry.js');
@@ -74,9 +79,11 @@ function makeInstance(value) {
 	self._authorPickedWeight = false;
 	self._clearWeight = false;
 	self._noticeSpeakTimer = null;
-	self.debouncedApplySlider = { cancel: () => {} };
-	self.debouncedApplyDropdown = { cancel: () => {} };
-	self.debouncedApplyFontSize = { cancel: () => {} };
+	// Nothing scheduled; the close tests (#554) use timedDebouncers()
+	const idle = () => ({ cancel: () => {}, flush: () => {}, pending: () => false });
+	self.debouncedApplySlider = idle();
+	self.debouncedApplyDropdown = idle();
+	self.debouncedApplyFontSize = idle();
 	self.state = self._buildInitialState();
 	self._isMounted = true;
 	// The computed font of the block's element (block-dom.js reads the canvas)
@@ -403,5 +410,144 @@ describe('an apply event on a paragraph style span while the dialog is closed (#
 		createApplyBlockPropertiesHandler(self)({ detail: { source: 'inline', properties: { features: [ 'dlig' ] } } });
 		expect(read).not.toHaveBeenCalled();
 		expect(written(self)['data-style-id']).toBe('7');
+	});
+});
+
+describe('a change that waits for its debounce when the dialog closes (#554)', () => {
+	// The debounce of wp.compose as the component uses it: a call starts the
+	// wait again; flush() runs a waiting call now, and only a waiting one;
+	// cancel() drops it; pending() says whether one waits
+	function timedDebounce(fn, wait) {
+		let timer = null;
+		const debounced = () => {
+			clearTimeout(timer);
+			timer = setTimeout(() => {
+				timer = null;
+				fn();
+			}, wait);
+		};
+		debounced.pending = () => timer !== null;
+		debounced.cancel = () => {
+			clearTimeout(timer);
+			timer = null;
+		};
+		debounced.flush = () => {
+			if (timer !== null) {
+				debounced.cancel();
+				fn();
+			}
+		};
+		return debounced;
+	}
+
+	// "garden" in style 7, the dialog open on it, the three debounced
+	// applies as the constructor makes them
+	function openStyled() {
+		const self = makeInstance(richValue(TEXT, 8, 14, [ 8, 14, STYLE_SPAN ]));
+		const apply = self._doApplyFeatures.bind(self);
+		self.debouncedApplySlider = timedDebounce(apply, 400);
+		self.debouncedApplyDropdown = timedDebounce(apply, 300);
+		self.debouncedApplyFontSize = timedDebounce(apply, 600);
+		self.togglePopover();
+		expect(self.state.paragraphStyleId).toBe('7');
+		// What the dialog held when each write was made
+		self.seen = [];
+		self.props.onChange.mockImplementation((next) => {
+			self.seen.push({ isOpen: self.state.isOpen, paragraphStyleId: self.state.paragraphStyleId });
+			self.props = Object.assign({}, self.props, { value: next });
+		});
+		return self;
+	}
+
+	beforeEach(() => {
+		jest.useFakeTimers();
+	});
+	afterEach(() => {
+		jest.useRealTimers();
+	});
+
+	test.each([
+		[ 'Letter Spacing (a slider)', (self) => self.setLetterSpacing(80), (attrs) => expect(attrs.style).toMatch(/letter-spacing: 0\.08em/) ],
+		[ 'Weight (a select)', (self) => self.setFontWeight('300'), (attrs) => expect(attrs.style).toMatch(/font-weight: 300/) ],
+		[ 'the font size', (self) => self.setFontSize('responsive'), (attrs) => expect(attrs.style).toMatch(/font-size: clamp\(/) ],
+	])('%s changed just before the close applies with the open dialog\'s state', (label, change, check) => {
+		const self = openStyled();
+		change(self);
+		// The close comes before the debounce ends (Escape, a close
+		// button, or a panel that closes the dialog)
+		jest.advanceTimersByTime(100);
+		expect(self.props.onChange).not.toHaveBeenCalled();
+		forceClose(self);
+
+		// Applied at the close, before the close cleared the state
+		expect(self.props.onChange).toHaveBeenCalledTimes(1);
+		expect(self.seen[0]).toEqual({ isOpen: true, paragraphStyleId: '7' });
+		const attrs = self.props.onChange.mock.calls[0][0].applied.format.attributes;
+		expect(attrs['data-style-id']).toBe('7');
+		expect(attrs.class).toContain('typost-ps-7');
+		check(attrs);
+
+		// Nothing is left to run after the close
+		jest.advanceTimersByTime(5000);
+		expect(self.props.onChange).toHaveBeenCalledTimes(1);
+		expect(self.state.paragraphStyleId).toBe(0);
+		expect(self._hasPendingChanges()).toBe(false);
+	});
+
+	test('changes that wait in two debounces apply once, together', () => {
+		const self = openStyled();
+		self.setLetterSpacing(80);
+		self.setFontWeight('300');
+		forceClose(self);
+		expect(self.props.onChange).toHaveBeenCalledTimes(1);
+		const attrs = self.props.onChange.mock.calls[0][0].applied.format.attributes;
+		expect(attrs['data-style-id']).toBe('7');
+		expect(attrs.style).toMatch(/letter-spacing: 0\.08em/);
+		expect(attrs.style).toMatch(/font-weight: 300/);
+		jest.advanceTimersByTime(5000);
+		expect(self.props.onChange).toHaveBeenCalledTimes(1);
+	});
+
+	// Text with no style takes the full rebuild, which does not cancel the
+	// other debounces: a second run would read the value from before the
+	// first write (in the editor the new value comes with the next render)
+	test('on text with no style, changes that wait in two debounces apply once', () => {
+		const self = makeInstance(richValue(TEXT, 8, 14));
+		const apply = self._doApplyFeatures.bind(self);
+		self.debouncedApplySlider = timedDebounce(apply, 400);
+		self.debouncedApplyDropdown = timedDebounce(apply, 300);
+		self.debouncedApplyFontSize = timedDebounce(apply, 600);
+		self.togglePopover();
+		self.setLetterSpacing(80);
+		self.setFontWeight('300');
+		self.setFontSize('responsive');
+		forceClose(self);
+		expect(self.props.onChange).toHaveBeenCalledTimes(1);
+		const attrs = self.props.onChange.mock.calls[0][0].applied.format.attributes;
+		expect(attrs['data-style-id']).toBeUndefined();
+		expect(attrs.style).toMatch(/letter-spacing: 0\.08em/);
+		expect(attrs.style).toMatch(/font-weight: 300/);
+		expect(attrs.style).toMatch(/font-size: clamp\(/);
+		jest.advanceTimersByTime(5000);
+		expect(self.props.onChange).toHaveBeenCalledTimes(1);
+	});
+
+	test('a close with no change waiting writes nothing', () => {
+		const self = openStyled();
+		self.setLetterSpacing(80);
+		jest.advanceTimersByTime(400);
+		expect(self.props.onChange).toHaveBeenCalledTimes(1);
+		forceClose(self);
+		jest.advanceTimersByTime(5000);
+		expect(self.props.onChange).toHaveBeenCalledTimes(1);
+	});
+
+	test('an open does not apply anything', () => {
+		const self = openStyled();
+		forceClose(self);
+		self.togglePopover();
+		expect(self.state.isOpen).toBe(true);
+		jest.advanceTimersByTime(5000);
+		expect(self.props.onChange).not.toHaveBeenCalled();
 	});
 });

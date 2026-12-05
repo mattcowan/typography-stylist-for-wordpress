@@ -37,7 +37,7 @@ Each rule protects saved content, block validity or a release. The link names th
 - **New typography property or text-styling setting:** walk [docs/typography-property-checklist.md](docs/typography-property-checklist.md) end to end.
 - **No logging:** no `console.*` in JavaScript and no `error_log()` in PHP, in production code or tests. See [code-patterns.md](docs/decisions/code-patterns.md).
 - **Translations:** wrap user-facing strings in `__()` and its variants with the file's text domain; after adding strings, update the `.pot` and the fr_FR and es_ES `.po` of that catalog (each bundled module has its own). See [code-patterns.md](docs/decisions/code-patterns.md).
-- **Floor:** PHP 7.4+ and WordPress 5.8+: no PHP 8 syntax, and no WordPress API newer than 5.8 without a feature check.
+- **Floor:** PHP 7.4+ and WordPress 6.2+: no PHP 8 syntax, and no WordPress API newer than 6.2 without a feature check. The floor was 5.8 until 2.4.0; the inline editor has needed `wp.compose.debounce` (WordPress 6.2, Gutenberg 14.2) since 2.2.0. Comments that describe WordPress 5.8 to 6.1 behavior explain compatibility code that 2.5 can remove.
 - **Version numbers:** do not update the version number unless asked.
 
 ## Before you change it, read the note
@@ -97,7 +97,7 @@ The plugin provides two distinct interfaces for applying OpenType features:
    - **Code (#357):** `assets/js/block-editor.js` keeps the class component and the format registration; its logic is in `assets/js/inline-editor/` (11 CommonJS modules), bundled with browserify into `block-editor.min.js`
    - **Output:** Applies formatting using inline `<span class="typost-styled" data-features="..." style="font-feature-settings: ...">`
    - **Storage:** Features are stored directly in post content (no separate meta table)
-   - **Note:** There is no "Apply" button: since 2.0.0 each change applies on its own. A feature toggle and a preset apply at once; sliders (400 ms), selects (300 ms) and the font size (600 ms) are debounced
+   - **Note:** There is no "Apply" button: since 2.0.0 each change applies on its own. A feature toggle and a preset apply at once; sliders (400 ms), selects (300 ms) and the font size (600 ms) are debounced; a close (Escape, Close, or a panel that opens) first applies a change that still waits (#554)
 
 2. **Typography Stylist Block** [blocks/typography-stylist/](blocks/typography-stylist/)
    - **What:** Custom Gutenberg block with block-level controls in the sidebar PLUS inline text styling
@@ -159,7 +159,7 @@ Block editor JavaScript requires:
 
 ### Environment Requirements
 
-- WordPress 5.8+
+- WordPress 6.2+
 - PHP 7.4+
 
 ### Testing the Plugin

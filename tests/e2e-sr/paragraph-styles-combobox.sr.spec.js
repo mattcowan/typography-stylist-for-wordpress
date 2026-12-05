@@ -14,8 +14,8 @@
  * saved paragraph style, and the style's name must hold three or more
  * characters. The post it makes is deleted afterwards.
  *
- * Run it on the oldest WordPress the plugin supports (5.8, components 14.1.11)
- * and on the current release too: core changed the combobox's markup and its
+ * Run it on the oldest WordPress the plugin supports (6.2 since 2.4.0; it was
+ * written against 5.8, components 14.1.11) and on the current release too: core changed the combobox's markup and its
  * key handling between them. 5.8 shows no placeholder, and the current release
  * highlights the first match before Down Arrow is pressed.
  */
