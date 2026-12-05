@@ -15,6 +15,7 @@ const { sanitizeFontVariationSettings } = require('../font-variation-settings.js
 const { resolveStyleSpanAttributes } = require('../inline-apply-rules.js');
 // featuresToCSS() is exported again below, under the same name
 const { buildSpanAttributes, INLINE_SPAN_OPTIONS, featuresToCSS } = require('../span-attributes.js');
+const { sanitizeCSSValue, sanitizeFontFamilyList } = require('./sanitize.js');
 
 /**
  * Whether the live selection collapsed because the modal took focus, while
@@ -104,8 +105,8 @@ function isEmptyFormatState(state, opts) {
  * The span is built by buildSpanAttributes() (span-attributes.js, #472),
  * which a partial Convert to block shares, with the inline editor's
  * options: the family name in data-font, the paragraph style case, the
- * animation ID, the case declarations before the letter spacing, and no
- * value sanitized but the axes.
+ * animation ID, and the case declarations before the letter spacing. Each
+ * value is sanitized with the rules Convert uses too (#532).
  *
  * @param {Object} state Component state
  * @param {Object} opts  { weightToWrite, caseValue, rawFeatureSettings, sizeUnit }
@@ -135,25 +136,38 @@ function buildFormatAttributes(state, opts) {
  * patchTypostFormatAttributes(): data attributes + style declarations
  * to set (or null to remove), plus feature add/remove toggles.
  *
+ * Each value is sanitized with the rules of the span builder
+ * (buildSpanAttributes() in span-attributes.js, #532), so an apply event on
+ * a mixed selection or on a style span writes the same CSS as a rebuild: a
+ * font ID is a positive number, a family list quotes a name only when it
+ * needs quotes, with single quotes (sanitizeFontFamilyList()), the weight,
+ * the font style and the feature tags lose ; < > and quotes, the letter
+ * spacing is a number and the line height a positive number. A weight or a
+ * family name that sanitizes to nothing removes its declaration. Every other
+ * value a control gives patches as before.
+ *
  * @param {Object}  state       Component state
  * @param {Object}  pending     { keys: Set, featureToggles: [] }
  * @param {boolean} clearWeight An extension asked for the weight to be removed
  * @return {{dataAttrs: Object, styleDecls: Object, featureToggles: Array}} Patch
  */
 function buildPatchFromPending(state, pending, clearWeight) {
-    const { selectedFont, selectedFontId, fontWeight, fontStyle, letterSpacing, lineHeight, fontSize, fontSizeMin, fontSizePreferred, fontSizeMax, fontVariationSettings } = state;
+    const { selectedFont, selectedFontId, fontWeight, fontStyle, fontSize, fontSizeMin, fontSizePreferred, fontSizeMax, fontVariationSettings } = state;
     const dataAttrs = {};
     const styleDecls = {};
 
     if (pending.keys.has('font')) {
-        if (selectedFontId) {
+        const fontId = parseInt(selectedFontId, 10) || 0;
+        // data-font keeps the name as the state holds it: it is not CSS
+        const family = sanitizeFontFamilyList(selectedFont ? String(selectedFont) : '');
+        if (fontId > 0) {
             dataAttrs['data-font'] = selectedFont;
-            dataAttrs['data-font-id'] = String(selectedFontId);
-            styleDecls['font-family'] = `var(--font-${selectedFontId})`;
-        } else if (selectedFont) {
+            dataAttrs['data-font-id'] = String(fontId);
+            styleDecls['font-family'] = `var(--font-${fontId})`;
+        } else if (family) {
             dataAttrs['data-font'] = selectedFont;
             dataAttrs['data-font-id'] = null;
-            styleDecls['font-family'] = selectedFont;
+            styleDecls['font-family'] = family;
         } else {
             dataAttrs['data-font'] = null;
             dataAttrs['data-font-id'] = null;
@@ -164,13 +178,16 @@ function buildPatchFromPending(state, pending, clearWeight) {
         styleDecls['font-variation-settings'] = null;
     }
     if (pending.keys.has('fontWeight')) {
-        // An explicit clear removes the weight from every run
-        dataAttrs['data-fontweight'] = clearWeight ? null : fontWeight;
-        styleDecls['font-weight'] = clearWeight ? null : fontWeight;
+        // An explicit clear removes the weight from every run. Inherit ('')
+        // and a weight that sanitizes to nothing ('') remove it too.
+        const weight = clearWeight ? null : sanitizeCSSValue(fontWeight);
+        dataAttrs['data-fontweight'] = weight;
+        styleDecls['font-weight'] = weight;
     }
     if (pending.keys.has('fontStyle')) {
-        dataAttrs['data-fontstyle'] = fontStyle || null;
-        styleDecls['font-style'] = fontStyle || null;
+        const safeFontStyle = sanitizeCSSValue(fontStyle);
+        dataAttrs['data-fontstyle'] = safeFontStyle || null;
+        styleDecls['font-style'] = safeFontStyle || null;
     }
     if (pending.keys.has('textCase')) {
         // Every case attribute and declaration is set or removed, so
@@ -180,12 +197,17 @@ function buildPatchFromPending(state, pending, clearWeight) {
         Object.assign(styleDecls, casePatch.styleDecls);
     }
     if (pending.keys.has('letterSpacing')) {
+        // A number (the controls give numbers, which parseFloat() gives
+        // back unchanged); anything else is no spacing
+        const letterSpacing = parseFloat(state.letterSpacing) || 0;
         dataAttrs['data-letterspacing'] = letterSpacing !== 0 ? String(letterSpacing) : null;
         styleDecls['letter-spacing'] = letterSpacing !== 0 ? `${letterSpacing / 1000}em` : null;
     }
     if (pending.keys.has('lineHeight')) {
-        dataAttrs['data-lineheight'] = lineHeight !== 0 ? String(lineHeight) : null;
-        styleDecls['line-height'] = lineHeight !== 0 ? String(lineHeight) : null;
+        // A positive number; 0 is the dialog's reset
+        const lineHeight = parseFloat(state.lineHeight) || 0;
+        dataAttrs['data-lineheight'] = lineHeight > 0 ? String(lineHeight) : null;
+        styleDecls['line-height'] = lineHeight > 0 ? String(lineHeight) : null;
     }
     if (pending.keys.has('fontSize')) {
         // 'fit' (from a fit-mode paragraph style) has no inline
@@ -210,10 +232,19 @@ function buildPatchFromPending(state, pending, clearWeight) {
         dataAttrs['data-animation-id'] = state.animationId ? String(state.animationId) : null;
     }
 
+    // A tag that sanitizes to nothing is dropped, as in the span builder
+    const featureToggles = [];
+    pending.featureToggles.forEach((toggle) => {
+        const tag = sanitizeCSSValue(toggle.tag);
+        if (tag) {
+            featureToggles.push(tag === toggle.tag ? toggle : Object.assign({}, toggle, { tag: tag }));
+        }
+    });
+
     return {
         dataAttrs: dataAttrs,
         styleDecls: styleDecls,
-        featureToggles: pending.featureToggles.slice()
+        featureToggles: featureToggles
     };
 }
 

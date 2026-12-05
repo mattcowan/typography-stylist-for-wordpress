@@ -1,5 +1,5 @@
 {
-	"description": "Exact output of buildFormatAttributes() (inline editor) and buildConvertSpanParts() (Convert to block) for each case of tests/js/span-builder-cases.js, generated from the code before #472 changed the builders. Read by assets/js/__tests__/span-builder-twins.test.js. Never edit by hand.",
+	"description": "Exact output of buildFormatAttributes() (inline editor) and buildConvertSpanParts() (Convert to block) for each case of tests/js/span-builder-cases.js, generated from the code before #472 changed the builders; the cases that #532 changed (values that no control gives, and the quotes of a family list with no font ID) and the cases it added, from the code of #532. Read by assets/js/__tests__/span-builder-twins.test.js. Never edit by hand.",
 	"cases": {
 		"same": {
 			"the full state (font, weight, italic, letter spacing, line height, size, case, axes, features)": {
@@ -179,7 +179,7 @@
 			},
 			"a weight as a number": {
 				"inline": {
-					"data-fontweight": 700,
+					"data-fontweight": "700",
 					"style": "font-weight: 700"
 				},
 				"convert": {
@@ -500,8 +500,8 @@
 		"sanitizing": {
 			"a feature tag with a semicolon": {
 				"inline": {
-					"data-features": "liga,ss01;color:red",
-					"style": "font-feature-settings: \"liga\" 1, \"ss01;color:red\" 1"
+					"data-features": "liga,ss01color:red",
+					"style": "font-feature-settings: \"liga\" 1, \"ss01color:red\" 1"
 				},
 				"convert": {
 					"attributes": {
@@ -514,8 +514,8 @@
 			},
 			"a feature tag that sanitizes to nothing": {
 				"inline": {
-					"data-features": "liga,\"",
-					"style": "font-feature-settings: \"liga\" 1, \"\"\" 1"
+					"data-features": "liga",
+					"style": "font-feature-settings: \"liga\" 1"
 				},
 				"convert": {
 					"attributes": {
@@ -528,8 +528,8 @@
 			},
 			"a raw feature value with a semicolon and angle brackets": {
 				"inline": {
-					"data-feature-settings": "\"salt\" 2; color: red<b>",
-					"style": "font-feature-settings: \"salt\" 2; color: red<b>"
+					"data-feature-settings": "\"salt\" 2 color: redb",
+					"style": "font-feature-settings: \"salt\" 2 color: redb"
 				},
 				"convert": {
 					"attributes": {
@@ -542,8 +542,7 @@
 			},
 			"a raw feature value of spaces only": {
 				"inline": {
-					"data-feature-settings": "  ",
-					"style": "font-feature-settings:   "
+					"style": ""
 				},
 				"convert": {
 					"attributes": {},
@@ -555,8 +554,7 @@
 			"a font ID that is not positive": {
 				"inline": {
 					"data-font": "Georgia",
-					"data-font-id": "-3",
-					"style": "font-family: var(--font--3)"
+					"style": "font-family: Georgia"
 				},
 				"convert": {
 					"attributes": {},
@@ -568,8 +566,8 @@
 			"a font ID with text after the number": {
 				"inline": {
 					"data-font": "Bookmania",
-					"data-font-id": "7x",
-					"style": "font-family: var(--font-7x)"
+					"data-font-id": "7",
+					"style": "font-family: var(--font-7)"
 				},
 				"convert": {
 					"attributes": {
@@ -583,7 +581,7 @@
 			"a family name with quotes and a semicolon": {
 				"inline": {
 					"data-font": "\"Bad\";Font",
-					"style": "font-family: \"Bad\";Font"
+					"style": "font-family: BadFont"
 				},
 				"convert": {
 					"attributes": {},
@@ -592,10 +590,33 @@
 					"caseAttributes": {}
 				}
 			},
+			"a family list with a quote that does not pair up": {
+				"inline": {
+					"data-font": "\"Inter, serif",
+					"style": "font-family: Inter, serif"
+				},
+				"convert": {
+					"attributes": {},
+					"styleString": "font-family: Inter, serif",
+					"sizeAttributes": null,
+					"caseAttributes": {}
+				}
+			},
+			"a family name that sanitizes to nothing": {
+				"inline": {
+					"style": ""
+				},
+				"convert": {
+					"attributes": {},
+					"styleString": "",
+					"sizeAttributes": null,
+					"caseAttributes": {}
+				}
+			},
 			"a weight with a semicolon": {
 				"inline": {
-					"data-fontweight": "700;color:red",
-					"style": "font-weight: 700;color:red"
+					"data-fontweight": "700color:red",
+					"style": "font-weight: 700color:red"
 				},
 				"convert": {
 					"attributes": {
@@ -608,22 +629,19 @@
 			},
 			"a weight that sanitizes to nothing": {
 				"inline": {
-					"data-fontweight": "\";",
-					"style": "font-weight: \";"
+					"style": ""
 				},
 				"convert": {
-					"attributes": {
-						"data-fontweight": ""
-					},
-					"styleString": "font-weight: ",
+					"attributes": {},
+					"styleString": "",
 					"sizeAttributes": null,
 					"caseAttributes": {}
 				}
 			},
 			"a font style with a quote": {
 				"inline": {
-					"data-fontstyle": "italic\"",
-					"style": "font-style: italic\""
+					"data-fontstyle": "italic",
+					"style": "font-style: italic"
 				},
 				"convert": {
 					"attributes": {
@@ -636,8 +654,7 @@
 			},
 			"a letter spacing that is not a number": {
 				"inline": {
-					"data-letterspacing": "wide",
-					"style": "letter-spacing: NaNem"
+					"style": ""
 				},
 				"convert": {
 					"attributes": {},
@@ -648,8 +665,7 @@
 			},
 			"a negative line height": {
 				"inline": {
-					"data-lineheight": "-1",
-					"style": "line-height: -1"
+					"style": ""
 				},
 				"convert": {
 					"attributes": {},
@@ -660,8 +676,8 @@
 			},
 			"a line height with a unit": {
 				"inline": {
-					"data-lineheight": "1.5em",
-					"style": "line-height: 1.5em"
+					"data-lineheight": "1.5",
+					"style": "line-height: 1.5"
 				},
 				"convert": {
 					"attributes": {
@@ -796,6 +812,18 @@
 				"convert": {
 					"attributes": {},
 					"styleString": "",
+					"sizeAttributes": null,
+					"caseAttributes": {}
+				}
+			},
+			"a quoted family list with no font ID (a WordPress Font Library family that the Glyphs Panel wrote)": {
+				"inline": {
+					"data-font": "\"Press Start 2P\", system-ui",
+					"style": "font-family: 'Press Start 2P', system-ui"
+				},
+				"convert": {
+					"attributes": {},
+					"styleString": "font-family: 'Press Start 2P', system-ui",
 					"sizeAttributes": null,
 					"caseAttributes": {}
 				}
