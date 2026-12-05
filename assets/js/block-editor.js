@@ -1865,7 +1865,16 @@ class TypographyFeaturesControl extends Component {
     }
 
     /**
-     * Convert current heading/paragraph to Typography Stylist block, or update existing Typography Stylist block
+     * Convert the selected block (a heading, a paragraph, or another block
+     * with rich text) to a Typography Stylist block.
+     *
+     * Does nothing when the selected block is a Typography Stylist block
+     * already (#550): no attribute, no content, no notice, and the dialog
+     * stays as it is. No dialog control offers the conversion there (the
+     * capability answers 'already'); only the typost-convert-to-block
+     * event, or a capability an extension forced on, reaches this method
+     * in such a block, and the inline editor holds no choice of the
+     * author's for it.
      */
     convertToBlock() {
         // The dialog shows no Convert during a paragraph style edit mode
@@ -1889,10 +1898,15 @@ class TypographyFeaturesControl extends Component {
             return;
         }
 
-        // Check if we're already in a Typography Stylist block
-        const isAlreadyTypostBlock = currentBlock.name === 'typost/block';
+        // Already a Typography Stylist block: nothing to convert (#550). The
+        // inline editor never opens its dialog there, so its state is the
+        // default state, and an update took the author's size, features,
+        // letter spacing, font and weight away.
+        if (currentBlock.name === 'typost/block') {
+            return;
+        }
 
-        // Determine tag from block name (core/heading, core/paragraph, or existing Typographic Stylist block)
+        // Determine tag from block name (core/heading, core/paragraph; 'h2' for any other block)
         const tagName = resolveConvertTagName(currentBlock);
 
         // A core heading is bold because the theme styles h2, not because
@@ -1939,7 +1953,7 @@ class TypographyFeaturesControl extends Component {
         // Required here, not at the top of the file, so this change stays
         // inside convertToBlock().
         const { isConvertSourceEmpty } = require('./inline-editor/convert-to-block.js');
-        if (!isAlreadyTypostBlock && isConvertSourceEmpty(currentBlock.attributes.content, getTextContent(value))) {
+        if (isConvertSourceEmpty(currentBlock.attributes.content, getTextContent(value))) {
             const emptyBlock = createBlock('typost/block', buildConvertBlockAttributes({
                 emptySource: true,
                 isNewBlock: true,
@@ -1977,61 +1991,41 @@ class TypographyFeaturesControl extends Component {
 
             // The span carries the selection's typography; the block itself
             // takes inherit defaults so the rest of the text is not restyled
-            // (QA E-3). An existing block keeps its settings and gets the
-            // new content only.
-            if (isAlreadyTypostBlock) {
-                dispatch('core/block-editor').updateBlockAttributes(selectedBlockClientId, buildConvertBlockAttributes({
-                    partialSelection: true,
-                    isNewBlock: false,
-                    content: contentForBlock,
-                    existingFeatures: currentBlock.attributes.features || []
-                }));
-            } else {
-                const typostBlock = createBlock('typost/block', buildConvertBlockAttributes({
-                    partialSelection: true,
-                    isNewBlock: true,
-                    content: contentForBlock,
-                    tagName: tagName,
-                    effectiveWeight: blockInheritedWeight,
-                    fontSizeUnit: getNewFontSizeUnit()
-                }));
+            // (QA E-3).
+            const typostBlock = createBlock('typost/block', buildConvertBlockAttributes({
+                partialSelection: true,
+                isNewBlock: true,
+                content: contentForBlock,
+                tagName: tagName,
+                effectiveWeight: blockInheritedWeight,
+                fontSizeUnit: getNewFontSizeUnit()
+            }));
 
-                // Replace current block
-                dispatch('core/block-editor').replaceBlocks(selectedBlockClientId, typostBlock);
+            // Replace current block
+            dispatch('core/block-editor').replaceBlocks(selectedBlockClientId, typostBlock);
 
-                // Safety fallback: verify replacement succeeded
-                scheduleConvertFallback(selectedBlockClientId, fallBack);
-            }
+            // Safety fallback: verify replacement succeeded
+            scheduleConvertFallback(selectedBlockClientId, fallBack);
         } else {
             // No selection - apply to entire block (original behavior).
             // String() matters: content can be a RichTextData object (WP 6.5+)
             const textContent = String(currentBlock.attributes.content || '') || getTextContent(value);
 
-            // If already an Typography Stylist block, just update its attributes
-            if (isAlreadyTypostBlock) {
-                dispatch('core/block-editor').updateBlockAttributes(selectedBlockClientId, buildConvertBlockAttributes({
-                    partialSelection: false,
-                    isNewBlock: false,
-                    content: textContent,
-                    state: this.state
-                }));
-            } else {
-                const typostBlock = createBlock('typost/block', buildConvertBlockAttributes({
-                    partialSelection: false,
-                    isNewBlock: true,
-                    content: textContent,
-                    tagName: tagName,
-                    effectiveWeight: convertFontWeight,
-                    fontSizeUnit: getNewFontSizeUnit(),
-                    state: this.state
-                }));
+            const typostBlock = createBlock('typost/block', buildConvertBlockAttributes({
+                partialSelection: false,
+                isNewBlock: true,
+                content: textContent,
+                tagName: tagName,
+                effectiveWeight: convertFontWeight,
+                fontSizeUnit: getNewFontSizeUnit(),
+                state: this.state
+            }));
 
-                // Replace current block
-                dispatch('core/block-editor').replaceBlocks(selectedBlockClientId, typostBlock);
+            // Replace current block
+            dispatch('core/block-editor').replaceBlocks(selectedBlockClientId, typostBlock);
 
-                // Safety fallback: verify replacement succeeded
-                scheduleConvertFallback(selectedBlockClientId, fallBack);
-            }
+            // Safety fallback: verify replacement succeeded
+            scheduleConvertFallback(selectedBlockClientId, fallBack);
         }
 
         // Close popover

@@ -115,17 +115,26 @@ test('Convert with Responsive 20, 40 and 80 in the dialog stores 20, 40 and 80',
 	expect(sizeValues(block.attributes)).toEqual([ 20, 40, 80 ]);
 });
 
-test('typost-convert-to-block on a Typography Stylist block with the size Inherit keeps its slider values', async ({ page }) => {
-	// Values the author set while the size was Responsive, kept by the block.
-	// The letter spacing shows that the conversion ran: it takes the inline
-	// editor's 0.
-	await draftWithBlock(page, 'typost/block', { content: TEXT, fontSize: 'inherit', fontSizeMin: 20, fontSizePreferred: 40, fontSizeMax: 80, letterSpacing: 50 });
-	// No dialog control converts a Typography Stylist block; the event does
-	// (HOOKS.md). The inline editor's size is Inherit there.
+// Until #550 the event updated a Typography Stylist block with the inline
+// editor's state, the default state there: the size became Inherit, the
+// features empty and the letter spacing 0 (this test expected the 0, and
+// only the slider values to stay, #421). Now it changes nothing.
+test('typost-convert-to-block on a Typography Stylist block changes nothing (#550)', async ({ page }) => {
+	const clientId = await draftWithBlock(page, 'typost/block', { content: TEXT, fontSize: 'responsive', fontSizeMin: 20, fontSizePreferred: 40, fontSizeMax: 80, letterSpacing: 50, features: [ 'dlig' ] });
+	const before = await convertedBlock(page);
+	// The inline editor is mounted in the block and listens for the event:
+	// it answers the state filter (its toolbar button is hidden there)
+	await expect.poll(() => page.evaluate(() => window.typostHooks.applyFilters('typost_current_editor_state', {}, 'inline').editorType)).toBe('inline');
+	// No dialog control converts a Typography Stylist block; the event can
+	// (HOOKS.md). Its listeners run before dispatchEvent() returns.
 	await page.evaluate(() => document.dispatchEvent(new CustomEvent('typost-convert-to-block')));
 
-	await expect.poll(() => page.evaluate(() => wp.data.select('core/block-editor').getBlocks()[0].attributes.letterSpacing)).toBe(0);
-	const block = await convertedBlock(page);
-	expect(block.attributes.fontSize).toBe('inherit');
-	expect(sizeValues(block.attributes)).toEqual([ 20, 40, 80 ]);
+	const after = await convertedBlock(page);
+	expect(after.clientId).toBe(clientId);
+	expect(after.attributes).toEqual(before.attributes);
+	expect(after.saved).toBe(before.saved);
+	expect(after.attributes.fontSize).toBe('responsive');
+	expect(sizeValues(after.attributes)).toEqual([ 20, 40, 80 ]);
+	expect(after.attributes.letterSpacing).toBe(50);
+	expect(after.attributes.features).toEqual([ 'dlig' ]);
 });

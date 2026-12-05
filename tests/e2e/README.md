@@ -249,9 +249,9 @@ only: with the size Inherit the new block stores no slider value, its
 saved markup has no font size, and the sidebar's Responsive sliders start
 at 16, 32 and 64; with Responsive 20, 40 and 80 the block stores 20, 40
 and 80. A third test sends `typost-convert-to-block` to a Typography
-Stylist block with the size Inherit and its own slider values, and expects
-the values to stay. Each test works on its own draft. It runs in Chromium
-only.
+Stylist block with the size Responsive, its own slider values, letter
+spacing 50 and a feature, and expects no change to the block (#550). Each
+test works on its own draft. It runs in Chromium only.
 
 ### `hook-container-unmount.spec.js` — #419
 
