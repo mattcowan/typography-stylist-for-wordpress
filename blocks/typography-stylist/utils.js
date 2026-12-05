@@ -3658,9 +3658,10 @@ export function initialHangApplies(textAlign, isRtl) {
 /**
  * The hang that applies to one fit-to-width line, in em.
  *
- * Line 1 hangs through ::first-letter on the block element, from the block
- * value (initialHang, the same value a paragraph style carries). Lines 2+
- * hang through a margin on their own typost-line wrapper, from fitLineHangs.
+ * Every line hangs through a start margin on its own typost-line wrapper
+ * (style.css; a fit block uses no ::first-letter). Line 1 takes the block
+ * value (initialHang, the same value a paragraph style carries), lines 2+
+ * take fitLineHangs.
  * Entry 0 of fitLineHangs is ignored, so line 1 has one source only.
  *
  * @param {number} index - Visual line index
