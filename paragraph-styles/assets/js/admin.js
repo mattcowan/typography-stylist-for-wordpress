@@ -218,14 +218,18 @@
 	 * A length field's value as the form reads it: '' for empty or 0, else
 	 * the number and its unit ('1.5em'), not yet capped or rounded
 	 * (validateEditValues() checks the range, normalizeLength() rounds).
+	 * Text the field cannot read is NaN, as in numberOf() (#552).
 	 *
 	 * @param {Element} form
 	 * @param {string}  key
-	 * @return {string}
+	 * @return {string|number} The length, '', or NaN.
 	 */
 	function lengthOf(form, key) {
 		var input = field(form, key);
 		var unitSelect = field(form, key + 'Unit');
+		if (input && input.validity && input.validity.badInput) {
+			return NaN;
+		}
 		var n = input ? parseFloat(input.value) : NaN;
 		if (!isFinite(n) || n === 0) {
 			return '';
@@ -978,8 +982,22 @@
 		updateConditionalFields(form);
 	}
 
+	/**
+	 * A number field where empty means 0: 0 when empty or absent. Text the
+	 * field cannot read is NaN (#552): Firefox lets the author type it into
+	 * a number field, and then reports an empty value and badInput, so
+	 * reading it as empty would save 0 over the author's value with no
+	 * message. validateEditValues() reports it.
+	 *
+	 * @param {HTMLElement} form Edit form.
+	 * @param {string}      name Field name.
+	 * @return {number} The number, 0, or NaN.
+	 */
 	function numberOf(form, name) {
 		var input = field(form, name);
+		if (input && input.validity && input.validity.badInput) {
+			return NaN;
+		}
 		var n = input ? parseFloat(input.value) : NaN;
 		return isFinite(n) ? n : 0;
 	}
@@ -1140,6 +1158,21 @@
 			});
 			if (missing.length) {
 				return { field: missing[0], message: __('Enter all three sizes, each greater than 0.', 'typost-paragraph-styles') };
+			}
+		}
+		// Text a number field cannot read (#552): numberOf() and lengthOf()
+		// read it as NaN, and a save would store 0 or none in its place. Only
+		// the fields the size mode shows, in form order: a hidden field is
+		// not saved (fitOwnValues() in fit mode; the fit maximum only in fit
+		// mode), and an error could not focus it. The sizes above keep their
+		// own messages for it.
+		var numberFields = values.sizeMode === 'fit'
+			? ['fitMaxSize', 'letterSpacing', 'lineHeight', 'initialHang'].concat(FIT_LENGTH_FIELDS)
+			: ['letterSpacing', 'lineHeight', 'initialHang', 'wordSpacing'].concat(LENGTH_FIELDS);
+		numberFields = numberFields.concat(['textStrokeWidth']);
+		for (var n = 0; n < numberFields.length; n++) {
+			if (typeof values[numberFields[n]] === 'number' && isNaN(values[numberFields[n]])) {
+				return { field: numberFields[n], message: __('Enter a number.', 'typost-paragraph-styles') };
 			}
 		}
 		// Letter spacing as stateFromEditValues() sends it (whole

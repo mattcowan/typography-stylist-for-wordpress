@@ -1850,3 +1850,7 @@ msgstr "estilos anidados"
 #, js-format
 msgid "Nested rules that apply this style will be removed from: %s. The rules after them will start earlier on every post that uses those styles."
 msgstr "Las reglas anidadas que aplican este estilo se eliminarán de: %s. Las reglas siguientes empezarán antes en cada entrada que use esos estilos."
+
+#: assets/js/admin.js:1175
+msgid "Enter a number."
+msgstr "Introduce un número."
