@@ -143,8 +143,11 @@ function buildFormatAttributes(state, opts) {
  * needs quotes, with single quotes (sanitizeFontFamilyList()), the weight,
  * the font style and the feature tags lose ; < > and quotes, the letter
  * spacing is a number and the line height a positive number. A weight or a
- * family name that sanitizes to nothing removes its declaration. Every other
- * value a control gives patches as before.
+ * family name that sanitizes to nothing removes its declaration. The size
+ * builders sanitize the size (#553): a size that is not Inherit, Responsive,
+ * Fit or a positive number removes the size, as Inherit does, and a slider
+ * value that is not a positive number is its default. Every other value a
+ * control gives patches as before.
  *
  * @param {Object}  state       Component state
  * @param {Object}  pending     { keys: Set, featureToggles: [] }
@@ -213,7 +216,8 @@ function buildPatchFromPending(state, pending, clearWeight) {
         // 'fit' (from a fit-mode paragraph style) has no inline
         // meaning — spans serialize its fallback clamp as responsive.
         // A fixed size is a length and has no slider values (#255), so
-        // those are removed (null) like every attribute of no size.
+        // those are removed (null) like every attribute of no size. A size
+        // that is not one a span can have is no size (#553).
         const sizeValue = buildInlineFontSizeValue(fontSize, fontSizeMin, fontSizePreferred, fontSizeMax, getNewFontSizeUnit());
         const sizeAttrs = (sizeValue && buildInlineFontSizeAttributes(fontSize, fontSizeMin, fontSizePreferred, fontSizeMax)) || {};
         ['data-fontsize', 'data-fontsize-min', 'data-fontsize-preferred', 'data-fontsize-max'].forEach((key) => {

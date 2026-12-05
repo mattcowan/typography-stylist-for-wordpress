@@ -165,9 +165,9 @@ function quoteFamilyName(name) {
  * the quotes as &quot; (docs/decisions/kses.md). A quoted name with
  * nothing in it after sanitizing ('";"') is left out with its comma, so a
  * list with no name left is '' and writes no declaration. The unquoted
- * names and the separators stay as they are. Otherwise every quote is removed, as
- * sanitizeFontFamily() does: a quote that does not pair up would make the
- * rest of the style string part of the family name.
+ * names and the separators stay as they are. Otherwise every quote is
+ * removed, as sanitizeFontFamily() does: a quote that does not pair up
+ * would make the rest of the style string part of the family name.
  *
  * @since 2.4.0
  * @param {string} font Font family list
