@@ -3830,3 +3830,39 @@ msgstr "Styles GREP : %s."
 #, php-format
 msgid "Nested styles: %s."
 msgstr "Styles imbriqués : %s."
+
+#: includes/admin-page.php:135
+msgid "Detect from font file"
+msgstr "Détecter depuis le fichier de police"
+
+#: includes/admin-page.php:142
+msgid "Detect from font file turns on the features that the font files have and turns off the other features. You can then change each checkbox."
+msgstr "« Détecter depuis le fichier de police » active les fonctionnalités que contiennent les fichiers de police et désactive les autres. Vous pouvez ensuite modifier chaque case."
+
+#: includes/class-typost-assets.php:336
+msgid "Reading the font files…"
+msgstr "Lecture des fichiers de police…"
+
+#. translators: 1: number of features that the font files have, 2: number of features in the list
+#: includes/class-typost-assets.php:338
+#, php-format
+msgid "Features in the font files: %1$s of %2$s. The other features are turned off."
+msgstr "Fonctionnalités présentes dans les fichiers de police : %1$s sur %2$s. Les autres fonctionnalités sont désactivées."
+
+#. translators: %s: number of font files
+#: includes/class-typost-assets.php:340
+#, php-format
+msgid "Font files that the plugin cannot read: %s."
+msgstr "Fichiers de police que l’extension ne peut pas lire : %s."
+
+#: includes/class-typost-assets.php:341
+msgid "This font has only WOFF2 files, and the plugin cannot read WOFF2 files. The checkboxes did not change."
+msgstr "Cette police n’a que des fichiers WOFF2, et l’extension ne peut pas lire les fichiers WOFF2. Les cases n’ont pas changé."
+
+#: includes/class-typost-assets.php:342
+msgid "The plugin found no font files for this font. The checkboxes did not change."
+msgstr "L’extension n’a trouvé aucun fichier de police pour cette police. Les cases n’ont pas changé."
+
+#: includes/class-typost-assets.php:343
+msgid "The plugin could not read the font files. The checkboxes did not change."
+msgstr "L’extension n’a pas pu lire les fichiers de police. Les cases n’ont pas changé."

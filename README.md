@@ -698,7 +698,7 @@ The inline text editor (richtext toolbar) reaches feature parity with the Typogr
 **Other 2.0 highlights**
 
 - **Extensibility hook system** - Comprehensive PHP and JavaScript hooks (`window.typostHooks`, admin-tab registration, REST route hooks) enabling third-party extensions.
-- **Unified font management** - All font sources (uploaded, Adobe, custom, WP Font Library) in one drag-to-reorder list, with per-font OpenType feature visibility.
+- **Unified font management** - All font sources (uploaded, Adobe, custom, WP Font Library) in one drag-to-reorder list, with per-font OpenType feature visibility (detected from the font files for uploaded fonts).
 
 See [readme.txt](readme.txt) for the complete 2.0.0 changelog.
 
@@ -964,7 +964,7 @@ add_filter('typost_presets', function($presets) {
 ### General Security
 
 - **Nonce verification:** A REST API request that uses the WordPress login cookie needs a valid `wp_rest` nonce. WordPress checks it. Requests that use Application Passwords do not need a nonce.
-- **Capability checks:** Each endpoint checks the WordPress capability of the user. For example, font kit and Adobe Fonts changes need `upload_files`, custom font definitions and presets need `edit_posts`, and Font Library registration needs `manage_options`.
+- **Capability checks:** Each endpoint checks the WordPress capability of the user. For example, uploading or deleting a font kit, changing its fallbacks or “Load on all pages”, and Font Library registration need `manage_options`, Adobe Fonts changes need `upload_files`, and custom font definitions and presets need `edit_posts`.
 - **Rate limits:** Each user can send at most 50 write requests (POST, PUT, PATCH, DELETE) per minute to the plugin’s REST API. Read requests are not limited.
 - **Input sanitization:** The plugin sanitizes all user input with WordPress functions.
 

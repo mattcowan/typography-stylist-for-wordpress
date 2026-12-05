@@ -516,6 +516,83 @@ function typostBuildFeatureVisibilityFieldsets(doc, features, categoryTitles, di
     return fragment;
 }
 
+/**
+ * Which Feature Visibility checkboxes "Detect from font file" turns on (#428).
+ *
+ * A feature that the font files have (a GSUB or GPOS feature tag, or kern
+ * from a legacy kern table) is on; a feature that they do not have is off.
+ * A feature ID that is not a 4-character tag (an extension can add one
+ * through typost_available_features) cannot be in a font table, so its
+ * checkbox is left as it is.
+ *
+ * @param {string[]} featureIds   IDs of the section's checkboxes.
+ * @param {string[]} detectedTags Tags from GET fonts/{id}/features.
+ * @return {{states: Object, found: number, total: number}} states: feature
+ *         ID => checked, for the tag features only; found: tag features
+ *         that the font has; total: tag features.
+ */
+function typostDetectedFeatureStates(featureIds, detectedTags) {
+    var detected = {};
+    (Array.isArray(detectedTags) ? detectedTags : []).forEach(function(tag) {
+        if (typeof tag === 'string') {
+            detected[tag] = true;
+        }
+    });
+
+    var states = {};
+    var found = 0;
+    var total = 0;
+    (Array.isArray(featureIds) ? featureIds : []).forEach(function(rawId) {
+        var id = String(rawId);
+        if (!/^[\x21-\x7E]{4}$/.test(id) || Object.prototype.hasOwnProperty.call(states, id)) {
+            return;
+        }
+        states[id] = Object.prototype.hasOwnProperty.call(detected, id);
+        total++;
+        if (states[id]) {
+            found++;
+        }
+    });
+
+    return { states: states, found: found, total: total };
+}
+
+/**
+ * The message for an answer of GET fonts/{id}/features (#428).
+ *
+ * The text keeps the entity-encoded form of typostAdmin.strings: decode it
+ * where it is shown.
+ *
+ * @param {Object|null} response The answer, or null when the request failed.
+ * @param {Object|null} outcome  typostDetectedFeatureStates() result (found, total).
+ * @param {Object}      strings  typostAdmin.strings.
+ * @return {{applied: boolean, text: string}} applied is false when the
+ *         checkboxes must not change (the font files could not be read).
+ */
+function typostDetectFeaturesMessage(response, outcome, strings) {
+    var s = strings || {};
+    if (!response || response.readable !== true || !Array.isArray(response.features) || !outcome) {
+        var reason = response ? response.reason : '';
+        if (reason === 'woff2') {
+            return { applied: false, text: s.detectFeaturesWoff2 || 'This font has only WOFF2 files, and the plugin cannot read WOFF2 files. The checkboxes did not change.' };
+        }
+        if (reason === 'no_files') {
+            return { applied: false, text: s.detectFeaturesNoFiles || 'The plugin found no font files for this font. The checkboxes did not change.' };
+        }
+        return { applied: false, text: s.detectFeaturesError || 'The plugin could not read the font files. The checkboxes did not change.' };
+    }
+
+    var text = String(s.detectFeaturesResult || 'Features in the font files: %1$s of %2$s. The other features are turned off.')
+        .replace('%1$s', function() { return String(outcome.found); })
+        .replace('%2$s', function() { return String(outcome.total); });
+    var skipped = parseInt(response.files_unreadable, 10);
+    if (skipped > 0) {
+        text += ' ' + String(s.detectFeaturesSkipped || 'Font files that the plugin cannot read: %s.')
+            .replace('%s', function() { return String(skipped); });
+    }
+    return { applied: true, text: text };
+}
+
 if (typeof window !== 'undefined' && typeof document !== 'undefined' && typeof typostAdmin !== 'undefined') {
     // Created before DOM ready so module scripts (the Glyphs panel) can
     // request a kit at any time; core scans the page on DOM ready.
@@ -540,7 +617,9 @@ if (typeof module !== 'undefined' && module.exports) {
         endBusy: typostEndBusy,
         adobeCssUrlsForFontId: typostAdobeCssUrlsForFontId,
         createAdminFontLoader: typostCreateAdminFontLoader,
-        buildFeatureVisibilityFieldsets: typostBuildFeatureVisibilityFieldsets
+        buildFeatureVisibilityFieldsets: typostBuildFeatureVisibilityFieldsets,
+        detectedFeatureStates: typostDetectedFeatureStates,
+        detectFeaturesMessage: typostDetectFeaturesMessage
     };
 }
 
@@ -1184,16 +1263,65 @@ jQuery(document).ready(function($) {
                 }
                 typostAdmin.fontFeatureVisibility[fontNumericId] = { disabled_features: disabledFeatures };
 
-                var $indicator = $section.find('.typost-form-visibility-save-indicator');
-                $indicator.text(typostDecodeEntities(typostAdmin.strings.featureVisibilitySaved) || 'Saved').addClass('typost-save-visible');
-                setTimeout(function() { $indicator.removeClass('typost-save-visible'); }, 2000);
+                // After "Detect from font file" (#428) the result is shown
+                // with "Saved", in one message, and stays on screen.
+                var detectNote = takeDetectNote($section);
+                var savedText = typostAdmin.strings.featureVisibilitySaved || 'Saved';
+                if (detectNote) {
+                    showFormVisibilityMessage($section, detectNote + ' ' + savedText, 'note', 0);
+                } else {
+                    showFormVisibilityMessage($section, savedText, '', 2000);
+                }
             },
             error: function() {
-                var $indicator = $section.find('.typost-form-visibility-save-indicator');
-                $indicator.text(typostDecodeEntities(typostAdmin.strings.featureVisibilityError) || 'Error saving').addClass('typost-save-visible');
-                setTimeout(function() { $indicator.removeClass('typost-save-visible'); }, 3000);
+                takeDetectNote($section);
+                showFormVisibilityMessage($section, typostAdmin.strings.featureVisibilityError || 'Error saving', '', 3000);
             }
         });
+    }
+
+    /**
+     * Show a message in the save indicator of a Feature Visibility section.
+     *
+     * The indicator is the section's polite live region. It is emptied
+     * first, so the same text is spoken again.
+     *
+     * @param {jQuery} $section  The .typost-feature-visibility-section.
+     * @param {string} message   Localized text in its entity-encoded form.
+     * @param {string} kind      '' (a save message), 'note' (the result of
+     *                           "Detect from font file", #428) or 'error'
+     *                           (the font files could not be read).
+     * @param {number} hideAfter Milliseconds until it fades; 0 keeps it.
+     */
+    function showFormVisibilityMessage($section, message, kind, hideAfter) {
+        var $indicator = $section.find('.typost-form-visibility-save-indicator');
+        clearTimeout($indicator.data('typostHideTimer'));
+        $indicator.text('');
+        $indicator
+            .toggleClass('typost-visibility-detect-note', kind === 'note')
+            .toggleClass('typost-visibility-detect-error', kind === 'error')
+            .addClass('typost-save-visible');
+        setTimeout(function() {
+            $indicator.text(typostDecodeEntities(message));
+        }, 100);
+        if (hideAfter > 0) {
+            $indicator.data('typostHideTimer', setTimeout(function() {
+                $indicator.removeClass('typost-save-visible');
+            }, hideAfter));
+        }
+    }
+
+    /**
+     * Read and forget the result that "Detect from font file" left for the
+     * next save of the section (#428).
+     *
+     * @param {jQuery} $section The .typost-feature-visibility-section.
+     * @return {string} The message, or ''.
+     */
+    function takeDetectNote($section) {
+        var note = $section.data('typostDetectNote') || '';
+        $section.removeData('typostDetectNote');
+        return note;
     }
 
     // Font edit form: build the Feature Visibility checkboxes the first time
@@ -1237,6 +1365,55 @@ jQuery(document).ready(function($) {
         var $section = $(this).closest('.typost-feature-visibility-section');
         $section.find('.typost-font-form-visibility-checkbox').prop('checked', false);
         scheduleFormFeatureVisibilitySave($section);
+    });
+
+    // Font edit form: Detect from font file (#428, uploaded fonts only).
+    // The server reads the font's own files and answers with their feature
+    // tags; it writes nothing. Like Enable All and Disable All, the click
+    // sets the checkboxes and the section's debounced save stores them.
+    // When the files cannot be read, no checkbox changes.
+    $(document).on('click', '.typost-form-detect-features', function() {
+        var $button = $(this);
+        var $section = $button.closest('.typost-feature-visibility-section');
+        var fontId = $button.attr('data-font-id');
+        if (!fontId || !typostBeginBusy($button, adminString('detectFeaturesBusy', 'Reading the font files…'))) {
+            return;
+        }
+
+        $.ajax({
+            url: typostWithUserLocale(typostAdmin.restUrl + 'fonts/' + encodeURIComponent(fontId) + '/features'),
+            dataType: 'json',
+            method: 'GET',
+            beforeSend: function(xhr) {
+                xhr.setRequestHeader('X-WP-Nonce', typostAdmin.nonce);
+            },
+            success: function(response) {
+                typostEndBusy($button);
+                var $boxes = $section.find('.typost-font-form-visibility-checkbox');
+                var featureIds = $boxes.map(function() {
+                    return String($(this).attr('data-feature-id'));
+                }).get();
+                var outcome = typostDetectedFeatureStates(featureIds, response && response.features);
+                var message = typostDetectFeaturesMessage(response, outcome, typostAdmin.strings);
+                if (!message.applied) {
+                    showFormVisibilityMessage($section, message.text, 'error', 0);
+                    return;
+                }
+                $boxes.each(function() {
+                    var id = String($(this).attr('data-feature-id'));
+                    if (Object.prototype.hasOwnProperty.call(outcome.states, id)) {
+                        $(this).prop('checked', outcome.states[id]);
+                    }
+                });
+                // Shown with "Saved" when the save below completes.
+                $section.data('typostDetectNote', message.text);
+                scheduleFormFeatureVisibilitySave($section);
+            },
+            error: function() {
+                typostEndBusy($button);
+                showFormVisibilityMessage($section, typostDetectFeaturesMessage(null, null, typostAdmin.strings).text, 'error', 0);
+            }
+        });
     });
 
     // ── Unified font list: drag-to-reorder ──────────────────────────────────

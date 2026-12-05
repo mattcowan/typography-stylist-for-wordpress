@@ -97,12 +97,14 @@ class Typost_Font_Parser {
 			if ( ! is_array( $face ) || empty( $face['src'] ) || ! is_string( $face['src'] ) ) {
 				continue;
 			}
-			if ( ! preg_match_all( '/url\s*\(\s*[\'"]?([^)\'"\s]+)[\'"]?\s*\)/i', $face['src'], $matches ) ) {
+			// Core's url() pattern for font kit CSS: since #549 a stored src
+			// can be a quoted url() with a space in the file name.
+			if ( ! preg_match_all( Typost::FONT_CSS_URL_PATTERN, $face['src'], $matches ) ) {
 				continue;
 			}
 			$saw_a_url = true;
 			foreach ( $matches[1] as $url ) {
-				$path = self::resolve_face_file( $url, $upload_url_path, $upload_path, $base_real );
+				$path = self::resolve_face_file( trim( $url ), $upload_url_path, $upload_path, $base_real );
 				if ( '' !== $path && ! in_array( $path, $files, true ) ) {
 					$files[] = $path;
 				}
@@ -117,7 +119,8 @@ class Typost_Font_Parser {
 	 *
 	 * Kit CSS is attacker-controllable input (it arrives inside an uploaded
 	 * ZIP), so the resolved path is confined to the upload directory and
-	 * symlinks are refused.
+	 * symlinks are refused. The path is URL-decoded first (#428), so a file
+	 * name with a space written as %20 is found.
 	 *
 	 * @param string $url             Raw url() value from a src declaration.
 	 * @param string $upload_url_path Path component of the entry's upload URL.
@@ -157,7 +160,13 @@ class Typost_Font_Parser {
 			// containment check below reject anything that escapes it.
 			$relative = $url_path;
 		}
-		if ( '' === $relative ) {
+
+		// A src names the file URL-encoded (a space is %20 in kits stored
+		// before #549). Decode it here; realpath() and the containment check
+		// below still refuse a decoded "..". A NUL byte is refused before the
+		// path reaches the file system (PHP 8 functions throw on it).
+		$relative = rawurldecode( $relative );
+		if ( '' === $relative || false !== strpos( $relative, "\0" ) ) {
 			return '';
 		}
 

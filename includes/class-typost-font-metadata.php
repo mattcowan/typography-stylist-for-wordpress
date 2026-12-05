@@ -8,6 +8,11 @@
  * and a stylesheet is generated so the existing CSS-parsing pipeline can run
  * unchanged.
  *
+ * Since 2.4.0 it also reads the OpenType feature tags (GSUB and GPOS
+ * FeatureList) of an uploaded font's own files for "Detect from font file"
+ * in the font's Feature Visibility settings (#428): read_font_feature_tags(),
+ * detect_entry_features(), resolve_kit_font_file().
+ *
  * Supported binaries: TTF/OTF (sfnt) and WOFF (per-table zlib decompression).
  * WOFF2 requires Brotli, which PHP cannot provide — those files fall back to
  * filename-based detection and the caller is expected to surface a warning.
@@ -19,7 +24,9 @@
  * modules consume core's public API, never the other way around.
  *
  * The class is pure PHP (no WordPress function calls) so it can be unit
- * tested directly.
+ * tested directly. detect_entry_features() reads the src values of font
+ * faces with Typost::FONT_CSS_URL_PATTERN, the shared url() pattern of font
+ * kit CSS, so it needs the Typost class (typography-stylist.php) loaded.
  *
  * @since 2.1.0
  */
@@ -36,6 +43,16 @@ class Typost_Font_Metadata {
      * as the zip-bomb guard for WOFF decompression.
      */
     const MAX_TABLE_SIZE = 1048576;
+
+    /**
+     * Size ceiling (bytes) for the GSUB and GPOS tables, which are read for
+     * their feature tags (#428). They hold every substitution and positioning
+     * rule of the font, so they can be much larger than the metadata tables.
+     * Also the zip-bomb guard for their WOFF decompression.
+     *
+     * @since 2.4.0
+     */
+    const MAX_LAYOUT_TABLE_SIZE = 16777216;
 
     /**
      * Upper bound on table-directory entries we will walk.
@@ -377,6 +394,363 @@ class Typost_Font_Metadata {
     }
 
     // -----------------------------------------------------------------
+    // OpenType feature tags (#428)
+    // -----------------------------------------------------------------
+
+    /**
+     * Read the OpenType feature tags that a font file declares.
+     *
+     * The tags come from the FeatureList of the GSUB (substitution) and GPOS
+     * (positioning) tables; a legacy TrueType kern table counts as the kern
+     * feature, because browsers apply it for `kern`. Only the tags are read:
+     * no lookup is followed. A FeatureVariations table (layout version 1.1)
+     * can only swap the lookups of a feature that the FeatureList already
+     * names, so it adds no tag; extension lookups are lookups, so they are
+     * not read either. A feature with no lookups is still counted: hiding a
+     * feature that the font has costs the author more than showing one that
+     * does nothing.
+     *
+     * @since 2.4.0
+     * @param string $file_path Absolute path to a ttf/otf/woff file.
+     * @return array array('status' => 'ok'|'woff2'|'missing'|'unreadable',
+     *               'tags' => string[] sorted unique tags, empty unless 'ok').
+     *               'woff2': WOFF2 needs Brotli, which PHP does not have.
+     *               'unreadable': not an sfnt or WOFF file, or a table
+     *               directory, GSUB or GPOS table that is truncated or corrupt.
+     */
+    public static function read_font_feature_tags($file_path) {
+        $result = array('status' => 'unreadable', 'tags' => array());
+
+        if (!is_string($file_path) || $file_path === '' || !is_file($file_path)) {
+            $result['status'] = 'missing';
+            return $result;
+        }
+
+        // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- Binary metadata parsing needs byte-level fseek/fread; WP_Filesystem cannot seek.
+        $fh = fopen($file_path, 'rb');
+        if ($fh === false) {
+            return $result;
+        }
+
+        try {
+            $magic = fread($fh, 4);
+            if ($magic === false || strlen($magic) < 4) {
+                return $result;
+            }
+            if ($magic === 'wOF2') {
+                $result['status'] = 'woff2';
+                return $result;
+            }
+
+            $is_woff = ($magic === 'wOFF');
+            if (!$is_woff && !in_array($magic, array("\x00\x01\x00\x00", 'OTTO', 'true'), true)) {
+                return $result;
+            }
+
+            rewind($fh);
+            $tables = $is_woff ? self::read_woff_table_directory($fh) : self::read_sfnt_table_directory($fh);
+            if (empty($tables)) {
+                return $result;
+            }
+
+            $tags = array();
+            foreach (array('GSUB', 'GPOS') as $table_tag) {
+                if (!isset($tables[$table_tag])) {
+                    continue;
+                }
+                $bytes = self::get_table_bytes($fh, $tables[$table_tag], $is_woff, self::MAX_LAYOUT_TABLE_SIZE);
+                if ($bytes === false) {
+                    return $result;
+                }
+                $found = self::parse_feature_list_tags($bytes);
+                if ($found === false) {
+                    return $result;
+                }
+                $tags = array_merge($tags, $found);
+            }
+
+            if (isset($tables['kern'])) {
+                $tags[] = 'kern';
+            }
+
+            $tags = array_values(array_unique($tags));
+            sort($tags, SORT_STRING);
+
+            return array('status' => 'ok', 'tags' => $tags);
+        } finally {
+            fclose($fh); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Pairs with the fopen above.
+        }
+    }
+
+    /**
+     * Read the features of an uploaded font entry from its own font files.
+     *
+     * The files are the url() values of the entry's @font-face src
+     * declarations. URLs that differ only in their extension are one face in
+     * several formats, and one file is read per face: TTF first, then OTF,
+     * then WOFF. WOFF2, EOT and SVG files are not read. The result is the
+     * union of the features of every face, so a feature that only the bold
+     * face has is a feature of the font.
+     *
+     * Every file is resolved inside the entry's own kit folder under
+     * $fonts_dir (resolve_kit_font_file()); a URL that points anywhere else
+     * is not read.
+     *
+     * @since 2.4.0
+     * @param array  $entry          Uploaded font entry (font_faces, upload_path, upload_url).
+     * @param string $fonts_dir      Absolute path of the plugin's font upload folder.
+     * @param string $fonts_url_path URL path of that folder, e.g.
+     *                               /wp-content/uploads/typography-stylist/fonts.
+     * @return array {
+     *     @type bool     $readable         True when at least one face was read.
+     *     @type string[] $features         Sorted unique feature tags of the faces read.
+     *     @type int      $files_read       Faces read.
+     *     @type int      $files_unreadable Faces that could not be read.
+     *     @type string   $reason           '' when readable; otherwise 'no_files' (no
+     *                                      font file URL), 'woff2' (every face is
+     *                                      WOFF2 only) or 'unreadable'.
+     * }
+     */
+    public static function detect_entry_features(array $entry, $fonts_dir, $fonts_url_path) {
+        $groups = self::font_file_groups($entry);
+
+        $kit_folder = self::entry_kit_folder($entry);
+        $kit_dir = '';
+        $kit_url_paths = array();
+        if ($kit_folder !== '' && is_string($fonts_dir) && $fonts_dir !== '') {
+            $kit_dir = rtrim(str_replace('\\', '/', $fonts_dir), '/') . '/' . $kit_folder;
+            $kit_url_paths[] = rtrim((string) $fonts_url_path, '/') . '/' . $kit_folder;
+            if (!empty($entry['upload_url']) && is_string($entry['upload_url'])) {
+                $upload_url_path = rtrim(self::url_path($entry['upload_url']), '/');
+                if ($upload_url_path !== '' && basename($upload_url_path) === $kit_folder) {
+                    $kit_url_paths[] = $upload_url_path;
+                }
+            }
+            $kit_url_paths = array_values(array_unique($kit_url_paths));
+        }
+
+        $tags = array();
+        $read = 0;
+        $woff2_only = 0;
+        $unreadable = 0;
+        foreach ($groups as $urls) {
+            $candidates = array();
+            $saw_woff2 = false;
+            foreach ($urls as $url) {
+                $ext = strtolower(pathinfo(self::url_path($url), PATHINFO_EXTENSION));
+                if ($ext === 'woff2') {
+                    $saw_woff2 = true;
+                    continue;
+                }
+                if (in_array($ext, array('eot', 'svg', 'svgz'), true)) {
+                    continue;
+                }
+                $priority = array('ttf' => 0, 'otf' => 1, 'woff' => 2);
+                $candidates[] = array('url' => $url, 'rank' => isset($priority[$ext]) ? $priority[$ext] : 3);
+            }
+            usort($candidates, function ($a, $b) {
+                return $a['rank'] - $b['rank'];
+            });
+
+            $done = false;
+            foreach ($candidates as $candidate) {
+                $path = ($kit_dir === '') ? '' : self::resolve_kit_font_file($candidate['url'], $kit_dir, $kit_url_paths);
+                if ($path === '') {
+                    continue;
+                }
+                $file = self::read_font_feature_tags($path);
+                if ($file['status'] === 'ok') {
+                    $tags = array_merge($tags, $file['tags']);
+                    $done = true;
+                    break;
+                }
+                if ($file['status'] === 'woff2') {
+                    $saw_woff2 = true;
+                }
+            }
+
+            if ($done) {
+                $read++;
+            } elseif ($saw_woff2 && empty($candidates)) {
+                $woff2_only++;
+            } else {
+                $unreadable++;
+            }
+        }
+
+        $tags = array_values(array_unique($tags));
+        sort($tags, SORT_STRING);
+
+        $reason = '';
+        if ($read === 0) {
+            if (empty($groups)) {
+                $reason = 'no_files';
+            } elseif ($unreadable === 0) {
+                $reason = 'woff2';
+            } else {
+                $reason = 'unreadable';
+            }
+        }
+
+        return array(
+            'readable'         => $read > 0,
+            'features'         => $tags,
+            'files_read'       => $read,
+            'files_unreadable' => $woff2_only + $unreadable,
+            'reason'           => $reason,
+        );
+    }
+
+    /**
+     * Resolve a font file URL to a file inside a kit folder.
+     *
+     * Kit CSS arrives inside an uploaded ZIP, so a src URL is untrusted. A
+     * root-relative or absolute URL must start with one of $kit_url_paths
+     * (the host is ignored: only the path names a local file); any other URL
+     * is resolved against the kit folder. The path is URL-decoded, resolved
+     * with realpath() (which also follows links) and must still be a file
+     * inside the kit folder.
+     *
+     * @since 2.4.0
+     * @param string   $url           A url() value from a src declaration.
+     * @param string   $kit_dir       Absolute path of the kit folder.
+     * @param string[] $kit_url_paths URL paths that name the kit folder, without a trailing slash.
+     * @return string The real path of the file, or '' when the URL cannot be used.
+     */
+    public static function resolve_kit_font_file($url, $kit_dir, array $kit_url_paths) {
+        if (!is_string($url) || !is_string($kit_dir) || $kit_dir === '') {
+            return '';
+        }
+        $url = trim((string) preg_replace('/[?#].*$/s', '', $url));
+        if ($url === '' || stripos($url, 'data:') === 0) {
+            return '';
+        }
+
+        $path = self::url_path($url);
+        if ($path === '') {
+            return '';
+        }
+
+        if ($path[0] === '/') {
+            $relative = null;
+            foreach ($kit_url_paths as $prefix) {
+                if (is_string($prefix) && $prefix !== '' && strpos($path, $prefix . '/') === 0) {
+                    $relative = substr($path, strlen($prefix) + 1);
+                    break;
+                }
+            }
+            if ($relative === null) {
+                return '';
+            }
+        } else {
+            $relative = $path;
+        }
+
+        $relative = str_replace('\\', '/', rawurldecode($relative));
+        if ($relative === '' || strpos($relative, "\0") !== false) {
+            return '';
+        }
+
+        $kit_real = realpath($kit_dir);
+        if ($kit_real === false || !is_dir($kit_real)) {
+            return '';
+        }
+        $kit_real = rtrim(str_replace('\\', '/', $kit_real), '/');
+
+        $real = realpath($kit_real . '/' . ltrim($relative, '/'));
+        if ($real === false || !is_file($real)) {
+            return '';
+        }
+        if (strpos(str_replace('\\', '/', $real), $kit_real . '/') !== 0) {
+            return '';
+        }
+
+        return $real;
+    }
+
+    /**
+     * Group the src URLs of an entry's faces by face.
+     *
+     * URLs that differ only in their extension are one face in several
+     * formats. Data URIs are left out: they name no file.
+     *
+     * @param array $entry Uploaded font entry.
+     * @return array[] One list of URLs per face, in first-seen order.
+     */
+    private static function font_file_groups(array $entry) {
+        $groups = array();
+        if (empty($entry['font_faces']) || !is_array($entry['font_faces'])) {
+            return $groups;
+        }
+
+        foreach ($entry['font_faces'] as $face) {
+            if (!is_array($face) || empty($face['src']) || !is_string($face['src'])) {
+                continue;
+            }
+            // The url() pattern of font kit CSS, shared with the upload and
+            // the printing of kit CSS (docs/twins.md row 61): a quoted value
+            // can hold white space (#549).
+            if (!preg_match_all(Typost::FONT_CSS_URL_PATTERN, $face['src'], $matches)) {
+                continue;
+            }
+            foreach ($matches[1] as $url) {
+                $url = trim($url);
+                if ($url === '' || stripos($url, 'data:') === 0) {
+                    continue;
+                }
+                $clean = (string) preg_replace('/[?#].*$/s', '', $url);
+                $ext = pathinfo(self::url_path($clean), PATHINFO_EXTENSION);
+                $stem = ($ext === '') ? $clean : substr($clean, 0, -(strlen($ext) + 1));
+                if (!isset($groups[$stem])) {
+                    $groups[$stem] = array();
+                }
+                if (!in_array($url, $groups[$stem], true)) {
+                    $groups[$stem][] = $url;
+                }
+            }
+        }
+
+        return array_values($groups);
+    }
+
+    /**
+     * The name of an entry's kit folder.
+     *
+     * Read from the last segment of upload_path (else upload_url), not from
+     * the whole stored path: the stored absolute path is out of date after
+     * a site moves. Kit folders are named kit-<time>-<random>; any other
+     * name (a dot segment, a separator) gives ''.
+     *
+     * @param array $entry Uploaded font entry.
+     * @return string Folder name, or ''.
+     */
+    private static function entry_kit_folder(array $entry) {
+        foreach (array('upload_path', 'upload_url') as $key) {
+            if (empty($entry[$key]) || !is_string($entry[$key])) {
+                continue;
+            }
+            $segments = explode('/', rtrim(str_replace('\\', '/', $entry[$key]), '/'));
+            $folder = end($segments);
+            return (is_string($folder) && preg_match('/^[A-Za-z0-9_-]+$/', $folder)) ? $folder : '';
+        }
+        return '';
+    }
+
+    /**
+     * The path part of a URL: the scheme and host of an absolute or
+     * protocol-relative URL are removed; any other value is returned as is.
+     *
+     * @param string $url URL without a query or fragment.
+     * @return string
+     */
+    private static function url_path($url) {
+        if (preg_match('#^(?:[a-z][a-z0-9+.-]*:)?//#i', $url)) {
+            return (string) preg_replace('#^(?:[a-z][a-z0-9+.-]*:)?//[^/]*#i', '', $url);
+        }
+        return (string) $url;
+    }
+
+    // -----------------------------------------------------------------
     // Container parsing (sfnt / WOFF)
     // -----------------------------------------------------------------
 
@@ -473,16 +847,18 @@ class Typost_Font_Metadata {
     /**
      * Fetch a table's raw bytes, decompressing WOFF tables when needed.
      *
-     * @param resource $fh      Open file handle.
-     * @param array    $entry   Directory entry from the table-directory readers.
-     * @param bool     $is_woff Whether the container is WOFF.
+     * @param resource $fh       Open file handle.
+     * @param array    $entry    Directory entry from the table-directory readers.
+     * @param bool     $is_woff  Whether the container is WOFF.
+     * @param int      $max_size Size ceiling in bytes (MAX_TABLE_SIZE by default;
+     *                           MAX_LAYOUT_TABLE_SIZE for GSUB and GPOS).
      * @return string|false Raw table bytes, or false on failure/oversize.
      */
-    private static function get_table_bytes($fh, array $entry, $is_woff) {
+    private static function get_table_bytes($fh, array $entry, $is_woff, $max_size = self::MAX_TABLE_SIZE) {
         if ($is_woff) {
             $comp_length = $entry['comp_length'];
             $orig_length = $entry['orig_length'];
-            if ($comp_length < 1 || $comp_length > self::MAX_TABLE_SIZE || $orig_length < 1 || $orig_length > self::MAX_TABLE_SIZE || $comp_length > $orig_length) {
+            if ($comp_length < 1 || $comp_length > $max_size || $orig_length < 1 || $orig_length > $max_size || $comp_length > $orig_length) {
                 return false;
             }
             if (fseek($fh, $entry['offset']) !== 0) {
@@ -504,7 +880,7 @@ class Typost_Font_Metadata {
         }
 
         $length = $entry['length'];
-        if ($length < 1 || $length > self::MAX_TABLE_SIZE) {
+        if ($length < 1 || $length > $max_size) {
             return false;
         }
         if (fseek($fh, $entry['offset']) !== 0) {
@@ -693,6 +1069,64 @@ class Typost_Font_Metadata {
         }
 
         return null;
+    }
+
+    /**
+     * Read the feature tags of a GSUB or GPOS table's FeatureList.
+     *
+     * Header (versions 1.0 and 1.1): majorVersion, minorVersion,
+     * scriptListOffset, featureListOffset, lookupListOffset (uint16 each).
+     * FeatureList: featureCount (uint16), then featureCount records of a
+     * 4-byte tag and a uint16 offset. The same tag is usually listed once
+     * per script, so the result is made unique. A tag with a byte outside
+     * printable ASCII is left out.
+     *
+     * @since 2.4.0
+     * @param string $bytes Raw GSUB or GPOS table.
+     * @return string[]|false Unique tags in table order, or false when the
+     *                        table is truncated or not version 1.
+     */
+    private static function parse_feature_list_tags($bytes) {
+        if (!is_string($bytes) || strlen($bytes) < 10) {
+            return false;
+        }
+
+        $header = unpack('nmajorVersion/nminorVersion/nscriptList/nfeatureList', substr($bytes, 0, 8));
+        if ($header === false || $header['majorVersion'] !== 1) {
+            return false;
+        }
+
+        $offset = $header['featureList'];
+        if ($offset === 0) {
+            return array(); // A NULL offset: the table has no features.
+        }
+
+        $table_length = strlen($bytes);
+        if ($offset + 2 > $table_length) {
+            return false;
+        }
+        $count_field = unpack('ncount', substr($bytes, $offset, 2));
+        if ($count_field === false) {
+            return false;
+        }
+        $count = $count_field['count'];
+        if ($offset + 2 + 6 * $count > $table_length) {
+            return false;
+        }
+
+        $tags = array();
+        for ($i = 0; $i < $count; $i++) {
+            $tag = substr($bytes, $offset + 2 + 6 * $i, 4);
+            if (!preg_match('/^[\x20-\x7E]{4}$/', $tag)) {
+                continue;
+            }
+            $tag = rtrim($tag, ' ');
+            if ($tag !== '' && !in_array($tag, $tags, true)) {
+                $tags[] = $tag;
+            }
+        }
+
+        return $tags;
     }
 
     // -----------------------------------------------------------------

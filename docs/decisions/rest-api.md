@@ -20,9 +20,12 @@ Moved from the root [CLAUDE.md](../../CLAUDE.md) by #361. Routes this list does 
 
 **Custom Fonts (Uploaded Webfont Kits):**
 - `GET /wp-json/typost/v1/fonts` - Get uploaded font kits
-- `POST /wp-json/typost/v1/fonts` - Upload font kit ZIP file (multipart/form-data, requires `upload_files`)
-- `DELETE /wp-json/typost/v1/fonts/{id}` - Delete font kit and files (requires `upload_files`)
-- `PATCH /wp-json/typost/v1/fonts/{id}/fallback` - Update fallback fonts (requires `upload_files`)
+- `POST /wp-json/typost/v1/fonts` - Upload font kit ZIP file (multipart/form-data, requires `manage_options`)
+- `DELETE /wp-json/typost/v1/fonts/{id}` - Delete font kit and files (requires `manage_options`)
+- `PATCH /wp-json/typost/v1/fonts/{id}/fallback` - Update fallback fonts (requires `manage_options`)
+- `GET /wp-json/typost/v1/fonts/{id}/features` - Read the OpenType feature tags (GSUB and GPOS FeatureList, and `kern` from a legacy kern table) of the font's own TTF, OTF and WOFF files, only inside its kit folder; writes nothing (requires `manage_options`, #428)
+
+Since 2.4.0 the five routes that write an uploaded font's files or its entry (these three, `fonts/{id}/load-on-all-pages` and `fonts/detect-weights/bulk`) require `manage_options`, as the Custom Fonts tab of the settings page does; before, they required `upload_files`. The settings that apply to every font, uploaded or not (`POST font-feature-visibility/{font_id}`, `POST font-order`), keep `check_permissions()` (`edit_posts`). The read route `fonts/{id}/features` (#428) requires `manage_options` too, because only the Custom Fonts tab uses it. The Adobe Fonts write routes keep `upload_files`. `tests/Unit/UploadedFontRoutesCapabilityTest.php` pins both.
 
 **Adobe Fonts (Typekit):**
 - `GET /wp-json/typost/v1/adobe-fonts` - Get Adobe Fonts projects

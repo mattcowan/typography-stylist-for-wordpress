@@ -81,11 +81,17 @@ class Typost_Rest_Controller {
             'permission_callback' => array($this->typost, 'check_permissions')
         ));
 
+        // Uploaded fonts are managed on the Custom Fonts tab of the settings
+        // page, which needs manage_options. The routes that write an uploaded
+        // font's files or its entry (upload, delete, fallback, load on all
+        // pages, bulk weight detection) need the same capability. The
+        // settings for all fonts (font-feature-visibility, font-order) keep
+        // check_permissions().
         register_rest_route('typost/v1', '/fonts', array(
             'methods' => 'POST',
             'callback' => array($this->typost, 'upload_font_endpoint'),
             'permission_callback' => function() {
-                return current_user_can('upload_files');
+                return current_user_can('manage_options');
             }
         ));
 
@@ -93,7 +99,7 @@ class Typost_Rest_Controller {
             'methods' => 'DELETE',
             'callback' => array($this->typost, 'delete_font_endpoint'),
             'permission_callback' => function() {
-                return current_user_can('upload_files');
+                return current_user_can('manage_options');
             }
         ));
 
@@ -172,7 +178,7 @@ class Typost_Rest_Controller {
             'methods' => 'PATCH',
             'callback' => array($this->typost, 'update_font_fallback_endpoint'),
             'permission_callback' => function() {
-                return current_user_can('upload_files');
+                return current_user_can('manage_options');
             }
         ));
 
@@ -181,18 +187,30 @@ class Typost_Rest_Controller {
             'methods' => 'PATCH',
             'callback' => array($this->typost, 'update_font_load_on_all_pages_endpoint'),
             'permission_callback' => function() {
-                return current_user_can('upload_files');
+                return current_user_can('manage_options');
             }
         ));
 
         // Bulk auto-detect available weights for fonts that predate weight
-        // detection (entries without the available_weights key). upload_files
-        // matches the per-font weight-save (fallback) endpoints.
+        // detection (entries without the available_weights key).
+        // manage_options matches the other uploaded-font write routes.
         register_rest_route('typost/v1', '/fonts/detect-weights/bulk', array(
             'methods' => 'POST',
             'callback' => array($this->typost, 'bulk_detect_weights_endpoint'),
             'permission_callback' => function() {
-                return current_user_can('upload_files');
+                return current_user_can('manage_options');
+            }
+        ));
+
+        // Read the OpenType features of an uploaded font from its own font
+        // files (#428). Read only: the Feature Visibility section sets its
+        // checkboxes from the answer and saves them itself. manage_options,
+        // as the other uploaded-font routes.
+        register_rest_route('typost/v1', '/fonts/(?P<id>[a-zA-Z0-9_-]+)/features', array(
+            'methods' => 'GET',
+            'callback' => array($this->typost, 'detect_font_features_endpoint'),
+            'permission_callback' => function() {
+                return current_user_can('manage_options');
             }
         ));
 
@@ -1063,6 +1081,39 @@ class Typost_Rest_Controller {
             'defaulted' => $defaulted,
             'failed' => $failed
         ));
+    }
+
+    /**
+     * REST endpoint: Read the OpenType features of an uploaded font (#428)
+     *
+     * Reads the feature tags of the GSUB and GPOS tables of the font's own
+     * files (Typost_Font_Metadata::detect_entry_features()), only inside the
+     * font's kit folder in the plugin's font upload folder. Writes nothing:
+     * the Feature Visibility section of the font card sets its checkboxes
+     * from the answer, and its own save stores them.
+     *
+     * @since 2.4.0
+     * @param WP_REST_Request $request The REST request object.
+     * @return WP_REST_Response|WP_Error {id, readable, features, files_read,
+     *                                   files_unreadable, reason}, or a 404
+     *                                   when no uploaded font has the ID.
+     */
+    public function detect_font_features_endpoint($request) {
+        $id = sanitize_key($request->get_param('id'));
+        $entry = $this->find_custom_font_entry($id);
+        if (null === $entry) {
+            return new WP_Error('font_not_found', esc_html__('Font not found', 'typography-stylist'), array('status' => 404));
+        }
+
+        $upload_dir = wp_upload_dir();
+        $base_url_path = isset($upload_dir['baseurl']) ? wp_parse_url($upload_dir['baseurl'], PHP_URL_PATH) : '';
+        $result = Typost_Font_Metadata::detect_entry_features(
+            $entry,
+            $upload_dir['basedir'] . '/typography-stylist/fonts',
+            rtrim(is_string($base_url_path) ? $base_url_path : '', '/') . '/typography-stylist/fonts'
+        );
+
+        return rest_ensure_response(array_merge(array('id' => $id), $result));
     }
 
     /**
