@@ -4177,9 +4177,13 @@ class Typost {
      * Twin: Typost_Font_Kit_Upload::CSS_URL_PATTERN, used when a kit is
      * uploaded. Change both in the same commit.
      *
+     * Public, not private (#428): Typost_Font_Metadata::detect_entry_features()
+     * and the Variable Fonts module's Typost_Font_Parser read the src values
+     * of stored font faces with it, so no third copy exists.
+     *
      * @since 2.4.0
      */
-    private const FONT_CSS_URL_PATTERN = '/url\s*\(\s*(?|"([^"\\\\\r\n\f]*)"|\'([^\'\\\\\r\n\f]*)\'|[\'"]?([^)\'"\s]+)[\'"]?)\s*\)/i';
+    const FONT_CSS_URL_PATTERN = '/url\s*\(\s*(?|"([^"\\\\\r\n\f]*)"|\'([^\'\\\\\r\n\f]*)\'|[\'"]?([^)\'"\s]+)[\'"]?)\s*\)/i';
 
     /**
      * Whether FONT_CSS_URL_PATTERN reads every "url(" in a piece of CSS (#549)
@@ -4762,6 +4766,19 @@ class Typost {
      */
     public function bulk_detect_weights_endpoint($request) {
         return $this->rest_controller()->bulk_detect_weights_endpoint($request);
+    }
+
+    /**
+     * REST endpoint: Read the OpenType features of an uploaded font (#428)
+     *
+     * Delegates to Typost_Rest_Controller::detect_font_features_endpoint().
+     *
+     * @since 2.4.0
+     * @param WP_REST_Request $request The REST request object.
+     * @return WP_REST_Response|WP_Error
+     */
+    public function detect_font_features_endpoint($request) {
+        return $this->rest_controller()->detect_font_features_endpoint($request);
     }
 
     /**

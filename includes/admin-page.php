@@ -96,17 +96,26 @@ function typost_render_weight_checkboxes($font, $prefix, $show_auto = false) {
  * settings page on a site with 134 fonts (#226). Saving already required
  * JavaScript, so there is no no-JS path to keep.
  *
- * @param array  $font     The font data array (must include 'font_id' numeric key).
+ * With $detect, the section also has "Detect from font file" (#428), which
+ * reads the font's own files on the server (GET /fonts/{id}/features) and
+ * sets the checkboxes from the features that the files have. Only uploaded
+ * fonts have files on the server, so only their cards pass true.
+ *
+ * @param array  $font     The font data array (must include 'font_id' numeric key;
+ *                         'id', the entry ID, for $detect).
  * @param object $instance The Typost plugin instance (unused since 2.3.1; kept
  *                         for the signature).
+ * @param bool   $detect   Show "Detect from font file". Default false.
  *
  * @since 2.0.0
+ * @since 2.4.0 The $detect parameter.
  */
-function typost_render_feature_visibility_checkboxes($font, $instance) {
+function typost_render_feature_visibility_checkboxes($font, $instance, $detect = false) {
     $font_numeric_id = isset($font['font_id']) ? (int) $font['font_id'] : 0;
     if (!$font_numeric_id) {
         return;
     }
+    $detect_entry_id = ($detect && !empty($font['id']) && is_string($font['id'])) ? $font['id'] : '';
     ?>
     <details class="typost-form-field typost-feature-visibility-section" data-font-numeric-id="<?php echo esc_attr($font_numeric_id); ?>">
         <summary class="typost-feature-visibility-summary">
@@ -121,8 +130,18 @@ function typost_render_feature_visibility_checkboxes($font, $instance) {
                 <button type="button" class="button button-secondary typost-form-disable-all">
                     <?php esc_html_e('Disable All', 'typography-stylist'); ?>
                 </button>
+                <?php if ($detect_entry_id !== '') : ?>
+                <button type="button" class="button button-secondary typost-form-detect-features" data-font-id="<?php echo esc_attr($detect_entry_id); ?>" aria-describedby="typost-detect-features-desc-<?php echo esc_attr($detect_entry_id); ?>">
+                    <?php esc_html_e('Detect from font file', 'typography-stylist'); ?>
+                </button>
+                <?php endif; ?>
                 <span class="typost-form-visibility-save-indicator typost-visibility-save-indicator" aria-live="polite"></span>
             </div>
+            <?php if ($detect_entry_id !== '') : ?>
+            <p class="description typost-form-detect-features-description" id="typost-detect-features-desc-<?php echo esc_attr($detect_entry_id); ?>">
+                <?php esc_html_e('Detect from font file turns on the features that the font files have and turns off the other features. You can then change each checkbox.', 'typography-stylist'); ?>
+            </p>
+            <?php endif; ?>
             <div class="typost-form-visibility-categories"></div>
         </div>
     </details>
@@ -504,7 +523,7 @@ function typost_render_font_list_section($instance, $custom_fonts, $adobe_fonts,
                             </div>
                             <?php endif; ?>
                             <?php typost_render_weight_checkboxes($font, 'font', true); ?>
-                            <?php typost_render_feature_visibility_checkboxes($font, $instance); ?>
+                            <?php typost_render_feature_visibility_checkboxes($font, $instance, true); ?>
                             <div class="typost-form-actions">
                                 <button type="button" class="button button-primary typost-save-font-edit"><?php esc_html_e('Save Changes', 'typography-stylist'); ?></button>
                                 <button type="button" class="button typost-cancel-font-edit"><?php esc_html_e('Cancel', 'typography-stylist'); ?></button>
