@@ -31,6 +31,8 @@ class VariableFontAxisScopingTest extends TestCase {
         }
         require_once TYPOST_PLUGIN_DIR . '/variable-fonts/variable-fonts.php';
         require_once TYPOST_PLUGIN_DIR . '/variable-fonts/includes/font-parser.php';
+        // The parser reads src values with Typost::FONT_CSS_URL_PATTERN.
+        require_once TYPOST_PLUGIN_DIR . '/typography-stylist.php';
 
         $base = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'typost-vf-' . uniqid('', true);
         $this->kitDir = $base . DIRECTORY_SEPARATOR . 'kit';
@@ -243,6 +245,59 @@ class VariableFontAxisScopingTest extends TestCase {
         );
 
         $this->assertSame([], $axes);
+    }
+
+    /**
+     * A file name with a space: kits uploaded before #549 store the src
+     * URL-encoded (%20); since #549 the upload keeps a quoted url() with the
+     * space as it is. Both name the same file (#428 round 2).
+     */
+    public function testASrcWithASpaceInTheFileNameResolves() {
+        $this->writeVariableFont($this->kitDir . '/My Font.ttf', [
+            'wght' => [200, 400, 800],
+        ]);
+        // A static face of the same entry, so the faces always name a file
+        // and the directory scan (which would also find My Font.ttf) never runs.
+        file_put_contents(
+            $this->kitDir . '/static.ttf',
+            pack('N', 0x00010000) . pack('nnnn', 1, 0, 0, 0) . 'cmap' . pack('NNN', 0, 28, 4) . 'data'
+        );
+        $base = '/wp-content/uploads/typography-stylist/fonts/kit-demo/';
+        $static = ['src' => "url('{$base}static.ttf') format('truetype')"];
+
+        $entry = $this->kitEntry('kit-demo-spaced', []);
+        $entry['font_faces'] = [['src' => "url('{$base}My%20Font.ttf') format('truetype')"], $static];
+        $this->assertSame(['wght'], $this->tags(\Typost_Font_Parser::find_and_parse_axes($entry)), 'encoded space');
+
+        $entry['font_faces'] = [['src' => "url('{$base}My Font.ttf') format('truetype')"], $static];
+        $this->assertSame(['wght'], $this->tags(\Typost_Font_Parser::find_and_parse_axes($entry)), 'quoted space');
+
+        $entry['font_faces'] = [['src' => 'url("My Font.ttf") format("truetype")'], $static];
+        $this->assertSame(['wght'], $this->tags(\Typost_Font_Parser::find_and_parse_axes($entry)), 'kit-relative quoted space');
+    }
+
+    /**
+     * Decoding the path must not let a src leave the kit folder: an encoded
+     * ".." still resolves outside and is refused, and a NUL byte is refused
+     * before the path reaches the file system.
+     */
+    public function testADecodedTraversalOrNulByteIsRefused() {
+        $this->writeVariableFont($this->outsideDir . '/secret.ttf', [
+            'slnt' => [-15, 0, 0],
+        ]);
+        $this->writeVariableFont($this->kitDir . '/ok.ttf', [
+            'wght' => [100, 400, 900],
+        ]);
+
+        $entry = $this->kitEntry('kit-demo-evil', []);
+        $entry['font_faces'] = [
+            ['src' => "url('%2e%2e/outside/secret.ttf')"],
+            ['src' => "url('..%2Foutside%2Fsecret.ttf')"],
+            ['src' => "url('/wp-content/uploads/typography-stylist/fonts/kit-demo/%2e%2e/outside/secret.ttf')"],
+            ['src' => "url('ok.ttf%00.ttf')"],
+        ];
+
+        $this->assertSame([], \Typost_Font_Parser::find_and_parse_axes($entry));
     }
 
     /**

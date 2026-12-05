@@ -551,7 +551,10 @@ select.typost-font-select {
 
 .typost-visibility-save-indicator {
     font-size: var(--typost-font-size-sm);
-    color: var(--typost-color-success, #2ea44f);
+    /* #007017 (WordPress green-60): at least 5.5:1 on the white, #fafafa
+       font card and #f0f6fc Font Features backgrounds. #2ea44f was 3.0:1
+       (WCAG 1.4.3 asks 4.5:1 for this size). */
+    color: var(--typost-color-success, #007017);
     font-weight: 600;
     opacity: 0;
     transition: opacity 0.3s;
@@ -559,6 +562,22 @@ select.typost-font-select {
 
 .typost-visibility-save-indicator.typost-save-visible {
     opacity: 1;
+}
+
+/* "Detect from font file" (#428): its messages are sentences that stay on
+   screen, so they use the text and danger colors, not the green of "Saved". */
+.typost-visibility-save-indicator.typost-visibility-detect-note {
+    color: var(--typost-text-primary);
+    font-weight: 400;
+}
+
+.typost-visibility-save-indicator.typost-visibility-detect-error {
+    color: var(--typost-color-danger, #b32d2e);
+    font-weight: 400;
+}
+
+.typost-form-detect-features-description {
+    margin: -6px 0 14px;
 }
 
 .typost-feature-demo-header {

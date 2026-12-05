@@ -3830,3 +3830,39 @@ msgstr "Estilos GREP: %s."
 #, php-format
 msgid "Nested styles: %s."
 msgstr "Estilos anidados: %s."
+
+#: includes/admin-page.php:135
+msgid "Detect from font file"
+msgstr "Detectar desde el archivo de fuente"
+
+#: includes/admin-page.php:142
+msgid "Detect from font file turns on the features that the font files have and turns off the other features. You can then change each checkbox."
+msgstr "«Detectar desde el archivo de fuente» activa las características que tienen los archivos de fuente y desactiva las demás. Después puedes cambiar cada casilla."
+
+#: includes/class-typost-assets.php:336
+msgid "Reading the font files…"
+msgstr "Leyendo los archivos de fuente…"
+
+#. translators: 1: number of features that the font files have, 2: number of features in the list
+#: includes/class-typost-assets.php:338
+#, php-format
+msgid "Features in the font files: %1$s of %2$s. The other features are turned off."
+msgstr "Características en los archivos de fuente: %1$s de %2$s. Las demás características están desactivadas."
+
+#. translators: %s: number of font files
+#: includes/class-typost-assets.php:340
+#, php-format
+msgid "Font files that the plugin cannot read: %s."
+msgstr "Archivos de fuente que el plugin no puede leer: %s."
+
+#: includes/class-typost-assets.php:341
+msgid "This font has only WOFF2 files, and the plugin cannot read WOFF2 files. The checkboxes did not change."
+msgstr "Esta fuente solo tiene archivos WOFF2, y el plugin no puede leer archivos WOFF2. Las casillas no han cambiado."
+
+#: includes/class-typost-assets.php:342
+msgid "The plugin found no font files for this font. The checkboxes did not change."
+msgstr "El plugin no encontró archivos de fuente para esta fuente. Las casillas no han cambiado."
+
+#: includes/class-typost-assets.php:343
+msgid "The plugin could not read the font files. The checkboxes did not change."
+msgstr "El plugin no pudo leer los archivos de fuente. Las casillas no han cambiado."

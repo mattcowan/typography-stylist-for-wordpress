@@ -3831,3 +3831,39 @@ msgstr ""
 #, php-format
 msgid "Nested styles: %s."
 msgstr ""
+
+#: includes/admin-page.php:135
+msgid "Detect from font file"
+msgstr ""
+
+#: includes/admin-page.php:142
+msgid "Detect from font file turns on the features that the font files have and turns off the other features. You can then change each checkbox."
+msgstr ""
+
+#: includes/class-typost-assets.php:336
+msgid "Reading the font files…"
+msgstr ""
+
+#. translators: 1: number of features that the font files have, 2: number of features in the list
+#: includes/class-typost-assets.php:338
+#, php-format
+msgid "Features in the font files: %1$s of %2$s. The other features are turned off."
+msgstr ""
+
+#. translators: %s: number of font files
+#: includes/class-typost-assets.php:340
+#, php-format
+msgid "Font files that the plugin cannot read: %s."
+msgstr ""
+
+#: includes/class-typost-assets.php:341
+msgid "This font has only WOFF2 files, and the plugin cannot read WOFF2 files. The checkboxes did not change."
+msgstr ""
+
+#: includes/class-typost-assets.php:342
+msgid "The plugin found no font files for this font. The checkboxes did not change."
+msgstr ""
+
+#: includes/class-typost-assets.php:343
+msgid "The plugin could not read the font files. The checkboxes did not change."
+msgstr ""

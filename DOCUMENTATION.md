@@ -526,7 +526,7 @@ The list shows all your fonts: uploaded kits, Adobe Fonts, custom font definitio
 - Fallback fonts
 - “Load on all pages”
 - “Available Font Weights”
-- The OpenType features that the editor shows for this font
+- The OpenType features that the editor shows for this font. For an uploaded font, “Detect from font file” turns on only the features that its font files have (TTF, OTF and WOFF files; the plugin cannot read WOFF2 files)
 - Variable font axes (for a variable font)
 - WordPress Font Library registration (for an uploaded font, WordPress 6.5+)
 - “Save Changes”, “Cancel”, and “Delete”

@@ -332,6 +332,15 @@ class Typost_Assets {
                 // Feature visibility strings
                 'featureVisibilitySaved' => esc_html__('Saved', 'typography-stylist'),
                 'featureVisibilityError' => esc_html__('Failed to save feature visibility.', 'typography-stylist'),
+                // "Detect from font file" (#428)
+                'detectFeaturesBusy' => esc_html__('Reading the font files…', 'typography-stylist'),
+                /* translators: 1: number of features that the font files have, 2: number of features in the list */
+                'detectFeaturesResult' => esc_html__('Features in the font files: %1$s of %2$s. The other features are turned off.', 'typography-stylist'),
+                /* translators: %s: number of font files */
+                'detectFeaturesSkipped' => esc_html__('Font files that the plugin cannot read: %s.', 'typography-stylist'),
+                'detectFeaturesWoff2' => esc_html__('This font has only WOFF2 files, and the plugin cannot read WOFF2 files. The checkboxes did not change.', 'typography-stylist'),
+                'detectFeaturesNoFiles' => esc_html__('The plugin found no font files for this font. The checkboxes did not change.', 'typography-stylist'),
+                'detectFeaturesError' => esc_html__('The plugin could not read the font files. The checkboxes did not change.', 'typography-stylist'),
                 'enableAll' => esc_html__('Enable All', 'typography-stylist'),
                 'disableAll' => esc_html__('Disable All', 'typography-stylist'),
                 // Font order strings
