@@ -469,8 +469,13 @@ function createPanelClosedHandler(self) {
  * conversion its own UI is offering — the word-boundary notice is only
  * useful if the fix it recommends is reachable from where the notice is
  * shown. Every mounted instance handles it, which is harmless: convert
- * reads the selected block from the store, and replaceBlocks on an
- * already-replaced client ID is a no-op.
+ * reads the selected block from the store, and does nothing when that
+ * block is a Typography Stylist block (#550), as it is after a conversion
+ * (replaceBlocks selects the new block).
+ *
+ * In a Typography Stylist block the event changes nothing: no attribute,
+ * no content, no notice. The listener returns nothing and throws nothing
+ * there, as for a core block.
  *
  * @param {Object} self The TypographyFeaturesControl instance
  * @return {Function} Event listener
