@@ -3756,7 +3756,8 @@ export function buildFitLinePreviews(content, maxChars) {
  * line with a ratio but no hang keeps exactly `style="font-size:…"`, so fit
  * blocks saved before hangs existed serialize byte-identically (block
  * validation). Line 1 (index 0) never carries a hang here; it hangs through
- * ::first-letter on the block element.
+ * the start margin of `.typost-fit > .typost-line:first-child` (style.css),
+ * from the block's own hang. A fit block uses no ::first-letter.
  *
  * @param {number} ratio - Per-line ratio (fitLineSizes entry)
  * @param {number} fitMaxSize - Optional cap in px (0 = no cap)
