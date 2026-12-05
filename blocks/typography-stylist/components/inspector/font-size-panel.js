@@ -31,6 +31,8 @@ export default function renderFontSizePanel(props) {
 	return (
 		<PanelBody title={__('Font Size', 'typography-stylist')} initialOpen={false}>
 			<SelectControl
+				label={__('Font Size', 'typography-stylist')}
+				hideLabelFromVision
 				value={fontSize}
 				options={[
 					{ label: __('Inherit', 'typography-stylist'), value: 'inherit' },
