@@ -183,6 +183,16 @@ event writes the same span as the preset. The frontend preview shows the
 same features. It makes its own paragraph style and draft. It runs in
 Chromium only.
 
+### `fit-theme-rules.spec.js` — #555
+
+Theme rules are put into the page with a `<style>` element. A theme
+`h2::first-letter` changes the measured size of line 1 only: lines 2 and
+later measure as with no rule and fill the block width. A theme
+`word-break: break-all` or `overflow-wrap: anywhere` changes no word size.
+On the frontend, a fit block fills its width at 1280px, and at 520×320
+with `break-all` a wrapped line breaks only at spaces. Works on its own
+draft. It runs in Chromium only.
+
 ### `editor-text-margins.spec.js` — #422
 
 For h1, h2 and p, a Typography Stylist block and the matching core block,

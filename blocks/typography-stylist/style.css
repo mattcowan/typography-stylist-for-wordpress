@@ -203,7 +203,10 @@
  * container: no word is broken and nothing scrolls sideways (1.4.10
  * Reflow). overflow-wrap is reset to normal because many themes set
  * break-word on headings, which would split a word a fraction of a pixel
- * too wide. 32rem is 0.4 × 1280px, so with a 16px root a line whose
+ * too wide. word-break is reset to normal because a theme's break-all on
+ * headings would break the line inside a word instead of at its spaces
+ * (#555); fit measurement resets both on its copy too.
+ * 32rem is 0.4 × 1280px, so with a 16px root a line whose
  * widest word allows it doubles by 500% zoom. A one-word line cannot wrap,
  * so its cap equals its line size and it keeps filling its container.
  * Wider containers fill exactly as before, so 100% zoom is unchanged
@@ -223,6 +226,7 @@
 			--typost-fit-width: 32rem;
 			white-space: normal;
 			overflow-wrap: normal;
+			word-break: normal;
 		}
 	}
 }

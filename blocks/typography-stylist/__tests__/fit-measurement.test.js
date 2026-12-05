@@ -241,7 +241,7 @@ describe('useFitMeasurement: the probe resets win over !important rules (#389)',
 	// sheet, so these tests check that each reset is an important inline
 	// declaration and that a copied property is not; the cascade itself is
 	// checked in a browser.
-	const RESETS = ['margin', 'padding', 'border', 'width', 'min-width', 'max-width', 'text-indent', 'hyphens', 'position', 'left', 'top', 'visibility', 'white-space', 'font-size', 'font-optical-sizing'];
+	const RESETS = ['margin', 'padding', 'border', 'width', 'min-width', 'max-width', 'text-indent', 'hyphens', 'word-break', 'overflow-wrap', 'position', 'left', 'top', 'visibility', 'white-space', 'font-size', 'font-optical-sizing'];
 	const COPIED = ['font-family', 'font-weight', 'font-style', 'letter-spacing', 'font-feature-settings', 'font-variation-settings', 'text-transform', 'text-align', 'color'];
 	let calls;
 	let rectSpy;
@@ -330,6 +330,97 @@ describe('useFitMeasurement: the probe resets win over !important rules (#389)',
 		expect(probe).toContain('typost-ps-3');
 		expect(excluded).toContain('typost-fit');
 		expect(probe.filter((name) => excluded.includes(name))).not.toEqual([]);
+	});
+});
+
+describe('useFitMeasurement: theme rules that style part of a heading (#555)', () => {
+	// The probe is the heading's tag, so a theme's h2::first-letter styled
+	// the first letter of every line it measured (the heading shows it on
+	// line 1 only), and a theme's word-break: break-all or overflow-wrap:
+	// anywhere let the widest-word measurement break inside a word. jsdom
+	// applies no style sheet: these tests check what the probe holds and
+	// declares at each measurement; the cascade is checked in a browser
+	// (tests/e2e/fit-theme-rules.spec.js).
+	let calls;
+	let rectSpy;
+
+	beforeEach(() => {
+		jest.useFakeTimers();
+		document.body.innerHTML = '<div data-block="fit-block"><h2 class="typost-block-content typost-styled typost-fit"></h2></div>';
+		calls = [];
+		rectSpy = jest.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function () {
+			if (this.style.left === '-9999px') {
+				calls.push({
+					// Without the hyphens reset each element gets (#208)
+					html: this.innerHTML.replace(/ style="[^"]*"/g, ''),
+					whiteSpace: this.style.whiteSpace,
+					wordBreak: [this.style.getPropertyValue('word-break'), this.style.getPropertyPriority('word-break')],
+					overflowWrap: [this.style.getPropertyValue('overflow-wrap'), this.style.getPropertyPriority('overflow-wrap')],
+				});
+			}
+			return { width: 500, height: 100, top: 0, left: 0, right: 500, bottom: 100, x: 0, y: 0 };
+		});
+	});
+
+	afterEach(() => {
+		rectSpy.mockRestore();
+		jest.useRealTimers();
+		document.body.innerHTML = '';
+	});
+
+	function measure(props) {
+		renderHook((p) => useFitMeasurement(p), { initialProps: blockProps(props) });
+		act(() => {
+			jest.advanceTimersByTime(400);
+		});
+		return calls;
+	}
+
+	it('measures line 1 as the first line and every later line after a line break, as in the heading', () => {
+		// After the <br> the text is on the probe's second line, which
+		// ::first-letter and the heading's first line do not reach
+		const result = measure({ content: 'Moonlit garden<br>party <em>tonight</em><br>under silver stars' });
+		expect(result.map((call) => [call.whiteSpace, call.html])).toEqual([
+			['nowrap', 'Moonlit garden'],
+			['normal', 'Moonlit garden'],
+			['nowrap', '<br>party <em>tonight</em>'],
+			['normal', '<br>party <em>tonight</em>'],
+			['nowrap', '<br>under silver stars'],
+			['normal', '<br>under silver stars'],
+		]);
+	});
+
+	it('measures a px block\'s later lines after a line break too', () => {
+		// A px block measures no words, so one call per line
+		expect(measure({ blockFontSizeUnit: 'px' }).map((call) => call.html)).toEqual(['Moonlit garden', '<br>party tonight']);
+	});
+
+	it('resets word-break and overflow-wrap to normal, important, in every measurement', () => {
+		const result = measure();
+		expect(result).toHaveLength(4);
+		result.forEach((call) => {
+			expect(call.wordBreak).toEqual(['normal', 'important']);
+			expect(call.overflowWrap).toEqual(['normal', 'important']);
+		});
+	});
+
+	it('resets the line-breaking properties to the values the frontend fit line uses where it wraps (style.css)', () => {
+		// The zoom floor rule is the only place a fit line wraps. Its values
+		// and the probe's must agree, or the word sizes describe words the
+		// line breaks differently.
+		const fs = require('fs');
+		const path = require('path');
+		const styleCss = fs.readFileSync(path.join(__dirname, '..', 'style.css'), 'utf8');
+		const rule = /\.typost-line\[style\*="--typost-fit-width"\] \{([^}]*)\}/.exec(styleCss);
+		expect(rule).not.toBeNull();
+		const declared = (name) => {
+			const match = new RegExp(`(?:^|;|\\s)${name}:\\s*([^;]+);`).exec(rule[1]);
+			return match ? match[1].trim() : null;
+		};
+		const probe = measure()[1];
+		expect(declared('white-space')).toBe(probe.whiteSpace);
+		expect(declared('overflow-wrap')).toBe(probe.overflowWrap[0]);
+		expect(declared('word-break')).toBe(probe.wordBreak[0]);
 	});
 });
 

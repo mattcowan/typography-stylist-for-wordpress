@@ -166,7 +166,7 @@ describe('buildFitLineOpenTag', () => {
 			.toBe('<span class="typost-line" style="--typost-line-hang:0.15">');
 	});
 
-	test('line 1 never carries a line hang (it hangs through ::first-letter)', () => {
+	test('line 1 never carries a line hang (it hangs through the first-child margin)', () => {
 		expect(buildFitLineOpenTag(0.2, 0, [0.3], 0)).toBe('<span class="typost-line" style="font-size:calc(0.2 * 100cqi)">');
 	});
 });

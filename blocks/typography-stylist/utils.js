@@ -3658,9 +3658,10 @@ export function initialHangApplies(textAlign, isRtl) {
 /**
  * The hang that applies to one fit-to-width line, in em.
  *
- * Line 1 hangs through ::first-letter on the block element, from the block
- * value (initialHang, the same value a paragraph style carries). Lines 2+
- * hang through a margin on their own typost-line wrapper, from fitLineHangs.
+ * Every line hangs through a start margin on its own typost-line wrapper
+ * (style.css; a fit block uses no ::first-letter). Line 1 takes the block
+ * value (initialHang, the same value a paragraph style carries), lines 2+
+ * take fitLineHangs.
  * Entry 0 of fitLineHangs is ignored, so line 1 has one source only.
  *
  * @param {number} index - Visual line index
@@ -3755,7 +3756,8 @@ export function buildFitLinePreviews(content, maxChars) {
  * line with a ratio but no hang keeps exactly `style="font-size:…"`, so fit
  * blocks saved before hangs existed serialize byte-identically (block
  * validation). Line 1 (index 0) never carries a hang here; it hangs through
- * ::first-letter on the block element.
+ * the start margin of `.typost-fit > .typost-line:first-child` (style.css),
+ * from the block's own hang. A fit block uses no ::first-letter.
  *
  * @param {number} ratio - Per-line ratio (fitLineSizes entry)
  * @param {number} fitMaxSize - Optional cap in px (0 = no cap)
