@@ -8,6 +8,10 @@ import { isRTL } from '@wordpress/i18n';
 import { useRef, useEffect } from '@wordpress/element';
 import { normalizeHang, normalizeTextCase, resolveDetachFontSizeUnit, findParagraphStyleByClass, styleAlignmentToTextAlign, buildBlockFontSizeCss, resolveFontSizeUnit, detectBlockComputedWeight } from '../utils';
 import { resolveFontPickWeight } from '../../../assets/js/font-weights.js';
+import { isInlineFontSize, sanitizeFontSizeSlider } from '../../../assets/js/font-size-units.js';
+
+// The defaults of the block's size sliders, as in block.json (#553)
+const BLOCK_FONT_SIZE_SLIDER_DEFAULTS = { min: 16, preferred: 32, max: 64 };
 
 /**
  * Listen for the typost-apply-block-properties CustomEvent and apply its
@@ -120,10 +124,17 @@ export default function useApplyBlockProperties({
 				}
 				if (props.fontWeight !== undefined) newAttrs.fontWeight = props.fontWeight;
 				if (props.fontStyle !== undefined) newAttrs.fontStyle = props.fontStyle;
-				if (props.fontSize !== undefined) newAttrs.fontSize = props.fontSize;
-				if (props.fontSizeMin !== undefined) newAttrs.fontSizeMin = props.fontSizeMin;
-				if (props.fontSizePreferred !== undefined) newAttrs.fontSizePreferred = props.fontSizePreferred;
-				if (props.fontSizeMax !== undefined) newAttrs.fontSizeMax = props.fontSizeMax;
+				// Only a size the block can have (#553): save() wrote a slider
+				// value such as '1;x' into the block's clamp(), and the Quick
+				// Feature Toggles wrote a size such as '64;color:red' into a
+				// span. A size that is not Inherit, Responsive, Fit or a
+				// positive number is Inherit, and a slider value that is not a
+				// positive number is the block's default (block.json). Every
+				// value a control or a paragraph style gives stays as it is.
+				if (props.fontSize !== undefined) newAttrs.fontSize = isInlineFontSize(props.fontSize) ? props.fontSize : 'inherit';
+				if (props.fontSizeMin !== undefined) newAttrs.fontSizeMin = sanitizeFontSizeSlider(props.fontSizeMin, BLOCK_FONT_SIZE_SLIDER_DEFAULTS.min);
+				if (props.fontSizePreferred !== undefined) newAttrs.fontSizePreferred = sanitizeFontSizeSlider(props.fontSizePreferred, BLOCK_FONT_SIZE_SLIDER_DEFAULTS.preferred);
+				if (props.fontSizeMax !== undefined) newAttrs.fontSizeMax = sanitizeFontSizeSlider(props.fontSizeMax, BLOCK_FONT_SIZE_SLIDER_DEFAULTS.max);
 				// fitLineSizes is deliberately NOT settable here: it's
 				// content-specific and re-measured by the receiving block
 				if (props.fitMaxSize !== undefined) newAttrs.fitMaxSize = props.fitMaxSize;
@@ -229,17 +240,18 @@ export default function useApplyBlockProperties({
 				if (props.lineHeight !== undefined) {
 					setInlineLineHeight(props.lineHeight);
 				}
+				// The sanitized sizes (#553), as the block got them
 				if (props.fontSize !== undefined) {
-					setInlineFontSize(props.fontSize);
+					setInlineFontSize(newAttrs.fontSize);
 				}
 				if (props.fontSizeMin !== undefined) {
-					setInlineFontSizeMin(props.fontSizeMin);
+					setInlineFontSizeMin(newAttrs.fontSizeMin);
 				}
 				if (props.fontSizePreferred !== undefined) {
-					setInlineFontSizePreferred(props.fontSizePreferred);
+					setInlineFontSizePreferred(newAttrs.fontSizePreferred);
 				}
 				if (props.fontSizeMax !== undefined) {
-					setInlineFontSizeMax(props.fontSizeMax);
+					setInlineFontSizeMax(newAttrs.fontSizeMax);
 				}
 			}
 		};

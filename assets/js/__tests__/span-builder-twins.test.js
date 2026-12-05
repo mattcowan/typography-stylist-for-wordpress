@@ -30,8 +30,9 @@
  * - the order of the declarations and of the data attributes;
  * - the sanitizing: since #532 both sanitize each value with the same rules
  *   (the inline editor sanitized only the axes before, and Convert removed
- *   every quote of a family list), but for one: Convert gives a size slider
- *   that is not a number (or 0) its default (sizeSliderDefaults);
+ *   every quote of a family list), and since #553 the size and its sliders
+ *   too (only Convert gave a size slider that is not a number, or 0, its
+ *   default before: sizeSliderDefaults, now gone). No difference is left;
  * - a paragraph style (the inline editor writes data-style-id and no style;
  *   Convert has no style case);
  * - data-animation-id (the inline editor writes it; Convert does not).
@@ -182,9 +183,9 @@ describe('span builders: the output before #472, byte for byte (golden)', () => 
 describe('the shared span builder (span-attributes.js)', () => {
 	test('both callers set every option, each to true or false', () => {
 		const keys = Object.keys(INLINE_SPAN_OPTIONS);
-		// Since #532 the sanitizing is no option, but for these two rules: an
-		// option added or removed is a decision
-		expect(keys).toEqual(['writeFontName', 'paragraphStyle', 'writeAnimationId', 'caseAfterSize', 'sizeSliderDefaults']);
+		// Since #532 the sanitizing is no option, and since #553 neither are
+		// the size slider defaults: an option added or removed is a decision
+		expect(keys).toEqual(['writeFontName', 'paragraphStyle', 'writeAnimationId', 'caseAfterSize']);
 		expect(Object.keys(CONVERT_SPAN_OPTIONS)).toEqual(keys);
 		keys.forEach((key) => {
 			expect(typeof INLINE_SPAN_OPTIONS[key]).toBe('boolean');
@@ -549,7 +550,7 @@ describe('span builders of the inline editor and of Convert to block (#472)', ()
 	// Each row pins the data attributes and the style of each builder for a
 	// value that no control of the dialog gives (tests/js/span-builder-cases.js).
 	// Since #532 the inline editor writes Convert's span (with data-font) for
-	// each but the size slider at 0.
+	// each, and since #553 also for the size and its sliders.
 	const SANITIZED = {
 		'a feature tag with a semicolon': [
 			{ data: { 'data-features': 'liga,ss01color:red' }, style: 'font-feature-settings: "liga" 1, "ss01color:red" 1' },
@@ -615,10 +616,40 @@ describe('span builders of the inline editor and of Convert to block (#472)', ()
 			{ data: { 'data-lineheight': '1.5' }, style: 'line-height: 1.5' },
 			{ data: { 'data-lineheight': '1.5' }, style: 'line-height: 1.5' },
 		],
+		// #553: the inline editor wrote the 0 (clamp(0px, …)) before
 		'a responsive size with a slider at 0': [
 			{
-				data: { 'data-fontsize': 'responsive', 'data-fontsize-min': '0', 'data-fontsize-preferred': '24', 'data-fontsize-max': '32' },
-				style: 'font-size: clamp(0px, 1.5rem + 2vw, 32px)',
+				data: { 'data-fontsize': 'responsive', 'data-fontsize-min': '16', 'data-fontsize-preferred': '24', 'data-fontsize-max': '32' },
+				style: 'font-size: clamp(16px, 1.5rem + 1vw, 32px)',
+			},
+			{
+				data: { 'data-fontsize': 'responsive', 'data-fontsize-min': '16', 'data-fontsize-preferred': '24', 'data-fontsize-max': '32' },
+				style: 'font-size: clamp(16px, 1.5rem + 1vw, 32px)',
+			},
+		],
+		// #553: no size, as Inherit (both wrote data-fontsize="64;color:red"
+		// and the clamp of the sliders before)
+		'a size with a declaration after it': [
+			{ data: {}, style: '' },
+			{ data: {}, style: '' },
+		],
+		// #553: the default (the inline editor wrote NaNvw, Convert 1px)
+		'a responsive size with a slider value with a semicolon': [
+			{
+				data: { 'data-fontsize': 'responsive', 'data-fontsize-min': '16', 'data-fontsize-preferred': '24', 'data-fontsize-max': '32' },
+				style: 'font-size: clamp(1rem, 1.5rem + 1vw, 2rem)',
+			},
+			{
+				data: { 'data-fontsize': 'responsive', 'data-fontsize-min': '16', 'data-fontsize-preferred': '24', 'data-fontsize-max': '32' },
+				style: 'font-size: clamp(1rem, 1.5rem + 1vw, 2rem)',
+			},
+		],
+		// #553: each slider its default (the inline editor wrote a ';' into
+		// the px clamp, Convert 20px for the first)
+		'a responsive size in px with sliders that are not numbers': [
+			{
+				data: { 'data-fontsize': 'responsive', 'data-fontsize-min': '16', 'data-fontsize-preferred': '24', 'data-fontsize-max': '32' },
+				style: 'font-size: clamp(16px, 1.5rem + 1vw, 32px)',
 			},
 			{
 				data: { 'data-fontsize': 'responsive', 'data-fontsize-min': '16', 'data-fontsize-preferred': '24', 'data-fontsize-max': '32' },
@@ -640,14 +671,15 @@ describe('span builders of the inline editor and of Convert to block (#472)', ()
 		expect({ data: convert.data, style: convert.style }).toEqual(convertExpected);
 	});
 
-	// #532: the inline editor sanitizes each value with Convert's rules
-	test.each(Object.keys(SANITIZING).filter((label) => label !== 'a responsive size with a slider at 0'))('same since #532: the sanitizing: %s', (label) => {
+	// #532: the inline editor sanitizes each value with Convert's rules; #553:
+	// the size and its sliders too
+	test.each(Object.keys(SANITIZING))('same since #532: the sanitizing: %s', (label) => {
 		expect(differences(inlineView(SANITIZING[label]), convertView(SANITIZING[label]))).toEqual([]);
 	});
 
-	test('differs: the sanitizing: a size slider at 0 (sizeSliderDefaults): Convert writes the default, the inline editor the value', () => {
+	test('same since #553: a size slider at 0 is the default in both builders (sizeSliderDefaults was Convert\'s alone)', () => {
 		const c = SANITIZING['a responsive size with a slider at 0'];
-		expect(inlineView(c).data['data-fontsize-min']).toBe('0');
+		expect(inlineView(c).data['data-fontsize-min']).toBe('16');
 		expect(convertView(c).data['data-fontsize-min']).toBe('16');
 	});
 

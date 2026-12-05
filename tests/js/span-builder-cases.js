@@ -7,8 +7,10 @@
  * the exact output of both builders for every case here, generated from the
  * code before #472 changed the builders; the cases that #532 changed (values
  * that no control gives, and the quotes of a family list with no font ID)
- * and the cases it added, from the code of #532. A case added here needs its
- * golden output: generate it from the code as it is, never write it by hand.
+ * and the cases it added, from the code of #532; the size cases that #553
+ * changed and added (values that no control gives), from the code of #553.
+ * A case added here needs its golden output: generate it from the code as
+ * it is, never write it by hand.
  *
  * This file is outside every folder Jest collects (`__tests__`, `test/`,
  * `*.test.js`), so it is a helper, not a test. It does not ship (`/tests` is
@@ -115,10 +117,11 @@ const SAME = {
 // Values that no control of the dialog gives, but that an extension or a
 // span written by hand can put in the state. Convert sanitizes each value.
 // The inline editor sanitized only the axes; since #532 both sanitize each
-// value with the same rules, so for these cases both write the same span
-// but for the size sliders (sizeSliderDefaults). The golden output of these
-// cases is the code of #532: the cases that #532 changed are listed in its
-// pull request.
+// value with the same rules, so for these cases both write the same span;
+// since #553 also for the size and its sliders (Convert alone gave a size
+// slider its default before, sizeSliderDefaults). The golden output of
+// these cases is the code of #532, and of #553 for the size cases: the
+// cases that each changed are listed in its pull request.
 const SANITIZING = {
 	'a feature tag with a semicolon': only({ selectedFeatures: ['liga', 'ss01;color:red'] }),
 	'a feature tag that sanitizes to nothing': only({ selectedFeatures: ['liga', '"'] }),
@@ -136,6 +139,10 @@ const SANITIZING = {
 	'a negative line height': only({ lineHeight: -1 }),
 	'a line height with a unit': only({ lineHeight: '1.5em' }),
 	'a responsive size with a slider at 0': only({ fontSize: 'responsive', fontSizeMin: 0, fontSizePreferred: 24, fontSizeMax: 32 }, { sizeUnit: 'px' }),
+	// #553: an apply event's size and slider values
+	'a size with a declaration after it': only({ fontSize: '64;color:red' }, { sizeUnit: 'rem' }),
+	'a responsive size with a slider value with a semicolon': only({ fontSize: 'responsive', fontSizeMin: '1;x', fontSizePreferred: 24, fontSizeMax: 32 }, { sizeUnit: 'rem' }),
+	'a responsive size in px with sliders that are not numbers': only({ fontSize: 'responsive', fontSizeMin: '20;color:red', fontSizePreferred: 'abc', fontSizeMax: -3 }, { sizeUnit: 'px' }),
 };
 
 // The other named differences

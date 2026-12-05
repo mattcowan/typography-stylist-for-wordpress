@@ -18,11 +18,12 @@
  *
  * Since #532 both callers sanitize each value with the same rules (the
  * inline editor sanitized only the axes before), so the sanitizing is no
- * option, except for the size slider defaults (sizeSliderDefaults). In a
- * family list with no font ID, both quote a name only when it needs quotes,
- * with single quotes (sanitizeFontFamilyList(); Convert removed every quote
- * before #532). For every other value that a control gives, the inline
- * editor's span is the same as before #532.
+ * option. Since #553 that includes the size and its slider values: the
+ * size slider defaults were an option (sizeSliderDefaults), Convert's
+ * alone. In a family list with no font ID, both quote a name only when it
+ * needs quotes, with single quotes (sanitizeFontFamilyList(); Convert
+ * removed every quote before #532). For every other value that a control
+ * gives, the inline editor's span is the same as before #532.
  *
  * assets/js/__tests__/span-builder-twins.test.js pins each option and the
  * exact output of both callers (fixtures/span-builders.json).
@@ -42,8 +43,7 @@ var sanitize = require('./inline-editor/sanitize.js');
 /**
  * The options of the inline editor's apply: the family name is in
  * data-font, a paragraph style skips the CSS, the animation ID is written,
- * the case declarations follow the font style, and the size sliders have
- * no defaults.
+ * and the case declarations follow the font style.
  *
  * @type {Object}
  */
@@ -51,15 +51,13 @@ var INLINE_SPAN_OPTIONS = {
 	writeFontName: true,
 	paragraphStyle: true,
 	writeAnimationId: true,
-	caseAfterSize: false,
-	sizeSliderDefaults: false
+	caseAfterSize: false
 };
 
 /**
  * The options of a partial Convert to block: the attributes the block's
  * Quick Feature Toggles write (no data-font, no animation ID), no
- * paragraph style case, the case declarations after the size, and a size
- * slider that is not a number (or 0) at its default.
+ * paragraph style case, and the case declarations after the size.
  *
  * @type {Object}
  */
@@ -67,8 +65,7 @@ var CONVERT_SPAN_OPTIONS = {
 	writeFontName: false,
 	paragraphStyle: false,
 	writeAnimationId: false,
-	caseAfterSize: true,
-	sizeSliderDefaults: true
+	caseAfterSize: true
 };
 
 /**
@@ -232,14 +229,13 @@ function buildSpanAttributes(state, input, options) {
 	// Font size. 'fit' (from a fit-mode paragraph style) has no inline
 	// meaning: the span writes its fallback clamp as responsive. A fixed
 	// size (64, from a paragraph style) is a length in the span's unit, not
-	// a clamp() of the sliders (#255). With sizeSliderDefaults, a slider
-	// value that is not a number (or 0) is 16, 24 or 32.
-	var minPx = o.sizeSliderDefaults ? (parseFloat(s.fontSizeMin) || 16) : s.fontSizeMin;
-	var prefPx = o.sizeSliderDefaults ? (parseFloat(s.fontSizePreferred) || 24) : s.fontSizePreferred;
-	var maxPx = o.sizeSliderDefaults ? (parseFloat(s.fontSizeMax) || 32) : s.fontSizeMax;
-	var sizeValue = fontSizeUnits.buildInlineFontSizeValue(s.fontSize, minPx, prefPx, maxPx, input.sizeUnit);
+	// a clamp() of the sliders (#255). A size that is not Inherit,
+	// Responsive, Fit or a positive number is no size, and a slider value
+	// that is not a positive number is 16, 24 or 32 (#553): the size
+	// builders sanitize both.
+	var sizeValue = fontSizeUnits.buildInlineFontSizeValue(s.fontSize, s.fontSizeMin, s.fontSizePreferred, s.fontSizeMax, input.sizeUnit);
 	// data-fontsize lets both editors read the size back (#255)
-	var sizeAttributes = sizeValue ? fontSizeUnits.buildInlineFontSizeAttributes(s.fontSize, minPx, prefPx, maxPx) : null;
+	var sizeAttributes = sizeValue ? fontSizeUnits.buildInlineFontSizeAttributes(s.fontSize, s.fontSizeMin, s.fontSizePreferred, s.fontSizeMax) : null;
 	if (sizeValue) {
 		Object.assign(attributes, sizeAttributes);
 		declare('font-size', sizeValue);
