@@ -124,7 +124,7 @@ Under the generous rule hatches are a minority, so the issue's own test does not
 - `.distignore` excludes `/docs`, `/tests`, `__tests__`; a JSON file under `paragraph-styles/` ships with no change (checked with the `ignore` package against the real `.distignore`). A JSON data file is its own source for WordPress.org; a generated PHP or JS file needs its source shipped and the step named in `BUILD.txt`.
 - `wp_localize_script()` turns only top-level scalars into strings (the `typostData` boolean trap in [decisions/extension-api.md](decisions/extension-api.md)); nested values keep their JSON types.
 - The REST update replaces a style's whole `properties` object (see the `buildPropertiesForStyleSave()` docblock), so a key the editor fails to send on Update Style is deleted on the server.
-- PHP 7.4 and WordPress 5.8 are the floor. Public API that must not change: `window.typostPSUtils` and its keys, `window.typostSharedUtils`, `typostData` keys, public PHP methods, `typost_*` filters, script handles.
+- PHP 7.4 and WordPress 6.2 are the floor (5.8 until 2.4.0). Public API that must not change: `window.typostPSUtils` and its keys, `window.typostSharedUtils`, `typostData` keys, public PHP methods, `typost_*` filters, script handles.
 
 ### 3.2 The options
 
