@@ -126,6 +126,13 @@ export default function useFitMeasurement({
 		// the min-content word measurement below extra break points (#208).
 		reset('-webkit-hyphens', 'manual');
 		reset('hyphens', 'manual');
+		// Same reason (#555): a theme's word-break: break-all or
+		// overflow-wrap: anywhere on headings lets min-content break inside a
+		// word, so the widest word measured as one letter and the word sizes
+		// were far too large. The fit line resets both where it wraps
+		// (style.css, the zoom floor rule).
+		reset('word-break', 'normal');
+		reset('overflow-wrap', 'normal');
 		reset('position', 'absolute');
 		reset('left', '-9999px');
 		reset('top', '0');
@@ -171,7 +178,17 @@ export default function useFitMeasurement({
 			const measureWords = p.unit === 'rem';
 			const wordRatios = [];
 			const ratios = lines.map((lineHtml, i) => {
-				node.innerHTML = lineHtml;
+				// Lines 2 and later start after a line break, as they do in
+				// the heading (#555). The probe is the heading's tag, so a
+				// theme's h2::first-letter styled the first letter of every
+				// line it measured, while the heading shows it on line 1
+				// only: lines 2+ were measured too wide and filled less than
+				// their width. An inline style cannot reach ::first-letter,
+				// but the pseudo-element takes the first letter of the first
+				// line only, and after the <br> the line is the second one.
+				// The empty first line has no width, so the probe is as wide
+				// as the line, and min-content is the widest word.
+				node.innerHTML = i === 0 ? lineHtml : `<br>${lineHtml}`;
 				// Inline font sizes are ignored in fit mode — mirror the
 				// fit line rule (style.css, font-size: inherit !important) so
 				// measured widths match: removing the inline size let a
