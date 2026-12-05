@@ -238,6 +238,61 @@ function parseFixedFontSize(size) {
 }
 
 /**
+ * The size slider defaults of the inline editor (px): its initial state and
+ * its reset (block-editor.js), the apply bridge (buildApplyEventState()),
+ * and a partial Convert to block. A slider value that is not a positive
+ * number takes its default in a span (#553).
+ *
+ * @type {{min: number, preferred: number, max: number}}
+ */
+var INLINE_FONT_SIZE_SLIDER_DEFAULTS = { min: 16, preferred: 24, max: 32 };
+
+// A positive decimal number, with no sign, exponent or spaces, as a
+// paragraph style stores a fixed size (sanitize_properties())
+var POSITIVE_DECIMAL = /^\d*\.?\d+$/;
+
+/**
+ * Whether a size is one that an inline span can have (#553): 'responsive',
+ * 'fit', or a positive decimal number, bare or in px (64, '64', '12.5',
+ * '64px'). Every other value writes no size, as 'inherit' does: an apply
+ * event puts its size into the dialog state as it comes, and '64;color:red'
+ * wrote a ';' into data-fontsize. Each size that a control gives passes:
+ * the size select gives 'inherit' and 'responsive', a paragraph style gives
+ * 'fit' and a fixed size, and a span read back gives what it holds.
+ *
+ * @param {*} size Font size value (editor state)
+ * @return {boolean} Whether the size is written
+ */
+function isInlineFontSize(size) {
+	if (typeof size !== 'string' && typeof size !== 'number') {
+		return false;
+	}
+	var text = String(size);
+	if (text === 'responsive' || text === 'fit') {
+		return true;
+	}
+	var number = text.replace(/px$/, '');
+	return POSITIVE_DECIMAL.test(number) && Number(number) > 0;
+}
+
+/**
+ * A size slider value as a span writes it (#553): the value as it is when
+ * it is a positive decimal number (24, '24', 28.5), else the default. A
+ * slider value such as '1;x' wrote clamp(0rem, 1.5rem + NaNvw, 2rem), and
+ * in px a ';' into the clamp.
+ *
+ * @param {*}      value    Slider value (px)
+ * @param {number} fallback Default (INLINE_FONT_SIZE_SLIDER_DEFAULTS)
+ * @return {number|string} The value, or the default
+ */
+function sanitizeFontSizeSlider(value, fallback) {
+	if ((typeof value === 'number' || typeof value === 'string') && POSITIVE_DECIMAL.test(String(value)) && Number(value) > 0) {
+		return value;
+	}
+	return fallback;
+}
+
+/**
  * The CSS font-size value the inline editor writes for a span (#255).
  *
  * A fixed size is written as a length in the given unit (64 gives 4rem or
@@ -247,6 +302,10 @@ function parseFixedFontSize(size) {
  * inline editor wrote the clamp for a fixed size too, so a 64 from a style
  * showed at the sliders' 32px.
  *
+ * A size that is not one a span can have (isInlineFontSize()) gives null,
+ * as 'inherit' does, and a slider value that is not a positive number is
+ * its default (sanitizeFontSizeSlider(), #553).
+ *
  * @param {*}      size              Font size value (editor state)
  * @param {number} fontSizeMin       Mobile size (px)
  * @param {number} fontSizePreferred Preferred size (px)
@@ -255,14 +314,19 @@ function parseFixedFontSize(size) {
  * @return {string|null} The value, or null for 'inherit' or no size
  */
 function buildInlineFontSizeValue(size, fontSizeMin, fontSizePreferred, fontSizeMax, unit) {
-	if (!size || size === 'inherit') {
+	if (!isInlineFontSize(size)) {
 		return null;
 	}
 	var fixedPx = parseFixedFontSize(size);
 	if (fixedPx !== null) {
 		return formatFontSizeLength(fixedPx, unit);
 	}
-	return buildResponsiveClamp(fontSizeMin, fontSizePreferred, fontSizeMax, unit);
+	return buildResponsiveClamp(
+		sanitizeFontSizeSlider(fontSizeMin, INLINE_FONT_SIZE_SLIDER_DEFAULTS.min),
+		sanitizeFontSizeSlider(fontSizePreferred, INLINE_FONT_SIZE_SLIDER_DEFAULTS.preferred),
+		sanitizeFontSizeSlider(fontSizeMax, INLINE_FONT_SIZE_SLIDER_DEFAULTS.max),
+		unit
+	);
 }
 
 /**
@@ -273,7 +337,8 @@ function buildInlineFontSizeValue(size, fontSizeMin, fontSizePreferred, fontSize
  * and attribute preservation keeps it. Only a size that is not fixed
  * carries the three slider values; a fixed size is a length and has none.
  * 'fit' is recorded as 'responsive', because the span writes the style's
- * fallback clamp.
+ * fallback clamp. A size or a slider value is sanitized as in
+ * buildInlineFontSizeValue() (#553), so the attributes and the value agree.
  *
  * @param {*}      size              Font size value (editor state)
  * @param {number} fontSizeMin       Mobile size (px)
@@ -282,14 +347,14 @@ function buildInlineFontSizeValue(size, fontSizeMin, fontSizePreferred, fontSize
  * @return {Object|null} Attribute map, or null for 'inherit' or no size
  */
 function buildInlineFontSizeAttributes(size, fontSizeMin, fontSizePreferred, fontSizeMax) {
-	if (!size || size === 'inherit') {
+	if (!isInlineFontSize(size)) {
 		return null;
 	}
 	var attrs = { 'data-fontsize': size === 'fit' ? 'responsive' : String(size) };
 	if (parseFixedFontSize(size) === null) {
-		attrs['data-fontsize-min'] = String(fontSizeMin);
-		attrs['data-fontsize-preferred'] = String(fontSizePreferred);
-		attrs['data-fontsize-max'] = String(fontSizeMax);
+		attrs['data-fontsize-min'] = String(sanitizeFontSizeSlider(fontSizeMin, INLINE_FONT_SIZE_SLIDER_DEFAULTS.min));
+		attrs['data-fontsize-preferred'] = String(sanitizeFontSizeSlider(fontSizePreferred, INLINE_FONT_SIZE_SLIDER_DEFAULTS.preferred));
+		attrs['data-fontsize-max'] = String(sanitizeFontSizeSlider(fontSizeMax, INLINE_FONT_SIZE_SLIDER_DEFAULTS.max));
 	}
 	return attrs;
 }
@@ -421,6 +486,9 @@ module.exports = {
 	formatFontSizeLength: formatFontSizeLength,
 	buildResponsiveClamp: buildResponsiveClamp,
 	parseFixedFontSize: parseFixedFontSize,
+	INLINE_FONT_SIZE_SLIDER_DEFAULTS: INLINE_FONT_SIZE_SLIDER_DEFAULTS,
+	isInlineFontSize: isInlineFontSize,
+	sanitizeFontSizeSlider: sanitizeFontSizeSlider,
 	buildInlineFontSizeValue: buildInlineFontSizeValue,
 	buildInlineFontSizeAttributes: buildInlineFontSizeAttributes,
 	getResponsiveZoomLimit: getResponsiveZoomLimit,

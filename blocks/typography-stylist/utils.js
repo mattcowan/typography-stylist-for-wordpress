@@ -5,7 +5,7 @@
  * These functions have no side effects and can be tested independently.
  */
 
-import { resolveFontSizeUnit, formatFontSizeLength, parseFixedFontSize, pxToRem, resolveStyleFontSizeUnit, resolveSpanFontSizeUnit, getNewFontSizeUnit, getResponsiveZoomNotice, buildResponsiveClamp as buildResponsiveClampForUnit, buildInlineFontSizeValue, buildInlineFontSizeAttributes } from '../../assets/js/font-size-units.js';
+import { resolveFontSizeUnit, formatFontSizeLength, parseFixedFontSize, pxToRem, resolveStyleFontSizeUnit, resolveSpanFontSizeUnit, getNewFontSizeUnit, getResponsiveZoomNotice, buildResponsiveClamp as buildResponsiveClampForUnit, buildInlineFontSizeValue, buildInlineFontSizeAttributes, isInlineFontSize, sanitizeFontSizeSlider } from '../../assets/js/font-size-units.js';
 import { resolveSpanStoredFontWeight } from '../../assets/js/inline-apply-rules.js';
 import { TEXT_CASE_VALUES, CASE_DATA_ATTRIBUTES, CASE_CSS_PROPERTIES, normalizeTextCase, isSmallCapsCase, caseDeclarations, caseStyleObject, buildInlineCaseAttributes } from '../../assets/js/text-case.js';
 import { buildTextOffsetMap, buildBreakOffsetMap } from '../../assets/js/text-offsets.js';
@@ -3996,8 +3996,18 @@ export function buildBlockFontSizeCss(attrs, unit) {
  * renders through buildResponsiveClamp() — the same expression the block
  * level uses. A fixed px size (from a paragraph style saved in the inline
  * editor, '24px' or a bare 24) is converted to rem; data-fontsize keeps the
- * value as given. Any other size string is emitted as-is. 'inherit' or an
- * empty size means "no inline size": null.
+ * value as given. 'inherit' or an empty size means "no inline size": null.
+ *
+ * Only a size that a span can have is written (#553, isInlineFontSize() in
+ * font-size-units.js, the inline editor's rule): 'responsive', 'fit', or a
+ * positive decimal number, bare or in px. Any other size is null too: an
+ * apply event (use-apply-block-properties.js) puts its size into the
+ * state as it comes, and '64;color:red' was written as it was. 'fit' and a
+ * decimal that parseFixedFontSize() does not read ('.5') are written as
+ * they are, as before; no control here applies them. A slider value that
+ * is not a positive number takes the block's default, 16, 32 or 64
+ * (block.json, and the resets in qft/font-actions.js and
+ * qft/control-actions.js).
  *
  * The caller passes the size explicitly rather than reading component state,
  * so applying right when the select changes cannot see a stale value (QA
@@ -4016,18 +4026,21 @@ export function buildBlockFontSizeCss(attrs, unit) {
  *   value, `styleString` the full `font-size: …` declaration
  */
 export function buildInlineFontSizeSpan(size, fontSizeMin, fontSizePreferred, fontSizeMax, unit = getNewFontSizeUnit()) {
-	if (!size || size === 'inherit') {
+	if (!isInlineFontSize(size)) {
 		return null;
 	}
 
 	if (size === 'responsive') {
-		const fontSize = buildResponsiveClamp(fontSizeMin, fontSizePreferred, fontSizeMax, unit);
+		const min = sanitizeFontSizeSlider(fontSizeMin, 16);
+		const preferred = sanitizeFontSizeSlider(fontSizePreferred, 32);
+		const max = sanitizeFontSizeSlider(fontSizeMax, 64);
+		const fontSize = buildResponsiveClamp(min, preferred, max, unit);
 		return {
 			attributes: {
 				'data-fontsize': 'responsive',
-				'data-fontsize-min': String(fontSizeMin),
-				'data-fontsize-preferred': String(fontSizePreferred),
-				'data-fontsize-max': String(fontSizeMax)
+				'data-fontsize-min': String(min),
+				'data-fontsize-preferred': String(preferred),
+				'data-fontsize-max': String(max)
 			},
 			fontSize,
 			styleString: `font-size: ${fontSize}`

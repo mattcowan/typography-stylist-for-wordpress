@@ -101,9 +101,13 @@ describe('Typography Stylist - buildInlineFontSizeSpan', () => {
 		});
 	});
 
-	it('should pass any other size string through as-is', () => {
-		expect(buildInlineFontSizeSpan('2em', 16, 32, 64).styleString).toBe('font-size: 2em');
-		// Zero is not a px size, so it is not converted
-		expect(buildInlineFontSizeSpan('0', 16, 32, 64).fontSize).toBe('0');
+	// #553: a size that no control here gives is no longer written as it is.
+	// The intent (no size the select did not make) is unchanged; only the
+	// expectation moved: an apply event wrote '64;color:red' into the span.
+	// qft-font-size-sanitize.test.js holds the full table.
+	it('should return null for a size that a span cannot have', () => {
+		expect(buildInlineFontSizeSpan('2em', 16, 32, 64)).toBeNull();
+		expect(buildInlineFontSizeSpan('0', 16, 32, 64)).toBeNull();
+		expect(buildInlineFontSizeSpan('64;color:red', 16, 32, 64)).toBeNull();
 	});
 });

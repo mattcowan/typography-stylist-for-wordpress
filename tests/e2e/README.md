@@ -173,6 +173,16 @@ the expected string. Each test runs with new sizes written in rem and in
 px (the value of the "Write new font sizes in px" option is set in the
 page; the site option is not changed). It runs in Chromium only.
 
+### `inline-font-size-sanitize.spec.js` — #553
+
+An apply event with a font size or a size slider value that no control
+gives (`64;color:red`, `1;x`): in the inline editor, the saved span has no
+`;` and no `NaN` (no size, or the slider's default). In a Typography
+Stylist block, the block attributes and the saved markup get Inherit or
+the block's slider defaults, and a following size change in the Quick
+Feature Toggles writes no bad value into the span. Works on its own
+drafts. It runs in Chromium only.
+
 ### `preset-style-span.spec.js` — #468
 
 A preset (put into `typostData.presets` in the page) and an apply event
