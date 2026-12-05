@@ -1850,3 +1850,7 @@ msgstr "styles imbriqués"
 #, js-format
 msgid "Nested rules that apply this style will be removed from: %s. The rules after them will start earlier on every post that uses those styles."
 msgstr "Les règles imbriquées qui appliquent ce style seront retirées de : %s. Les règles suivantes commenceront plus tôt dans chaque publication qui utilise ces styles."
+
+#: assets/js/admin.js:1175
+msgid "Enter a number."
+msgstr "Saisissez un nombre."

@@ -268,6 +268,19 @@ describe('validation', () => {
 		field(form, 'textStrokeWidth').value = '25';
 		expect(validateEditValues(readEditForm(form), {}).field).toBe('textStrokeWidth');
 	});
+
+	test('text the outline width cannot read shows a message; empty is no outline (#552)', () => {
+		const form = buildForm();
+		fillEditForm(form, { id: 1, name: 'X', properties: { textStrokeWidth: 2 } }, '', 'rem', []);
+		const width = field(form, 'textStrokeWidth');
+		// Firefox: "abc" leaves an empty value and validity.badInput
+		width.value = '';
+		Object.defineProperty(width, 'validity', { configurable: true, value: { badInput: true } });
+		expect(validateEditValues(readEditForm(form), {})).toEqual({ field: 'textStrokeWidth', message: 'Enter a number.' });
+		delete width.validity;
+		expect(readEditForm(form).textStrokeWidth).toBe(0);
+		expect(validateEditValues(readEditForm(form), {})).toBeNull();
+	});
 });
 
 describe('contrast notice', () => {

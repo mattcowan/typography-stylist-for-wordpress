@@ -634,6 +634,108 @@ describe('fixed size and letter spacing ranges (#542)', () => {
 	});
 });
 
+describe('text a number field cannot read (#552)', () => {
+	const NUMBER_MESSAGE = 'Enter a number.';
+	const STYLE = {
+		id: 41,
+		name: 'Body',
+		properties: {
+			fontSize: '24', fontSizeUnit: 'rem', letterSpacing: 25, lineHeight: 1.4, initialHang: 0.5, wordSpacing: 50,
+			indentStart: '1em', indentEnd: '2em', firstLineIndent: '-1em', spaceBefore: '0.5em', spaceAfter: '12px',
+		},
+	};
+	const FIT_STYLE = {
+		id: 42,
+		name: 'Fit',
+		properties: { fontSize: 'fit', fontSizeMin: 16, fontSizePreferred: 32, fontSizeMax: 64, fitMaxSize: 120, letterSpacing: 25 },
+	};
+	// Every field the form reads with numberOf() or lengthOf() and shows
+	// outside fit mode, in form order
+	const SHOWN = ['letterSpacing', 'lineHeight', 'initialHang', 'wordSpacing', 'indentStart', 'indentEnd', 'firstLineIndent', 'spaceBefore', 'spaceAfter'];
+
+	// What Firefox does with "abc" in a number field: the value is empty
+	// and validity.badInput is true. jsdom has no badInput, so it is set.
+	function typeText(form, name) {
+		const input = form.querySelector(`[data-field="${name}"]`);
+		input.value = '';
+		Object.defineProperty(input, 'validity', { configurable: true, value: { badInput: true } });
+		return input;
+	}
+
+	function check(style, edits = {}, bad = []) {
+		const { form, baseline } = openForm(style, '', 'rem');
+		Object.keys(edits).forEach((key) => setField(form, key, edits[key]));
+		bad.forEach((name) => typeText(form, name));
+		const values = readEditForm(form);
+		return { form, baseline, values, error: validateEditValues(values, { baseline, unit: 'rem' }) };
+	}
+
+	test('each shown field with text it cannot read shows a message on that field', () => {
+		SHOWN.forEach((name) => {
+			expect([name, check(STYLE, {}, [name]).error]).toEqual([name, { field: name, message: NUMBER_MESSAGE }]);
+		});
+		expect(check(FIT_STYLE, {}, ['fitMaxSize']).error).toEqual({ field: 'fitMaxSize', message: NUMBER_MESSAGE });
+	});
+
+	test('the form reads such text as NaN, not as 0 or none', () => {
+		const { values } = check(STYLE, {}, ['letterSpacing', 'indentStart']);
+		expect(values.letterSpacing).toBeNaN();
+		expect(values.indentStart).toBeNaN();
+		expect(values.lineHeight).toBe(1.4);
+		expect(values.indentEnd).toBe('2em');
+	});
+
+	test('an empty field saves as before: 0 or none, with no message', () => {
+		const { values, baseline, error } = check(STYLE, { letterSpacing: '', lineHeight: '', initialHang: '', wordSpacing: '', indentStart: '', spaceAfter: '' });
+		expect(error).toBeNull();
+		expect(values.letterSpacing).toBe(0);
+		expect(values.indentStart).toBe('');
+		const props = buildEditPayload(values, baseline, STYLE, 'rem').properties;
+		['letterSpacing', 'lineHeight', 'initialHang', 'wordSpacing', 'indentStart', 'spaceAfter'].forEach((key) => {
+			expect([key, props[key]]).toEqual([key, undefined]);
+		});
+		expect(props.indentEnd).toBe('2em');
+	});
+
+	test('a field the size mode hides is not saved, so its text does not block Save', () => {
+		// Fit hides word spacing and the indents; fitOwnValues() drops them
+		expect(check(FIT_STYLE, {}, ['wordSpacing', 'indentStart', 'indentEnd', 'firstLineIndent']).error).toBeNull();
+		// Space before and after stay in fit mode
+		expect(check(FIT_STYLE, {}, ['spaceBefore']).error).toEqual({ field: 'spaceBefore', message: NUMBER_MESSAGE });
+		// The fit maximum shows only in fit mode
+		expect(check(STYLE, {}, ['fitMaxSize']).error).toBeNull();
+	});
+
+	test('the size fields keep their own messages for such text', () => {
+		expect(check(STYLE, {}, ['fontSize']).error).toEqual({ field: 'fontSize', message: 'Enter a size greater than 0.' });
+		expect(check(FIT_STYLE, {}, ['fontSizePreferred']).error).toEqual({ field: 'fontSizePreferred', message: 'Enter all three sizes, each greater than 0.' });
+	});
+
+	test('the first field in the form is the one reported', () => {
+		expect(check(STYLE, { fontSize: '0' }, ['letterSpacing']).error).toMatchObject({ field: 'fontSize' });
+		expect(check(STYLE, {}, ['spaceAfter', 'lineHeight']).error).toMatchObject({ field: 'lineHeight' });
+		expect(check(FIT_STYLE, {}, ['letterSpacing', 'fitMaxSize']).error).toMatchObject({ field: 'fitMaxSize' });
+	});
+
+	test('the error is shown like the other field errors: on the field, described by the alert box, focused', () => {
+		const { form, error } = check(STYLE, {}, ['letterSpacing']);
+		showFormError(form, error);
+		const input = form.querySelector('[data-field="letterSpacing"]');
+		const box = form.querySelector('.typost-ps-edit-error');
+		expect(box.getAttribute('role')).toBe('alert');
+		expect(box.hidden).toBe(false);
+		expect(box.textContent).toBe(NUMBER_MESSAGE);
+		expect(input.getAttribute('aria-invalid')).toBe('true');
+		expect(input.getAttribute('aria-describedby')).toBe(box.id);
+		expect(document.activeElement).toBe(input);
+	});
+
+	test('the message is translatable in the module\'s text domain', () => {
+		const source = require('fs').readFileSync(require('path').resolve(__dirname, '../assets/js/admin.js'), 'utf8');
+		expect(source).toContain("__('" + NUMBER_MESSAGE + "', 'typost-paragraph-styles')");
+	});
+});
+
 describe('form errors', () => {
 	test('a field error is shown, tied to the field, and focuses it', () => {
 		const { form } = openForm(RICH_STYLE);
