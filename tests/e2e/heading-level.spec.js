@@ -106,4 +106,55 @@ test.describe('Typography Stylist block - heading level button', () => {
 		// A block that code creates with no tagName is still Heading 2
 		expect(await page.evaluate(() => wp.blocks.createBlock('typost/block', {}).attributes.tagName)).toBe('h2');
 	});
+
+	// #426: on WordPress before 7.2, the tag change gives RichText a new
+	// element, and its selection write moves focus into the canvas in
+	// Firefox (fixed in Gutenberg #82581, WordPress 7.2). The menu puts focus
+	// back on the button (returnFocusToHeadingLevelButton). Tagged @firefox,
+	// so the firefox-focus project runs it too.
+	test('a keyboard pick leaves focus on the button @firefox', async ({ page }) => {
+		const id = await insertBlock(page, { content: 'Keyboard pick' });
+		const text = page.frameLocator('iframe[name="editor-canvas"]').locator(`[data-block="${id}"] [contenteditable="true"], [data-block="${id}"][contenteditable="true"]`).first();
+
+		// A real click puts the caret in the block (the keyboard reaches the
+		// canvas only after one); End then hides the toolbar until Alt+F10
+		await expect.poll(async () => {
+			await text.click();
+			return page.evaluate(() => wp.data.select('core/block-editor').getSelectedBlockClientId());
+		}).toBe(id);
+		await page.keyboard.press('End');
+		await page.keyboard.press('Alt+F10');
+		// Firefox now and then needs a second Alt+F10 to leave the canvas
+		if (await page.evaluate(() => document.activeElement && document.activeElement.tagName === 'IFRAME')) {
+			await page.keyboard.press('Alt+F10');
+		}
+
+		const button = headingButton(page, 'Heading 2');
+		await page.keyboard.press('Home');
+		for (let i = 0; i < 20 && !(await button.evaluate((el) => el === document.activeElement)); i++) {
+			await page.keyboard.press('ArrowRight');
+		}
+		await expect(button).toBeFocused();
+
+		// Enter opens the menu on its first item; ArrowDown to Heading 4
+		await page.keyboard.press('Enter');
+		const target = page.getByRole('menuitemradio', { name: 'Heading 4', exact: true });
+		await expect(page.getByRole('menuitemradio', { name: 'Heading 1', exact: true })).toBeFocused();
+		for (let i = 0; i < 10 && !(await target.evaluate((el) => el === document.activeElement)); i++) {
+			await page.keyboard.press('ArrowDown');
+		}
+		await expect(target).toBeFocused();
+		await page.keyboard.press('Enter');
+
+		const picked = headingButton(page, 'Heading 4');
+		await expect(picked).toBeFocused();
+		expect(await page.evaluate((cid) => wp.data.select('core/block-editor').getBlockAttributes(cid).tagName, id)).toBe('h4');
+
+		// The keyboard is in the toolbar, not in the text: ArrowLeft moves to
+		// the previous toolbar item and ArrowRight comes back to the button
+		await page.keyboard.press('ArrowLeft');
+		await expect(picked).not.toBeFocused();
+		await page.keyboard.press('ArrowRight');
+		await expect(picked).toBeFocused();
+	});
 });

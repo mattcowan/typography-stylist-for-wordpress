@@ -226,7 +226,7 @@ in its constructor (see "Running in wp-env" below). Each test works on its
 own draft, and the first on its own paragraph style ("ZZ #386 …"). It runs
 in Chromium only.
 
-### `heading-level.spec.js` — #409, #410
+### `heading-level.spec.js` — #409, #410, #426
 
 The Typography Stylist block's "Change heading level" button: its name
 carries the current tag and follows a pick, a block from the main inserter
@@ -234,7 +234,11 @@ starts with the tag picked last and stores it, a pick of Heading 1 is not
 remembered, and `createBlock('typost/block')` with no `tagName` still gives
 h2. Each test gets a new browser context, so nothing is remembered at the
 start; the test removes the remembered tag first and puts back what it
-found. It runs in Chromium only.
+found. The keyboard pick test (#426) goes to the button with Alt+F10 and
+the arrow keys, picks Heading 4 with Enter, and expects focus on the button
+after the pick, with ArrowLeft and ArrowRight still moving in the toolbar.
+It is tagged `@firefox`, so it runs in Chromium and Firefox; the other test
+runs in Chromium only.
 
 ### `reset-panel-focus.spec.js` — #420
 
