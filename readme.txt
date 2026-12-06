@@ -309,6 +309,8 @@ The front end gets CSS only, with no JavaScript. A font loads only on the pages 
 
 Adobe Fonts stylesheets make a page wait by default. To show the text first, go to Settings → Typography Stylist → Options and select “Show text first” in “Adobe Fonts Loading”. Each Adobe Fonts link that does not wait then has a one-line onload attribute. A page that uses an Adobe font for fit-to-width text or a First Letter Hang still waits for that font.
 
+A page preloads the font files that it uses first (at most 3), and connects early to Adobe Fonts when it uses a project. You can turn this off in Settings → Typography Stylist → Options → Font Preloading.
+
 = How do I know which features my font supports? =
 
 Open the font in the Glyphs Panel. It lists the OpenType features that the font contains, and shows every glyph for each feature. You can also read the font’s documentation.

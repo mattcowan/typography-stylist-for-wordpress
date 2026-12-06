@@ -514,6 +514,8 @@ The front end gets CSS only, with no JavaScript. A font loads only on the pages 
 
 Exception: when you select “Show text first” for Adobe Fonts (Options tab, “Adobe Fonts Loading”), each Adobe Fonts link that does not wait has a one-line `onload` attribute. Then a page shows its text before the Adobe Fonts stylesheets load.
 
+A page preloads the font files that it uses first (at most 3), and connects early to Adobe Fonts when it uses a project. You can turn this off in Settings → Typography Stylist → Options → Font Preloading.
+
 ## Changelog
 
 ### Version 2.3.6

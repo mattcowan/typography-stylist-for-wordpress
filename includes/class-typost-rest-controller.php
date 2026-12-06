@@ -701,6 +701,11 @@ class Typost_Rest_Controller {
             update_option('typost_adobe_fonts_loading', Typost_Admin_Options::sanitize('typost_adobe_fonts_loading', $request->get_param('adobe_fonts_loading')));
         }
 
+        // Font preloading (#433): same "only save what the client sent" rule
+        if (null !== $request->get_param('preload_fonts')) {
+            update_option('typost_preload_fonts', Typost_Admin_Options::sanitize('typost_preload_fonts', $request->get_param('preload_fonts')));
+        }
+
         // Extension-registered checkbox options (see typost_admin_options_rows).
         // Keyed by the full option name, which is also the form field name.
         // Same "only save what the client sent" rule as above.

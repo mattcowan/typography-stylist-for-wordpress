@@ -3866,3 +3866,16 @@ msgstr "El plugin no encontró archivos de fuente para esta fuente. Las casillas
 #: includes/class-typost-assets.php:343
 msgid "The plugin could not read the font files. The checkboxes did not change."
 msgstr "El plugin no pudo leer los archivos de fuente. Las casillas no han cambiado."
+
+#: includes/admin-page.php:1449
+msgid "Font Preloading"
+msgstr "Precarga de fuentes"
+
+#: includes/admin-page.php:1461
+#: includes/class-typost-admin-options.php:95
+msgid "Preload the font files that a page uses first"
+msgstr "Precargar los archivos de fuente que una página usa primero"
+
+#: includes/admin-page.php:1464
+msgid "When this setting is on (the default), each page tells the browser early which font files it needs, so headings show in their font sooner. For each font that the page content or the page template uses and that Typography Stylist loads, the browser gets the font file early when one file contains all the weights of the font (one static face, or one variable font). A font with a different file for each weight gets no early file, because the plugin does not know which weights the page uses. A page gets at most 3 files early. A page that uses an Adobe Fonts project also connects to the Adobe Fonts server early. Turn this off if another plugin or your theme already preloads your fonts."
+msgstr "Cuando este ajuste está activado (por defecto), cada página indica pronto al navegador qué archivos de fuente necesita, para que los títulos se muestren antes con su fuente. Para cada fuente que usa el contenido o la plantilla de la página y que carga Typography Stylist, el navegador recibe el archivo de la fuente por adelantado cuando un solo archivo contiene todos los pesos de la fuente (una sola variante estática, o una fuente variable). Una fuente que tiene un archivo distinto para cada peso no recibe ningún archivo por adelantado, porque el plugin no sabe qué pesos usa la página. Una página recibe como máximo 3 archivos por adelantado. Una página que usa un proyecto de Adobe Fonts también se conecta por adelantado al servidor de Adobe Fonts. Desactiva este ajuste si otro plugin o tu tema ya precarga tus fuentes."

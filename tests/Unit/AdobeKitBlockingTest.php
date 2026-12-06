@@ -311,6 +311,9 @@ class AdobeKitBlockingTest extends TestCase {
         );
         $record = (object) array('styles' => array(), 'filters' => array());
         Functions\when('is_admin')->justReturn($admin);
+        // A frontend page, not a feed or an embed (the #433 preconnect)
+        Functions\when('is_feed')->justReturn(false);
+        Functions\when('is_embed')->justReturn(false);
         Functions\when('esc_url')->returnArg();
         Functions\when('has_filter')->justReturn(false);
         Functions\when('wp_enqueue_style')->alias(function ($handle) use ($record) {

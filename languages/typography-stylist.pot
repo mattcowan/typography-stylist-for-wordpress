@@ -3867,3 +3867,16 @@ msgstr ""
 #: includes/class-typost-assets.php:343
 msgid "The plugin could not read the font files. The checkboxes did not change."
 msgstr ""
+
+#: includes/admin-page.php:1449
+msgid "Font Preloading"
+msgstr ""
+
+#: includes/admin-page.php:1461
+#: includes/class-typost-admin-options.php:95
+msgid "Preload the font files that a page uses first"
+msgstr ""
+
+#: includes/admin-page.php:1464
+msgid "When this setting is on (the default), each page tells the browser early which font files it needs, so headings show in their font sooner. For each font that the page content or the page template uses and that Typography Stylist loads, the browser gets the font file early when one file contains all the weights of the font (one static face, or one variable font). A font with a different file for each weight gets no early file, because the plugin does not know which weights the page uses. A page gets at most 3 files early. A page that uses an Adobe Fonts project also connects to the Adobe Fonts server early. Turn this off if another plugin or your theme already preloads your fonts."
+msgstr ""

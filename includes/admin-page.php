@@ -1444,6 +1444,27 @@ function typost_render_admin_template($instance, $presets, $custom_fonts, $adobe
                                 </p>
                             </td>
                         </tr>
+                        <tr>
+                            <th scope="row">
+                                <?php esc_html_e('Font Preloading', 'typography-stylist'); ?>
+                            </th>
+                            <td>
+                                <input
+                                    type="checkbox"
+                                    id="typost_preload_fonts"
+                                    name="typost_preload_fonts"
+                                    value="1"
+                                    aria-describedby="typost_preload_fonts_description"
+                                    <?php checked(get_option('typost_preload_fonts', true)); ?>
+                                />
+                                <label for="typost_preload_fonts">
+                                    <?php esc_html_e('Preload the font files that a page uses first', 'typography-stylist'); ?>
+                                </label>
+                                <p class="description" id="typost_preload_fonts_description">
+                                    <?php esc_html_e('When this setting is on (the default), each page tells the browser early which font files it needs, so headings show in their font sooner. For each font that the page content or the page template uses and that Typography Stylist loads, the browser gets the font file early when one file contains all the weights of the font (one static face, or one variable font). A font with a different file for each weight gets no early file, because the plugin does not know which weights the page uses. A page gets at most 3 files early. A page that uses an Adobe Fonts project also connects to the Adobe Fonts server early. Turn this off if another plugin or your theme already preloads your fonts.', 'typography-stylist'); ?>
+                                </p>
+                            </td>
+                        </tr>
                         <?php
                         /**
                          * Fires inside the Options tab settings table, after the core rows.
