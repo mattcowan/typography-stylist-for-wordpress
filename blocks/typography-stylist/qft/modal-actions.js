@@ -25,8 +25,7 @@ export default function createModalActions(ctx) {
 		setAttributes, setCapturedSelection, setInlineApplyNotice, setInlineFitScale, setInlineFitShift,
 		setInlineFontFamily, setInlineFontSize, setInlineFontSizeMax, setInlineFontSizeMin,
 		setInlineFontSizePreferred, setInlineFontWeight, setInlineLetterSpacing, setInlineLineHeight,
-		setIsPopoverOpen, setPreviewFontSize, setPreviewFontSizeMax, setPreviewFontSizeMin,
-		setPreviewFontSizePreferred, setPreviewLetterSpacing, setPreviewLineHeight, setPreviewText
+		setIsPopoverOpen, setPreviewText
 	} = ctx;
 
 	/**
@@ -91,20 +90,13 @@ export default function createModalActions(ctx) {
 			setAttributes({ content: originalContentRef.current });
 			originalContentRef.current = null;
 		}
-		// Reset letter-spacing preview state
+		// Reset letter-spacing state
 		setInlineLetterSpacing(0);
-		setPreviewLetterSpacing(0);
-		// Reset line-height preview state
+		// Reset line-height state
 		setInlineLineHeight(0);
-		setPreviewLineHeight(0);
 		// Reset fit-relative scale/shift state
 		setInlineFitScale(100);
 		setInlineFitShift(0);
-		// Reset responsive font-size preview state
-		setPreviewFontSize('inherit');
-		setPreviewFontSizeMin(16);
-		setPreviewFontSizePreferred(32);
-		setPreviewFontSizeMax(64);
 		// Reset font property inline state
 		setInlineFontWeight('inherit');
 		setInlineFontFamily('');
