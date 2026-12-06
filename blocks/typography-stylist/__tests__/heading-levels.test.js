@@ -2,9 +2,8 @@
  * Test Suite: the heading level button and menu (#409)
  *
  * The button shows the icon of the block's tag and names the tag; the menu
- * lists the eight tags with icon and name. The icons are placeholders until
- * the swash artwork arrives, so these tests hold the structure the artwork
- * drops into, not the path data.
+ * lists the eight tags with icon and name. The path data of each icon must
+ * equal its source file in assets/images/icons/.
  */
 
 import { create } from 'react-test-renderer';
@@ -47,6 +46,21 @@ const NAMES = {
 
 // The path data an icon element draws
 const pathOf = (icon) => icon.props.children.props.d;
+
+const fs = require('fs');
+const path = require('path');
+
+const ICONS_DIR = path.resolve(__dirname, '../../../assets/images/icons');
+const ICON_SOURCE_FILES = {
+	h1: 'toolbar-h1.svg',
+	h2: 'toolbar-h2.svg',
+	h3: 'toolbar-h3.svg',
+	h4: 'toolbar-h4.svg',
+	h5: 'toolbar-h5.svg',
+	h6: 'toolbar-h6.svg',
+	p: 'toolbar-paragraph.svg',
+	div: 'toolbar-div.svg'
+};
 
 afterEach(() => {
 	window.localStorage.clear();
@@ -102,6 +116,18 @@ describe('renderHeadingLevelIcon', () => {
 
 	test('the viewBox is the one of the "T", "G" and "P"', () => {
 		expect(HEADING_LEVEL_ICON_VIEWBOX).toBe('0 0 256 256');
+	});
+
+	// The source of each icon is a file in assets/images/icons/, as for the
+	// "T", "G" and "P"; the path data here must be a copy of it, byte for byte.
+	test.each(Object.entries(ICON_SOURCE_FILES))('%s draws the path of assets/images/icons/%s', (tag, file) => {
+		const svg = fs.readFileSync(path.join(ICONS_DIR, file), 'utf8');
+		const sourcePaths = Array.from(svg.matchAll(/\sd="([^"]+)"/g)).map((m) => m[1]);
+		expect(sourcePaths).toEqual([HEADING_LEVEL_ICON_PATHS[tag]]);
+	});
+
+	test('every tag has a source file', () => {
+		expect(Object.keys(ICON_SOURCE_FILES).sort()).toEqual([...HEADING_LEVEL_TAGS].sort());
 	});
 
 	test.each([['section'], [''], [undefined], ['toString'], ['__proto__']])('%p has no icon', (tag) => {

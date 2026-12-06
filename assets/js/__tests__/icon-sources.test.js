@@ -31,7 +31,14 @@ const paths = (source) =>
 const svgPaths = (name) => paths(fs.readFileSync(path.join(ICONS, name), 'utf8'));
 
 describe('icon sources', () => {
-	const files = ['block.svg', 'toolbar-t.svg', 'toolbar-g.svg', 'toolbar-p.svg'];
+	// The heading level icons (#409) are sources too; heading-levels.test.js
+	// checks that blocks/typography-stylist/heading-levels.js carries their
+	// paths byte for byte.
+	const files = [
+		'block.svg', 'toolbar-t.svg', 'toolbar-g.svg', 'toolbar-p.svg',
+		'toolbar-h1.svg', 'toolbar-h2.svg', 'toolbar-h3.svg', 'toolbar-h4.svg',
+		'toolbar-h5.svg', 'toolbar-h6.svg', 'toolbar-paragraph.svg', 'toolbar-div.svg',
+	];
 
 	it.each(files)('%s exists and holds path data', (name) => {
 		expect(svgPaths(name).length).toBeGreaterThan(0);
@@ -52,7 +59,7 @@ describe('icon sources', () => {
 		expect(svg).toContain('fill="currentColor"');
 	});
 
-	it('all four icons share one 256x256 grid', () => {
+	it('all icons share one 256x256 grid', () => {
 		files.forEach((name) => {
 			const svg = fs.readFileSync(path.join(ICONS, name), 'utf8');
 			expect(svg).toContain('viewBox="0 0 256 256"');
