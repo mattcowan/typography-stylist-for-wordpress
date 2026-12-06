@@ -3,13 +3,16 @@
  *
  * The author's last pick in "Change heading level" is remembered in
  * localStorage (never h1), and the inserter's default variation gives a new
- * block that tag, together with #248's fontSizeUnit on a px site. The
- * variation is always registered under one name and is active for every
- * block, so the inserter's "Most used" count has one key.
+ * block that tag, together with #248's fontSizeUnit on a px site and no
+ * weight of its own (fontWeight '', #417). The variation is always
+ * registered under one name and is active for every block, so the
+ * inserter's "Most used" count has one key.
  */
 
 const tagModule = require('../../../assets/js/new-block-tag.js');
 const units = require('../../../assets/js/font-size-units.js');
+const themeLook = require('../../../assets/js/theme-look.js');
+const blockJson = require('../block.json');
 
 const {
 	HEADING_LEVEL_TAGS,
@@ -43,6 +46,8 @@ const expected = (attributes) => ({
 	attributes
 });
 const registeredAttributes = (blocks) => blocks.variations.map((v) => [v.name, v.attributes]);
+// Every variation also carries the theme's weight: no weight of its own (#417)
+const w = (attributes) => Object.assign({ fontWeight: '' }, attributes);
 
 /** A Storage double backed by a plain object. */
 function memoryStorage(initial) {
@@ -210,20 +215,47 @@ describe('rememberTag', () => {
 });
 
 describe('buildNewBlockVariation', () => {
-	test('rem site, nothing remembered: the variation, with no attribute (block.json defaults apply)', () => {
-		expect(shape(buildNewBlockVariation('rem', ''))).toEqual(expected({}));
+	test('rem site, nothing remembered: the variation, with the weight only (block.json defaults for the rest)', () => {
+		expect(shape(buildNewBlockVariation('rem', ''))).toEqual(expected(w({})));
+	});
+
+	test('every new block from the inserter gets no weight of its own: fontWeight \'\' (#417)', () => {
+		['rem', 'px', undefined].forEach((unit) => {
+			['', 'h2', 'h3', 'p', 'div', 'h1', 'junk', undefined].forEach((tag) => {
+				const attributes = buildNewBlockVariation(unit, tag).attributes;
+				expect(attributes).toHaveProperty('fontWeight', '');
+			});
+		});
+	});
+
+	test('the weight is the one "Remove all styling" and an empty-block conversion store (theme-look.js)', () => {
+		expect(buildNewBlockVariation('rem', '').attributes.fontWeight).toBe(themeLook.THEME_LOOK_PLUGIN_ATTRIBUTES.fontWeight);
+	});
+
+	test('block.json keeps the \'400\' default: blocks saved with no weight still parse as 400, and createBlock() with no fontWeight gives 400', () => {
+		expect(blockJson.attributes.fontWeight.default).toBe('400');
+		// The variation differs from the default, so the serializer stores it
+		expect(buildNewBlockVariation('rem', '').attributes.fontWeight).not.toBe(blockJson.attributes.fontWeight.default);
+	});
+
+	test('a flat object of strings, so the no-op check (sameAttributes) can compare it', () => {
+		['rem', 'px'].forEach((unit) => {
+			Object.values(buildNewBlockVariation(unit, 'h4').attributes).forEach((value) => {
+				expect(typeof value).toBe('string');
+			});
+		});
 	});
 
 	test('rem site, tag remembered: the tag', () => {
-		expect(shape(buildNewBlockVariation('rem', 'h4'))).toEqual(expected({ tagName: 'h4' }));
+		expect(shape(buildNewBlockVariation('rem', 'h4'))).toEqual(expected(w({ tagName: 'h4' })));
 	});
 
 	test('px site, nothing remembered: #248\'s unit', () => {
-		expect(shape(buildNewBlockVariation('px', ''))).toEqual(expected(units.buildNewBlockUnitVariation('px').attributes));
+		expect(shape(buildNewBlockVariation('px', ''))).toEqual(expected(w(units.buildNewBlockUnitVariation('px').attributes)));
 	});
 
 	test('px site, tag remembered: the unit and the tag', () => {
-		expect(shape(buildNewBlockVariation('px', 'p'))).toEqual(expected({ fontSizeUnit: 'px', tagName: 'p' }));
+		expect(shape(buildNewBlockVariation('px', 'p'))).toEqual(expected(w({ fontSizeUnit: 'px', tagName: 'p' })));
 	});
 
 	test('one name on every site and with any tag, so the inserter count has one key', () => {
@@ -239,16 +271,23 @@ describe('buildNewBlockVariation', () => {
 		expect(variation.isActive({}, {})).toBe(true);
 	});
 
-	test('a remembered h2 adds nothing (it is the default)', () => {
-		expect(buildNewBlockVariation('rem', 'h2').attributes).toEqual({});
-		expect(buildNewBlockVariation('px', 'h2').attributes).toEqual({ fontSizeUnit: 'px' });
+	test('isActive reads no weight: a block keeps counting under the one key after a weight is picked (#417)', () => {
+		const variation = buildNewBlockVariation('rem', '');
+		['', '400', '700', undefined].forEach((fontWeight) => {
+			expect(variation.isActive({ tagName: 'h2', fontWeight }, variation.attributes)).toBe(true);
+		});
 	});
 
-	test('h1 or junk as the remembered tag adds nothing', () => {
-		expect(buildNewBlockVariation('rem', 'h1').attributes).toEqual({});
-		expect(buildNewBlockVariation('rem', 'section').attributes).toEqual({});
-		expect(buildNewBlockVariation('rem', undefined).attributes).toEqual({});
-		expect(buildNewBlockVariation('px', 'h1').attributes).toEqual({ fontSizeUnit: 'px' });
+	test('a remembered h2 adds no tag (it is the default)', () => {
+		expect(buildNewBlockVariation('rem', 'h2').attributes).toEqual(w({}));
+		expect(buildNewBlockVariation('px', 'h2').attributes).toEqual(w({ fontSizeUnit: 'px' }));
+	});
+
+	test('h1 or junk as the remembered tag adds no tag', () => {
+		expect(buildNewBlockVariation('rem', 'h1').attributes).toEqual(w({}));
+		expect(buildNewBlockVariation('rem', 'section').attributes).toEqual(w({}));
+		expect(buildNewBlockVariation('rem', undefined).attributes).toEqual(w({}));
+		expect(buildNewBlockVariation('px', 'h1').attributes).toEqual(w({ fontSizeUnit: 'px' }));
 	});
 
 	test('the variation keeps the block title, icon and description', () => {
@@ -365,33 +404,33 @@ describe('isNewBlockVariationActive yields to another variation of the block', (
 });
 
 describe('syncNewBlockVariation', () => {
-	test('rem site, nothing remembered: registers the variation with no attribute', () => {
+	test('rem site, nothing remembered: registers the variation with the weight only', () => {
 		const blocks = fakeBlocks();
 		expect(syncNewBlockVariation({ blocks, data: remData, storage: memoryStorage() })).not.toBeNull();
-		expect(blocks.variations.map(shape)).toEqual([expected({})]);
+		expect(blocks.variations.map(shape)).toEqual([expected(w({}))]);
 	});
 
 	test('px site, nothing remembered: registers #248\'s unit', () => {
 		const blocks = fakeBlocks();
 		syncNewBlockVariation({ blocks, data: pxData, storage: memoryStorage() });
-		expect(blocks.variations.map(shape)).toEqual([expected({ fontSizeUnit: 'px' })]);
+		expect(blocks.variations.map(shape)).toEqual([expected(w({ fontSizeUnit: 'px' }))]);
 	});
 
 	test('replaces #248\'s variation of an older registration (one default variation)', () => {
 		const blocks = fakeBlocks([units.buildNewBlockUnitVariation('px')]);
 		syncNewBlockVariation({ blocks, data: pxData, storage: memoryStorage() });
-		expect(registeredAttributes(blocks)).toEqual([[NEW_BLOCK_VARIATION_NAME, { fontSizeUnit: 'px' }]]);
+		expect(registeredAttributes(blocks)).toEqual([[NEW_BLOCK_VARIATION_NAME, w({ fontSizeUnit: 'px' })]]);
 	});
 
 	test('a changed tag replaces the registered variation (core keeps the first of a name)', () => {
 		const blocks = fakeBlocks();
 		const storage = memoryStorage({ [REMEMBERED_TAG_STORAGE_KEY]: 'h3' });
 		syncNewBlockVariation({ blocks, data: remData, storage });
-		expect(registeredAttributes(blocks)).toEqual([[NEW_BLOCK_VARIATION_NAME, { tagName: 'h3' }]]);
+		expect(registeredAttributes(blocks)).toEqual([[NEW_BLOCK_VARIATION_NAME, w({ tagName: 'h3' })]]);
 
 		storage.setItem(REMEMBERED_TAG_STORAGE_KEY, 'h5');
 		syncNewBlockVariation({ blocks, data: remData, storage });
-		expect(registeredAttributes(blocks)).toEqual([[NEW_BLOCK_VARIATION_NAME, { tagName: 'h5' }]]);
+		expect(registeredAttributes(blocks)).toEqual([[NEW_BLOCK_VARIATION_NAME, w({ tagName: 'h5' })]]);
 	});
 
 	test('px site: the tag joins and leaves the unit, always one variation under one name', () => {
@@ -400,19 +439,19 @@ describe('syncNewBlockVariation', () => {
 		syncNewBlockVariation({ blocks, data: pxData, storage });
 		storage.setItem(REMEMBERED_TAG_STORAGE_KEY, 'div');
 		syncNewBlockVariation({ blocks, data: pxData, storage });
-		expect(blocks.variations.map(shape)).toEqual([expected({ fontSizeUnit: 'px', tagName: 'div' })]);
+		expect(blocks.variations.map(shape)).toEqual([expected(w({ fontSizeUnit: 'px', tagName: 'div' }))]);
 		storage.setItem(REMEMBERED_TAG_STORAGE_KEY, 'h2');
 		syncNewBlockVariation({ blocks, data: pxData, storage });
-		expect(blocks.variations.map(shape)).toEqual([expected({ fontSizeUnit: 'px' })]);
+		expect(blocks.variations.map(shape)).toEqual([expected(w({ fontSizeUnit: 'px' }))]);
 	});
 
-	test('rem site: back to h2 keeps the variation, with no attribute', () => {
+	test('rem site: back to h2 keeps the variation, with the weight only', () => {
 		const blocks = fakeBlocks();
 		const storage = memoryStorage({ [REMEMBERED_TAG_STORAGE_KEY]: 'h4' });
 		syncNewBlockVariation({ blocks, data: remData, storage });
 		storage.setItem(REMEMBERED_TAG_STORAGE_KEY, 'h2');
 		syncNewBlockVariation({ blocks, data: remData, storage });
-		expect(blocks.variations.map(shape)).toEqual([expected({})]);
+		expect(blocks.variations.map(shape)).toEqual([expected(w({}))]);
 	});
 
 	test('a registration from the other build counts as the same (isActive is compared by form)', () => {
@@ -427,7 +466,7 @@ describe('syncNewBlockVariation', () => {
 		delete old.isActive;
 		const blocks = fakeBlocks([old]);
 		syncNewBlockVariation({ blocks, data: remData, storage: memoryStorage({ [REMEMBERED_TAG_STORAGE_KEY]: 'h4' }) });
-		expect(blocks.variations.map(shape)).toEqual([expected({ tagName: 'h4' })]);
+		expect(blocks.variations.map(shape)).toEqual([expected(w({ tagName: 'h4' }))]);
 	});
 
 	test('nothing changed: no store update', () => {
@@ -439,6 +478,26 @@ describe('syncNewBlockVariation', () => {
 		expect(blocks.dispatches).toBe(before);
 	});
 
+	test('nothing changed, with the weight in the variation: no store update on rem and px sites (#417)', () => {
+		[remData, pxData].forEach((data) => {
+			['', 'h4'].forEach((tag) => {
+				const blocks = fakeBlocks();
+				const storage = memoryStorage(tag ? { [REMEMBERED_TAG_STORAGE_KEY]: tag } : {});
+				syncNewBlockVariation({ blocks, data, storage });
+				const before = blocks.dispatches;
+				syncNewBlockVariation({ blocks, data, storage });
+				expect(blocks.dispatches).toBe(before);
+			});
+		});
+	});
+
+	test('a registration without the weight (an older copy of this module) is replaced (#417)', () => {
+		const old = Object.assign({}, buildNewBlockVariation('px', 'h4'), { attributes: { fontSizeUnit: 'px', tagName: 'h4' } });
+		const blocks = fakeBlocks([old]);
+		syncNewBlockVariation({ blocks, data: pxData, storage: memoryStorage({ [REMEMBERED_TAG_STORAGE_KEY]: 'h4' }) });
+		expect(registeredAttributes(blocks)).toEqual([[NEW_BLOCK_VARIATION_NAME, w({ fontSizeUnit: 'px', tagName: 'h4' })]]);
+	});
+
 	test('leaves variations of other code alone', () => {
 		const other = { name: 'someone-else', scope: ['block'], attributes: { tagName: 'h6' } };
 		const blocks = fakeBlocks([other]);
@@ -447,13 +506,13 @@ describe('syncNewBlockVariation', () => {
 		storage.setItem(REMEMBERED_TAG_STORAGE_KEY, 'h2');
 		syncNewBlockVariation({ blocks, data: remData, storage });
 		expect(blocks.variations[0]).toBe(other);
-		expect(registeredAttributes(blocks)).toEqual([['someone-else', { tagName: 'h6' }], [NEW_BLOCK_VARIATION_NAME, {}]]);
+		expect(registeredAttributes(blocks)).toEqual([['someone-else', { tagName: 'h6' }], [NEW_BLOCK_VARIATION_NAME, w({})]]);
 	});
 
 	test('storage that throws: as if nothing were remembered', () => {
 		const blocks = fakeBlocks();
 		expect(() => syncNewBlockVariation({ blocks, data: pxData, storage: throwingStorage })).not.toThrow();
-		expect(blocks.variations.map(shape)).toEqual([expected({ fontSizeUnit: 'px' })]);
+		expect(blocks.variations.map(shape)).toEqual([expected(w({ fontSizeUnit: 'px' }))]);
 	});
 
 	test('no variation API, or one that throws: returns null and does not throw', () => {
@@ -473,7 +532,7 @@ describe('syncNewBlockVariation', () => {
 		window.localStorage.setItem(REMEMBERED_TAG_STORAGE_KEY, 'h6');
 		try {
 			syncNewBlockVariation();
-			expect(blocks.variations.map((v) => v.attributes)).toEqual([{ fontSizeUnit: 'px', tagName: 'h6' }]);
+			expect(blocks.variations.map((v) => v.attributes)).toEqual([w({ fontSizeUnit: 'px', tagName: 'h6' })]);
 		} finally {
 			delete window.wp;
 		}
@@ -486,7 +545,7 @@ describe('rememberNewBlockTag', () => {
 		const storage = memoryStorage();
 		expect(rememberNewBlockTag('h4', { blocks, data: remData, storage })).toBe(true);
 		expect(storage.data[REMEMBERED_TAG_STORAGE_KEY]).toBe('h4');
-		expect(blocks.variations.map((v) => v.attributes)).toEqual([{ tagName: 'h4' }]);
+		expect(blocks.variations.map((v) => v.attributes)).toEqual([w({ tagName: 'h4' })]);
 	});
 
 	test('h1 keeps the remembered tag and the variation', () => {
@@ -496,7 +555,7 @@ describe('rememberNewBlockTag', () => {
 		const before = blocks.dispatches;
 		expect(rememberNewBlockTag('h1', { blocks, data: remData, storage })).toBe(false);
 		expect(storage.data[REMEMBERED_TAG_STORAGE_KEY]).toBe('h4');
-		expect(blocks.variations.map((v) => v.attributes)).toEqual([{ tagName: 'h4' }]);
+		expect(blocks.variations.map((v) => v.attributes)).toEqual([w({ tagName: 'h4' })]);
 		expect(blocks.dispatches).toBe(before);
 	});
 });
@@ -517,7 +576,7 @@ describe('installNewBlockVariation', () => {
 		const blocks = fakeBlocks();
 		const storage = memoryStorage({ [REMEMBERED_TAG_STORAGE_KEY]: 'p' });
 		installNewBlockVariation({ blocks, data: remData, storage, win: fakeWindow() });
-		expect(blocks.variations.map((v) => v.attributes)).toEqual([{ tagName: 'p' }]);
+		expect(blocks.variations.map((v) => v.attributes)).toEqual([w({ tagName: 'p' })]);
 	});
 
 	test('follows a pick made in another tab (storage event)', () => {
@@ -525,16 +584,16 @@ describe('installNewBlockVariation', () => {
 		const storage = memoryStorage();
 		const win = fakeWindow();
 		installNewBlockVariation({ blocks, data: remData, storage, win });
-		expect(registeredAttributes(blocks)).toEqual([[NEW_BLOCK_VARIATION_NAME, {}]]);
+		expect(registeredAttributes(blocks)).toEqual([[NEW_BLOCK_VARIATION_NAME, w({})]]);
 
 		storage.setItem(REMEMBERED_TAG_STORAGE_KEY, 'h3');
 		win.fire('storage', { key: REMEMBERED_TAG_STORAGE_KEY });
-		expect(registeredAttributes(blocks)).toEqual([[NEW_BLOCK_VARIATION_NAME, { tagName: 'h3' }]]);
+		expect(registeredAttributes(blocks)).toEqual([[NEW_BLOCK_VARIATION_NAME, w({ tagName: 'h3' })]]);
 
 		// storage.clear() in another tab: key null
 		delete storage.data[REMEMBERED_TAG_STORAGE_KEY];
 		win.fire('storage', { key: null });
-		expect(registeredAttributes(blocks)).toEqual([[NEW_BLOCK_VARIATION_NAME, {}]]);
+		expect(registeredAttributes(blocks)).toEqual([[NEW_BLOCK_VARIATION_NAME, w({})]]);
 	});
 
 	test('ignores other keys', () => {
@@ -544,7 +603,7 @@ describe('installNewBlockVariation', () => {
 		installNewBlockVariation({ blocks, data: remData, storage, win });
 		storage.setItem(REMEMBERED_TAG_STORAGE_KEY, 'h3');
 		win.fire('storage', { key: 'typography_stylist_hide_modal_tips' });
-		expect(registeredAttributes(blocks)).toEqual([[NEW_BLOCK_VARIATION_NAME, {}]]);
+		expect(registeredAttributes(blocks)).toEqual([[NEW_BLOCK_VARIATION_NAME, w({})]]);
 	});
 
 	test('a storage event while storage throws does not throw', () => {

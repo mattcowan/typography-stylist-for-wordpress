@@ -21,18 +21,21 @@
  * getItemFromVariation in @wordpress/block-editor). #248 uses that route for
  * the font size unit, and only one default variation can exist, so this
  * module builds the one variation that carries both: fontSizeUnit 'px' when
- * the site writes new sizes in px, and the remembered tag. Core keeps the
- * first variation of a name (getUniqueItemsByName), so a changed variation
- * is unregistered and registered again, which updates the inserter at once.
+ * the site writes new sizes in px, and the remembered tag. It also carries
+ * fontWeight '' (#417), so a new block shows at the weight the theme gives
+ * its tag instead of block.json's '400'. Core keeps the first variation of
+ * a name (getUniqueItemsByName), so a changed variation is unregistered and
+ * registered again, which updates the inserter at once.
  *
  * The inserter's "Most used" count: core counts an inserted block under
  * `typost/block/<name>` of the variation getActiveBlockVariation() finds for
  * its attributes, else under `typost/block`; the item of a default variation
  * reads `typost/block/<name>`. A variation with no isActive is never found,
  * so with #248's variation the count never rose. Here the variation is
- * registered on every site, always under one name, even with no attribute,
- * and its isActive matches every Typography Stylist block that no other
- * variation claims: each insert, transform and Convert to block counts
+ * registered on every site, always under one name, whatever its attributes,
+ * and its isActive (which does not test the weight, the tag or the unit)
+ * matches every Typography Stylist block that no other variation claims:
+ * each insert, transform and Convert to block counts
  * under the one key the inserter reads, whatever tag is remembered. An
  * extension's own variation of the block always wins (see
  * isNewBlockVariationActive), so its blocks show and count as before. The
@@ -55,6 +58,7 @@
  */
 
 var fontSizeUnits = require('./font-size-units.js');
+var themeLook = require('./theme-look.js');
 
 /**
  * The tags of the "Change heading level" menu, in menu order. The block
@@ -313,10 +317,19 @@ function isNewBlockVariationActive(blockAttributes, variationAttrs, blocksApi) {
 /**
  * The inserter variation for new blocks. Always one, under one name.
  *
- * Its attributes: fontSizeUnit 'px' when the site writes new sizes in px
- * (#248, buildNewBlockUnitVariation), and tagName when a tag other than h2
- * is remembered. With neither, it has no attribute and the new block gets
+ * Its attributes: fontWeight '' always (#417), fontSizeUnit 'px' when the
+ * site writes new sizes in px (#248, buildNewBlockUnitVariation), and
+ * tagName when a tag other than h2 is remembered. The other attributes are
  * block.json's defaults (rem, h2), as without a variation.
+ *
+ * fontWeight '' is no weight of its own, the value "Remove all styling" and
+ * a block made from an empty block store (theme-look.js): save.js and the
+ * editor write no font-weight for it, so the new block shows at the weight
+ * the theme gives its tag, like a core Heading, and the sidebar shows
+ * "Theme default". block.json keeps its '400' default, which also decides
+ * how a saved block with no stored weight parses; '' differs from it, so
+ * the serializer stores `"fontWeight":""`. Only blocks from the inserter
+ * get it: createBlock('typost/block') with no fontWeight still gives '400'.
  *
  * A remembered h2 adds nothing: it is the default, and the serializer does
  * not store an attribute that equals its default, so the block is the same.
@@ -330,7 +343,9 @@ function isNewBlockVariationActive(blockAttributes, variationAttrs, blocksApi) {
 function buildNewBlockVariation(unit, rememberedTag) {
 	var unitVariation = fontSizeUnits.buildNewBlockUnitVariation(unit);
 	var tag = isRememberableTag(rememberedTag) && rememberedTag !== DEFAULT_TAG ? rememberedTag : '';
-	var attributes = {};
+	var attributes = {
+		fontWeight: themeLook.THEME_LOOK_PLUGIN_ATTRIBUTES.fontWeight
+	};
 	if (unitVariation) {
 		Object.keys(unitVariation.attributes).forEach(function (key) {
 			attributes[key] = unitVariation.attributes[key];

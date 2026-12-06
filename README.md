@@ -253,7 +253,7 @@ The panel always offers “Convert to Typography Stylist Block” for a heading 
 3. Type your text in the block.
 4. Set the typography for the whole block in the sidebar. The sidebar has panels for these settings:
    - Font family
-   - Font weight (“Theme default” uses the weight that the theme gives the tag)
+   - Font weight (“Theme default” uses the weight that the theme gives the tag; a new block starts with it)
    - Font style
    - Font size (inherit, responsive (fluid), or fit to width)
    - Line height
