@@ -73,7 +73,7 @@ Method: each step of `docs/typography-property-checklist.md`, the function that 
 | 3 | Inline span (`data-*` + declaration, skipped under `hasActiveStyle`) | `apply-features.js` | **Partly data**: attribute name and value writer | The skip-under-style rule and the size/case special cases stay code. |
 | 3 | Block save | `save.js` | **Code, frozen** | Saved markup must not change; `save.js` and `deprecated.js` must not read a registry that can change. |
 | 3 | Deprecation check | `deprecated.js` | **Code, frozen** | |
-| 3 | Editor preview parity | `edit.js`, `qft-preview.js`, inline preview | **Code** | UI. |
+| 3 | Editor preview parity | `edit.js`, inline preview (the block's live preview was removed in #371) | **Code** | UI. |
 | 4 | Capture | `buildPropertiesFromState()` | **Data** for plain properties, a named function or group function for the rest | The proof did this for `letterSpacing`. |
 | 4 | Diff | `isStyleModified()` | **Data** (`compare` kind + `reportedOnly` flag) | The proof did this for `letterSpacing`. 16 of its 28 compares (the four spacing lengths counted one by one, the features list as one), or 13 of the 21 properties, run only when the state reports the key: one flag. |
 | 4 | Normalize | `normalizeApplyProperties()` | **Data** (`default`, or none for style-only keys) | The proof did this for `letterSpacing`. |

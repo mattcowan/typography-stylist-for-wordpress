@@ -1,17 +1,23 @@
 /**
- * Typography Stylist Block - live preview helpers for the Quick Feature
- * Toggles: a temporary span that previews spacing and size on the selected
- * text before the change is applied, and the cleanup that keeps it out of
- * saved content.
+ * Typography Stylist Block - Quick Feature Toggles helpers: the range that
+ * an apply wraps, and the cleanup of old live preview spans.
  *
- * Moved out of edit.js unchanged (#356). getRangeForOffsets and
- * applyPreviewStyles were closures inside Edit that read nothing from it, so
- * they live at module level now.
+ * Moved out of edit.js unchanged (#356). getRangeForOffsets was a closure
+ * inside Edit that read nothing from it, so it lives at module level now.
+ *
+ * The live preview (applyPreviewStyles, which wrapped the selection in a
+ * temporary span.typost-preview-temp and wrote it into the block content)
+ * was removed in #371: no control had called it since 1.2.0, when the
+ * controls started to apply their value directly. removePreviewSpans stays,
+ * because versions before 1.2.0 called the preview from the controls, so
+ * content saved by them can contain a preview span.
  */
 
 import { buildTextOffsetMap } from './utils';
 
-// Utility: Remove preview spans from content (prevents saving temporary preview state)
+// Utility: Remove preview spans from content. Versions before 1.2.0 could
+// save one (the live preview wrote it into the block content); no current
+// code writes it.
 const removePreviewSpans = (htmlContent) => {
 	if (!htmlContent) return htmlContent;
 
@@ -70,85 +76,4 @@ const getRangeForOffsets = (rootNode, startOffset, endOffset, docContext) => {
 	return range;
 };
 
-/**
- * Apply preview styling to selected text by wrapping with temporary span
- * Handles multiple concurrent preview properties (letter-spacing, line-height, font-size)
- *
- * @param {Object} params
- * @param {string} params.content - Current block content
- * @param {Object} params.selectionStart - Selection start position
- * @param {Object} params.selectionEnd - Selection end position
- * @param {string} params.clientId - Block client ID
- * @param {Object} params.styles - CSS styles to apply { 'letter-spacing': '0.05em', 'line-height': 2.0, ... }
- * @param {Function} params.setAttributes - Block setAttributes function
- * @param {Object} params.originalContentRef - Reference to original content before preview
- * @returns {boolean} - True if preview was applied successfully
- */
-const applyPreviewStyles = ({
-	content,
-	selectionStart,
-	selectionEnd,
-	clientId,
-	styles,
-	setAttributes,
-	originalContentRef
-}) => {
-	// Validation checks
-	if (!content || !selectionStart || !selectionEnd || !clientId) {
-		return false;
-	}
-
-	if (selectionStart.clientId !== clientId || selectionEnd.clientId !== clientId) {
-		return false;
-	}
-
-	const start = selectionStart.offset || 0;
-	const end = selectionEnd.offset || 0;
-
-	if (start === end) {
-		return false;
-	}
-
-	// Store original content if not already stored
-	if (!originalContentRef.current) {
-		originalContentRef.current = content;
-	}
-
-	// Parse ORIGINAL content (prevents nested preview spans)
-	const parser = new DOMParser();
-	const doc = parser.parseFromString(`<div>${originalContentRef.current}</div>`, 'text/html');
-	const container = doc.body.firstChild;
-
-	const range = getRangeForOffsets(container, start, end, doc);
-
-	if (!range) {
-		return false;
-	}
-
-	try {
-		const span = doc.createElement('span');
-		span.className = 'typost-preview-temp';
-
-		// Build style string from ALL active preview values
-		const styleString = Object.entries(styles)
-			.filter(([_, value]) => value !== null && value !== undefined && value !== '')
-			.map(([prop, value]) => `${prop}: ${value}`)
-			.join('; ');
-
-		if (styleString) {
-			span.style.cssText = styleString;
-		}
-
-		range.surroundContents(span);
-		const previewContent = container.innerHTML;
-		setAttributes({ content: previewContent });
-
-		return true;
-	} catch (e) {
-		// Range cannot be wrapped (e.g., intersects element boundaries)
-		// Silently fail for preview - user can still apply manually
-		return false;
-	}
-};
-
-export { removePreviewSpans, getRangeForOffsets, applyPreviewStyles };
+export { removePreviewSpans, getRangeForOffsets };

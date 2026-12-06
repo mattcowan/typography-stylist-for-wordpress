@@ -1,10 +1,11 @@
 /**
- * Quick Feature Toggles live preview helpers (qft-preview.js, moved out of
- * edit.js in #356): the temporary preview span, the range it wraps, and the
- * cleanup that keeps it out of saved content.
+ * Quick Feature Toggles helpers (qft-preview.js, moved out of edit.js in
+ * #356): the range an apply wraps, and the cleanup of the preview spans
+ * that versions before 1.2.0 could save. The live preview that wrote them
+ * (applyPreviewStyles) was removed in #371.
  */
 
-import { removePreviewSpans, getRangeForOffsets, applyPreviewStyles } from '../qft-preview';
+import { removePreviewSpans, getRangeForOffsets } from '../qft-preview';
 
 function parse(html) {
 	const doc = new DOMParser().parseFromString(`<div>${html}</div>`, 'text/html');
@@ -47,54 +48,39 @@ describe('getRangeForOffsets', () => {
 	});
 });
 
-describe('applyPreviewStyles', () => {
-	const base = (overrides) => ({
-		content: 'Hello Beautiful World',
-		selectionStart: { clientId: 'a', offset: 6 },
-		selectionEnd: { clientId: 'a', offset: 15 },
-		clientId: 'a',
-		styles: { 'letter-spacing': '0.05em', 'line-height': null, 'font-size': '' },
-		setAttributes: jest.fn(),
-		originalContentRef: { current: null },
-		...overrides,
+// The comments in qft-preview.js and edit.js say that no current code writes
+// a preview span, so removePreviewSpans only cleans old content (#371). Read
+// every source file of the block (tests and the build left out) and find a
+// writer: a class name set to typost-preview-temp, in JS or in markup.
+describe('preview span writers', () => {
+	const fs = require('fs');
+	const path = require('path');
+	const BLOCK = path.join(__dirname, '..');
+	const SKIP = new Set(['__tests__', '__mocks__', 'build', 'node_modules']);
+
+	const sources = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+		const full = path.join(dir, entry.name);
+		if (entry.isDirectory()) {
+			return SKIP.has(entry.name) ? [] : sources(full);
+		}
+		return /\.jsx?$/.test(entry.name) ? [{ name: path.relative(BLOCK, full), source: fs.readFileSync(full, 'utf8') }] : [];
 	});
 
-	it('wraps the selection in a preview span with the set styles only', () => {
-		const args = base();
-		expect(applyPreviewStyles(args)).toBe(true);
-		expect(args.setAttributes).toHaveBeenCalledWith({
-			content: 'Hello <span class="typost-preview-temp" style="letter-spacing: 0.05em;">Beautiful</span> World',
-		});
-		expect(args.originalContentRef.current).toBe('Hello Beautiful World');
+	const writers = (files) => files
+		.filter(({ source }) => /className\s*=\s*['"`][^'"`]*typost-preview-temp|class=\\?['"][^'"]*typost-preview-temp/.test(source))
+		.map(({ name }) => name);
+
+	it('no source file of the block writes a preview span', () => {
+		const files = sources(BLOCK);
+		expect(files.map((f) => f.name)).toEqual(expect.arrayContaining(['edit.js', 'qft-preview.js', path.join('qft', 'spacing-actions.js')]));
+		expect(writers(files)).toEqual([]);
 	});
 
-	it('previews from the original content, so spans never nest', () => {
-		const args = base({
-			content: 'Hello <span class="typost-preview-temp">Beautiful</span> World',
-			originalContentRef: { current: 'Hello Beautiful World' },
-			styles: { 'line-height': 2 },
-		});
-		applyPreviewStyles(args);
-		expect(args.setAttributes).toHaveBeenCalledWith({
-			content: 'Hello <span class="typost-preview-temp" style="line-height: 2;">Beautiful</span> World',
-		});
-	});
-
-	it('does nothing without an expanded selection in this block', () => {
-		[
-			base({ selectionEnd: { clientId: 'a', offset: 6 } }),
-			base({ selectionStart: { clientId: 'b', offset: 6 } }),
-			base({ content: '' }),
-			base({ selectionStart: null }),
-		].forEach((args) => {
-			expect(applyPreviewStyles(args)).toBe(false);
-			expect(args.setAttributes).not.toHaveBeenCalled();
-		});
-	});
-
-	it('fails quietly when the range cannot be wrapped', () => {
-		const args = base({ content: 'He<b>llo Beau</b>tiful World', selectionStart: { clientId: 'a', offset: 3 }, selectionEnd: { clientId: 'a', offset: 12 } });
-		expect(applyPreviewStyles(args)).toBe(false);
-		expect(args.setAttributes).not.toHaveBeenCalled();
+	it('finds a writer (control)', () => {
+		expect(writers([
+			{ name: 'a.js', source: "const span = doc.createElement('span');\nspan.className = 'typost-preview-temp';" },
+			{ name: 'b.js', source: 'const html = `<span class="typost-preview-temp">x</span>`;' },
+			{ name: 'c.js', source: "container.querySelectorAll('span.typost-preview-temp');" },
+		])).toEqual(['a.js', 'b.js']);
 	});
 });

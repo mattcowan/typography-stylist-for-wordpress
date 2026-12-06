@@ -242,9 +242,7 @@ export default function Edit({ attributes, setAttributes: setBlockAttributes, cl
 	const splitOnEnter = hasBlockSupport('typost/block', 'splitting', false);
 	const [previewText, setPreviewText] = useState('');
 	const [inlineLetterSpacing, setInlineLetterSpacing] = useState(0);
-	const [previewLetterSpacing, setPreviewLetterSpacing] = useState(0);
 	const [inlineLineHeight, setInlineLineHeight] = useState(0);
-	const [previewLineHeight, setPreviewLineHeight] = useState(0);
 	// Fit-relative per-selection controls (fontSize: "fit" only):
 	// scale is held as a percent (100 = no attribute), shift in em (0 = none)
 	const [inlineFitScale, setInlineFitScale] = useState(100);
@@ -263,10 +261,6 @@ export default function Edit({ attributes, setAttributes: setBlockAttributes, cl
 	const [inlineFontSizeMin, setInlineFontSizeMin] = useState(16);
 	const [inlineFontSizePreferred, setInlineFontSizePreferred] = useState(32);
 	const [inlineFontSizeMax, setInlineFontSizeMax] = useState(64);
-	const [previewFontSize, setPreviewFontSize] = useState('inherit');
-	const [previewFontSizeMin, setPreviewFontSizeMin] = useState(16);
-	const [previewFontSizePreferred, setPreviewFontSizePreferred] = useState(32);
-	const [previewFontSizeMax, setPreviewFontSizeMax] = useState(64);
 	const [inlineFontWeight, setInlineFontWeight] = useState('inherit');
 	const [inlineFontStyle, setInlineFontStyle] = useState('');
 	// Case of the selected text (#309): '' = Default (none on the text)
@@ -401,7 +395,9 @@ export default function Edit({ attributes, setAttributes: setBlockAttributes, cl
 		populateControlsFromDetectedStyles(detected);
 	}, [isPopoverOpen, selectionStart?.offset, selectionEnd?.offset, content, clientId]);
 
-	// Clean preview spans from content (prevents saving temporary preview state)
+	// Clean preview spans from content. No current code writes one; content
+	// saved by a version before 1.2.0, whose live preview wrote it into the
+	// block content, can still hold one (qft-preview.js)
 	useEffect(() => {
 		// Only clean if content has preview spans AND preview is not currently active
 		if (!content || !content.includes('typost-preview-temp')) return;
@@ -556,9 +552,6 @@ export default function Edit({ attributes, setAttributes: setBlockAttributes, cl
 		isPopoverOpen, setIsPopoverOpen, setPreviewText, originalContentRef, originalLetterSpacingRef, qftStateRef,
 		flushPendingApplies,
 		setInlineApplyNotice, setShowInlineResetConfirm, setShowFullResetConfirm,
-		previewLetterSpacing, setPreviewLetterSpacing, previewLineHeight, setPreviewLineHeight,
-		previewFontSize, setPreviewFontSize, previewFontSizeMin, setPreviewFontSizeMin,
-		previewFontSizePreferred, setPreviewFontSizePreferred, previewFontSizeMax, setPreviewFontSizeMax,
 		// Control values for the selection
 		inlineLetterSpacing, setInlineLetterSpacing, inlineLineHeight, setInlineLineHeight,
 		inlineFitScale, setInlineFitScale, inlineFitShift, setInlineFitShift,

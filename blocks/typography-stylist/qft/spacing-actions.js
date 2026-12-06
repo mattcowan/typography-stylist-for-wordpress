@@ -1,71 +1,41 @@
 /**
- * Typography Stylist Block - Quick Feature Toggles spacing and size preview.
+ * Typography Stylist Block - Quick Feature Toggles letter spacing and line
+ * height on the selection.
  *
  * Moved out of edit.js unchanged (#356). The functions were closures inside
  * Edit and are still rebuilt on every render: Edit calls this factory once
  * per render with the current values, so every function sees the same
  * values it saw before.
+ *
+ * The controls apply their value through the debounced appliers
+ * (hooks/use-debounced-appliers.js), which call applyLetterSpacingOnly and
+ * applyLineHeightOnly. The live preview handlers that no control called
+ * were removed in #371.
  */
 
-import { buildResponsiveClamp, getNewFontSizeUnit, removePropertyFromSelection, updateSpanPropertyInPlace, splitSpanAndApply, validateRangeMatchesSelection, applyOrMergeStyling, applyStylingSafeStringMethod } from '../utils';
-import { applyPreviewStyles, getRangeForOffsets } from '../qft-preview';
+import { removePropertyFromSelection, updateSpanPropertyInPlace, splitSpanAndApply, validateRangeMatchesSelection, applyOrMergeStyling, applyStylingSafeStringMethod } from '../utils';
+import { getRangeForOffsets } from '../qft-preview';
 
 /**
- * Live preview and apply of letter spacing and line height on the
- * selection, clearing them, and the responsive size preview.
+ * Apply letter spacing and line height to the selection, and clear them.
  *
  * @param {Object} ctx Edit's current values, state setters, refs and the
  *                     functions earlier factories returned (see edit.js).
- * @return {Object} handleLetterSpacingChange, clearLetterSpacing, handleLineHeightChange, clearLineHeight, applyLineHeightOnly, handleFontSizePreviewChange, applyLetterSpacingOnly
+ * @return {Object} clearLetterSpacing, clearLineHeight, applyLineHeightOnly, applyLetterSpacingOnly
  */
 export default function createSpacingActions(ctx) {
 	const {
-		capturedSelection, clientId, content, inlineLetterSpacing, inlineLineHeight,
-		inlineStylesAtSelection, originalContentRef, previewFontSize, previewFontSizeMax,
-		previewFontSizeMin, previewFontSizePreferred, previewLetterSpacing, previewLineHeight,
-		reportInlineApplyFailure, resolvedApplyRange, revertInlineControl, selectionEnd, selectionStart,
-		setAttributes, setInlineLetterSpacing, setInlineLineHeight, setPreviewLetterSpacing,
-		setPreviewLineHeight
+		capturedSelection, content, inlineLetterSpacing, inlineLineHeight,
+		inlineStylesAtSelection, originalContentRef,
+		reportInlineApplyFailure, resolvedApplyRange, revertInlineControl,
+		setAttributes, setInlineLetterSpacing, setInlineLineHeight
 	} = ctx;
-
-	// Handle letter spacing change with live preview
-	const handleLetterSpacingChange = (value) => {
-		setInlineLetterSpacing(value);
-		setPreviewLetterSpacing(value);
-
-		// Build styles object with ALL active preview values
-		const styles = {};
-
-		if (value !== 0) {
-			styles['letter-spacing'] = `${value / 1000}em`;
-		}
-
-		if (previewLineHeight !== 0) {
-			styles['line-height'] = previewLineHeight;
-		}
-
-		if (previewFontSize === 'responsive') {
-			const clampValue = buildResponsiveClamp(previewFontSizeMin, previewFontSizePreferred, previewFontSizeMax, getNewFontSizeUnit());
-			styles['font-size'] = clampValue;
-		}
-
-		applyPreviewStyles({
-			content,
-			selectionStart,
-			selectionEnd,
-			clientId,
-			styles,
-			setAttributes,
-			originalContentRef
-		});
-	};
 
 	// Clear letter spacing (reset to 0 and remove from content)
 	const clearLetterSpacing = () => {
 		if (!content || inlineLetterSpacing === 0) return;
 
 		setInlineLetterSpacing(0);
-		setPreviewLetterSpacing(0);
 
 		if (resolvedApplyRange) {
 			const result = removePropertyFromSelection(
@@ -81,44 +51,11 @@ export default function createSpacingActions(ctx) {
 		}
 	};
 
-	// Handle line height change with live preview
-	const handleLineHeightChange = (value) => {
-		setInlineLineHeight(value);
-		setPreviewLineHeight(value);
-
-		// Build styles object with ALL active preview values
-		const styles = {};
-
-		if (previewLetterSpacing !== 0) {
-			styles['letter-spacing'] = `${previewLetterSpacing / 1000}em`;
-		}
-
-		if (value !== 0) {
-			styles['line-height'] = value;
-		}
-
-		if (previewFontSize === 'responsive') {
-			const clampValue = buildResponsiveClamp(previewFontSizeMin, previewFontSizePreferred, previewFontSizeMax, getNewFontSizeUnit());
-			styles['font-size'] = clampValue;
-		}
-
-		applyPreviewStyles({
-			content,
-			selectionStart,
-			selectionEnd,
-			clientId,
-			styles,
-			setAttributes,
-			originalContentRef
-		});
-	};
-
 	// Clear line height (reset to 0 and remove from content)
 	const clearLineHeight = () => {
 		if (!content || inlineLineHeight === 0) return;
 
 		setInlineLineHeight(0);
-		setPreviewLineHeight(0);
 
 		if (resolvedApplyRange) {
 			const result = removePropertyFromSelection(
@@ -275,35 +212,6 @@ export default function createSpacingActions(ctx) {
 		}
 	};
 
-	// Handle font size preview change
-	const handleFontSizePreviewChange = (min, preferred, max) => {
-		const styles = {};
-
-		// Include letter-spacing if active
-		if (previewLetterSpacing !== 0) {
-			styles['letter-spacing'] = `${previewLetterSpacing / 1000}em`;
-		}
-
-		// Include line-height if active
-		if (previewLineHeight !== 0) {
-			styles['line-height'] = previewLineHeight;
-		}
-
-		// Calculate clamp() for font-size
-		const clampValue = buildResponsiveClamp(min, preferred, max, getNewFontSizeUnit());
-		styles['font-size'] = clampValue;
-
-		applyPreviewStyles({
-			content,
-			selectionStart,
-			selectionEnd,
-			clientId,
-			styles,
-			setAttributes,
-			originalContentRef
-		});
-	};
-
 	// Apply letter spacing only (no feature)
 	const applyLetterSpacingOnly = () => {
 		if (!content || inlineLetterSpacing === 0) return;
@@ -451,12 +359,9 @@ export default function createSpacingActions(ctx) {
 	};
 
 	return {
-		handleLetterSpacingChange,
 		clearLetterSpacing,
-		handleLineHeightChange,
 		clearLineHeight,
 		applyLineHeightOnly,
-		handleFontSizePreviewChange,
 		applyLetterSpacingOnly
 	};
 }
