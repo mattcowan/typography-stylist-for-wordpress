@@ -38,6 +38,7 @@ describe('icon sources', () => {
 		'block.svg', 'toolbar-t.svg', 'toolbar-g.svg', 'toolbar-p.svg',
 		'toolbar-h1.svg', 'toolbar-h2.svg', 'toolbar-h3.svg', 'toolbar-h4.svg',
 		'toolbar-h5.svg', 'toolbar-h6.svg', 'toolbar-paragraph.svg', 'toolbar-div.svg',
+		'toolbar-strip.svg',
 	];
 
 	it.each(files)('%s exists and holds path data', (name) => {
@@ -86,6 +87,7 @@ const INLINE_COPIES = [
 	['assets/js/block-editor.js', 'toolbar-t.svg'],
 	['glyphs-panel/assets/js/editor.js', 'toolbar-g.svg'],
 	['paragraph-styles/assets/js/editor.js', 'toolbar-p.svg'],
+	['blocks/typography-stylist/strip-styles/strip-styles-button.js', 'toolbar-strip.svg'],
 ];
 
 describe('inline copies match their source', () => {

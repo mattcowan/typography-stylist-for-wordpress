@@ -25,13 +25,17 @@ import { __ } from '@wordpress/i18n';
 import { isFlagEnabled } from '../../../assets/js/inline-editor/sanitize.js';
 
 /**
- * Toolbar icon: a "T" with an eraser. Draft artwork (#411); the final mark
- * may replace it.
+ * Toolbar icon: a plain (not swash) "T" with a small eraser. The "T" is
+ * outlined from Bookmania Regular, on the 256 grid of the swash "T", "G" and
+ * "P" (cap height y 20 to 236): plain text, as the button leaves it, beside
+ * the swash letters of the styling buttons. The eraser sits under the right
+ * arm, clear of the stem. Source: assets/images/icons/toolbar-strip.svg;
+ * assets/js/__tests__/icon-sources.test.js holds this copy to it.
  */
 const StripStylesIcon = () => (
-	<svg width={24} height={24} viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-		<path d="M4 4h12v2.5h-4.75V19h-2.5V6.5H4z" fill="currentColor" />
-		<path d="M17.6 11.4l3.9 3.9-4.2 4.2h-3.6l-1.9-1.9zm-3.3 6.6h2.4l.9-.9-1.8-1.8-1.6 1.6z" fill="currentColor" />
+	<svg width={24} height={24} viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+		<path d="M75.08 55.9C75.08 50.52 71.79 46.93 66.1 46.93C46.95 46.93 28.11 58.59 11.95 85.52L1.18 80.73L20.63 20L33.49 20C34.99 24.19 37.98 26.58 43.36 26.58L161.23 26.58C166.62 26.58 169.91 24.19 171.41 20L183.97 20L202.82 80.73L192.05 85.52C175.89 58.59 156.45 46.93 137 46.93C131.62 46.93 128.03 50.52 128.03 55.9L128.03 202.49C128.03 219.55 132.51 221.94 151.66 223.43L151.66 236L51.44 236L51.44 223.43C70.59 221.94 75.08 219.55 75.08 202.49L75.08 55.9Z" fill="currentColor" />
+		<path d="M216.8 171.2L248 202.4L214.4 236L185.6 236L170.4 220.8ZM190.4 224L209.6 224L216.8 216.8L202.4 202.4L189.6 215.2Z" fill="currentColor" />
 	</svg>
 );
 
