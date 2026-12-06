@@ -606,7 +606,13 @@ export default function renderQuickFeatureToggles(props) {
 						value={inlineLineHeight === 0 ? 1.5 : inlineLineHeight}
 						onChange={(value) => {
 							setInlineLineHeight(value);
-							if (value !== 0) {
+							if (value === 0) {
+								// 0 = no attribute (the slider's Reset):
+								// cancel any pending apply and remove it
+								// from the selection, as "Clear" does
+								debouncedApplyLineHeight.cancel();
+								clearLineHeight();
+							} else {
 								debouncedApplyLineHeight();
 							}
 						}}
@@ -641,7 +647,14 @@ export default function renderQuickFeatureToggles(props) {
 						value={inlineLetterSpacing}
 						onChange={(value) => {
 							setInlineLetterSpacing(value);
-							if (value !== 0) {
+							if (value === 0) {
+								// 0 = no attribute (the slider's Reset, or
+								// 0 typed or dragged to): cancel any pending
+								// apply and remove it from the selection, as
+								// "Clear" does
+								debouncedApplyLetterSpacing.cancel();
+								clearLetterSpacing();
+							} else {
 								debouncedApplyLetterSpacing();
 							}
 						}}
