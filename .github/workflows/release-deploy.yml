@@ -19,20 +19,32 @@ on:
   release:
     types: [published]
 
-permissions:
-  # Needed to upload the zip asset to the GitHub Release.
-  contents: write
+# No permissions by default; the one job below sets its own (#408).
+permissions: {}
 
 jobs:
   deploy:
     name: Build and deploy
     runs-on: ubuntu-latest
+    permissions:
+      # Needed to upload the zip asset to the GitHub Release: the two
+      # "Attach … zip to the GitHub Release" steps call `gh release upload`,
+      # a REST API call with GH_TOKEN. No step pushes to git or makes a git
+      # tag (#408).
+      # The WordPress.org deploy uses the SVN secrets, not this token.
+      contents: write
     steps:
       - uses: actions/checkout@v7
         with:
           # The version guard compares each module's assets/ with the
           # previous stable tag, so it needs history and tags (#287).
           fetch-depth: 0
+          # No later step needs git with authentication (#408): the version
+          # guard only reads local history, the WordPress.org deploy commits
+          # to SVN with its own secrets (it copies the files with rsync and
+          # .distignore, which leaves out .git), and `gh release upload`
+          # authenticates with GH_TOKEN.
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: 24

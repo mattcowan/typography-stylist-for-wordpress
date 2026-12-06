@@ -16,12 +16,23 @@ on:
   pull_request:
   workflow_dispatch:
 
+# Every job only reads (#408): no job pushes, tags, comments or writes
+# through the GitHub API. setup-node and setup-php use the token only to read
+# public repositories, and the npm cache and the zip artifact use the
+# runner's own Actions token, not GITHUB_TOKEN.
+permissions:
+  contents: read
+
 jobs:
   js-tests:
     name: JavaScript tests (Jest)
     runs-on: ubuntu-latest
     steps:
+      # No later step needs git with authentication, so the token is not
+      # kept while the job installs packages and runs the pull request's code.
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           # @wordpress/scripts 36 needs ^22.22.2 || ^24.15.0 || >=26 (#256).
@@ -38,7 +49,11 @@ jobs:
     name: PHP tests (PHPUnit / Brain Monkey)
     runs-on: ubuntu-latest
     steps:
+      # No later step needs git with authentication: the WordPress clone
+      # below is of a public repository, into another folder.
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.2'
@@ -68,6 +83,10 @@ jobs:
           # PRs compares with the previous stable tag, and the default
           # shallow checkout has no tags (#287).
           fetch-depth: 0
+          # The checkout fetches the history and tags itself. The version
+          # check then only reads them (git tag, diff, ls-tree, show), so no
+          # later step needs git with authentication.
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: 24

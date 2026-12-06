@@ -20,12 +20,23 @@ name: WP.org Readme/Assets Sync
 on:
   workflow_dispatch:
 
+# Read-only (#408): the job only checks out the repository. The 10up action
+# commits to WordPress.org SVN with the SVN secrets and never uses the GitHub
+# token.
+permissions:
+  contents: read
+
 jobs:
   sync:
     name: Sync readme and assets to wp.org
     runs-on: ubuntu-latest
     steps:
+      # No later step needs git with authentication: with IGNORE_OTHER_FILES
+      # the action runs no git command at all (it copies readme.txt and
+      # .wordpress-org/ into its SVN checkout).
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: 10up/action-wordpress-plugin-asset-update@stable
         env:
           SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
