@@ -25,7 +25,8 @@ import { removePreviewSpans } from '../qft-preview';
  * @param {boolean}  args.isPopoverOpen        Whether the QFT modal is open
  * @param {Function} args.setAttributes        Block setAttributes
  * @param {Function} args.setCapturedSelection Sets the captured selection
- * @param {Object}   args.originalContentRef   Content saved before a live preview
+ * @param {Object}   args.originalContentRef   Content saved before a live preview (no current
+ *                                             code sets it since #371)
  */
 export default function useInsertContent({ content, capturedSelection, selectionStart, selectionEnd, clientId, isPopoverOpen, setAttributes, setCapturedSelection, originalContentRef }) {
 	// Extension hook: Listen for content insertion from extensions (e.g., Glyphs Panel)

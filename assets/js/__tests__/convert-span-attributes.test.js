@@ -298,14 +298,16 @@ describe('partial Convert with no setting (#473)', () => {
 	});
 
 	// An explicit weight clear (PR #194 re-review) still reaches the
-	// enclosing span when nothing else is set: the clear is the change
-	test('text with tags: a weight clear alone clears the enclosing span and adds no span', () => {
+	// enclosing span when nothing else is set: the clear is the change. It
+	// clears the selected text only; the rest of the span keeps the weight
+	// (#573 review)
+	test('text with tags: a weight clear alone clears the selected part of the enclosing span and adds no span', () => {
 		const html = 'Moonlit <span class="typost-styled" data-fontweight="700" style="font-weight: 700">garden party</span>';
 		const cleared = utils.removePropertyFromSelection(html, 8, 14, 'data-fontweight', 'font-weight');
 		expect(cleared.success).toBe(true);
 		const content = convert(Object.assign({ existingContent: html, fullText: 'Moonlit garden party', start: 8, end: 14, clearWeight: true }, NONE));
 		expect(content).toBe(cleared.content);
-		expect(content).not.toContain('700');
+		expect(content).toBe('Moonlit garden<span class="typost-styled" data-fontweight="700" style="font-weight: 700"> party</span>');
 		// The shared applier is not called
 		const shared = {
 			removePropertyFromSelection: jest.fn(() => ({ success: true, content: 'cleared' })),

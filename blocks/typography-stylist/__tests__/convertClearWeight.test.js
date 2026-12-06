@@ -6,8 +6,9 @@
  * property from an enclosing one. When an extension asked for the weight to
  * be cleared (a falsy fontWeight on typost-apply-block-properties), the
  * convert path now runs the selection through removePropertyFromSelection
- * first, so the stored weight leaves the enclosing span and does not stay in
- * force around the converted text. This pins the two shared helpers in that
+ * first, so the stored weight leaves the selected part of the enclosing span
+ * and does not stay in force around the converted text (the text outside the
+ * selection keeps it, #573 review). This pins the two shared helpers in that
  * order; the component itself is a closure over wp.* globals.
  */
 const { removePropertyFromSelection, applyStylingSafeStringMethod } = require('../utils.js');
@@ -24,17 +25,22 @@ describe('partial conversion after a weight clear (PR #194 re-review)', () => {
 		expect(applied.content).toContain('font-weight: 700');
 	});
 
-	test('with the clear step both the attribute and the declaration are gone', () => {
+	// The clear is for the selection only: the text before it in the same
+	// span keeps the weight, in a copy of the span (#573 review)
+	test('with the clear step the selected text has neither the attribute nor the declaration', () => {
 		const cleared = removePropertyFromSelection(content, start, end, 'data-fontweight', 'font-weight');
 		expect(cleared.success).toBe(true);
-		expect(cleared.content).not.toContain('data-fontweight');
-		expect(cleared.content).not.toContain('font-weight');
+		expect(cleared.content).toBe('A <span class="typost-styled" data-fontweight="700" style="font-weight: 700">bold </span>text end');
 
 		const applied = applyStylingSafeStringMethod(cleared.content, start, end, { 'data-features': 'liga' }, 'font-feature-settings: "liga" 1');
 		expect(applied.success).toBe(true);
-		expect(applied.content).not.toContain('data-fontweight');
-		expect(applied.content).not.toContain('font-weight');
-		expect(applied.content).toContain('data-features="liga"');
+		const ligaHost = document.createElement('div');
+		ligaHost.innerHTML = applied.content;
+		const liga = ligaHost.querySelector('[data-features="liga"]');
+		expect(liga.textContent).toBe('text');
+		expect(liga.closest('[data-fontweight]')).toBeNull();
+		expect(liga.getAttribute('style')).not.toContain('font-weight');
+		expect(ligaHost.querySelector('[data-fontweight="700"]').textContent).toBe('bold ');
 		const host = document.createElement('div');
 		host.innerHTML = applied.content;
 		expect(host.textContent).toBe('A bold text end');
@@ -54,12 +60,14 @@ describe('partial conversion after a weight clear (PR #194 re-review)', () => {
 		expect(host.textContent).toBe('AlphaBeta');
 	});
 
-	test('a selection ending on a trailing break inside a weighted span clears it', () => {
+	test('a selection of the trailing break inside a weighted span clears the break only', () => {
 		const html = '<span class="typost-styled" data-fontweight="700" style="font-weight: 700">Bold<br></span>Next';
 		// "Bold" + the break = offsets 0..5
 		const cleared = removePropertyFromSelection(html, 4, 5, 'data-fontweight', 'font-weight');
 		expect(cleared.success).toBe(true);
-		expect(cleared.content).not.toContain('data-fontweight');
+		expect(cleared.content).toBe('<span class="typost-styled" data-fontweight="700" style="font-weight: 700">Bold</span><br>Next');
+		// The whole span selected: all of it is cleared
+		expect(removePropertyFromSelection(html, 0, 5, 'data-fontweight', 'font-weight').content).toBe('Bold<br>Next');
 	});
 
 	test('the shared-utils global exposes the removal helper for the inline editor', () => {

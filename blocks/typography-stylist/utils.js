@@ -2496,8 +2496,108 @@ export function removePropertyFromSpan(span, dataAttribute, styleProperty) {
 }
 
 /**
+ * The DOM position of a RichText offset inside an element, as a Range
+ * boundary point (node, offset).
+ *
+ * The point is lifted out of every element that starts or ends exactly
+ * there, up to `root`: a split there then makes no empty copy of such an
+ * element. A <br> takes one position, as in buildBreakOffsetMap().
+ *
+ * @param {Element} root    Element the point must stay inside.
+ * @param {Array}   entries Text and break entries of `root` (start, end, node).
+ * @param {number}  offset  RichText offset.
+ * @return {Array|null} [node, offset], or null when no entry reaches the offset.
+ */
+function boundaryPointAtOffset(root, entries, offset) {
+	let point = null;
+	for (const entry of entries) {
+		if (entry.node.nodeType === Node.TEXT_NODE) {
+			if (offset >= entry.start && offset <= entry.end) {
+				point = [entry.node, offset - entry.start];
+				break;
+			}
+		} else if (offset === entry.start || offset === entry.end) {
+			const index = Array.prototype.indexOf.call(entry.node.parentNode.childNodes, entry.node);
+			point = [entry.node.parentNode, offset === entry.start ? index : index + 1];
+			break;
+		}
+	}
+	if (!point) {
+		return null;
+	}
+	let [node, at] = point;
+	while (node !== root && node.parentNode) {
+		const length = node.nodeType === Node.TEXT_NODE ? node.data.length : node.childNodes.length;
+		if (at !== 0 && at !== length) {
+			break;
+		}
+		const index = Array.prototype.indexOf.call(node.parentNode.childNodes, node);
+		at = at === 0 ? index : index + 1;
+		node = node.parentNode;
+	}
+	return [node, at];
+}
+
+/**
+ * Split a span at the selection edges, so that the span itself holds only
+ * the selected part.
+ *
+ * The text before `startOffset` and after `endOffset` moves into shallow
+ * copies of the span (same attributes and style), placed before and after
+ * it. A child element that crosses an edge is copied to both sides by the
+ * Range (as splitSpanAndApply() keeps a child whole on one side, it refuses
+ * that case; a removal must not). Text stays text: nothing is rebuilt from
+ * an HTML string.
+ *
+ * @param {Element}  span        A span.typost-styled inside `container`.
+ * @param {Element}  container   Root of the content.
+ * @param {Document} doc         Document that owns `container`.
+ * @param {number}   startOffset Selection start (RichText offset).
+ * @param {number}   endOffset   Selection end (RichText offset).
+ */
+function splitSpanToSelection(span, container, doc, startOffset, endOffset) {
+	const entries = buildTextOffsetMap(container, doc)
+		.concat(buildBreakOffsetMap(container, doc))
+		.filter(({ node }) => span.contains(node))
+		.sort((a, b) => a.start - b.start);
+	if (!entries.length) {
+		return;
+	}
+	const spanStart = entries[0].start;
+	const spanEnd = entries[entries.length - 1].end;
+
+	// After first: the part before keeps its offsets
+	if (endOffset < spanEnd) {
+		const point = boundaryPointAtOffset(span, entries, endOffset);
+		if (point) {
+			const range = doc.createRange();
+			range.setStart(point[0], point[1]);
+			range.setEnd(span, span.childNodes.length);
+			const copy = span.cloneNode(false);
+			copy.appendChild(range.extractContents());
+			span.parentNode.insertBefore(copy, span.nextSibling);
+		}
+	}
+	if (startOffset > spanStart) {
+		const point = boundaryPointAtOffset(span, entries, startOffset);
+		if (point) {
+			const range = doc.createRange();
+			range.setStart(span, 0);
+			range.setEnd(point[0], point[1]);
+			const copy = span.cloneNode(false);
+			copy.appendChild(range.extractContents());
+			span.parentNode.insertBefore(copy, span);
+		}
+	}
+}
+
+/**
  * Remove specific property from selected text's spans
  * Unwraps spans that have no remaining attributes
+ *
+ * A span that the selection covers only in part is split first
+ * (splitSpanToSelection): the text outside the selection keeps the
+ * property, in a copy of the span with the same attributes and style.
  *
  * A collapsed range (startOffset === endOffset) removes the property from
  * the span at the caret — walking up to the ancestor that carries it —
@@ -2580,6 +2680,14 @@ export function removePropertyFromSelection(htmlContent, startOffset, endOffset,
 				}
 			}
 		}
+
+		// Keep the property on the text outside the selection. Outer spans
+		// first: a split of an outer span leaves an inner span's original
+		// element inside the selected part, with its outside text in the
+		// copies, so the inner span's split then finds only what is left.
+		Array.from(spansAtSelection)
+			.sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
+			.forEach((span) => splitSpanToSelection(span, container, doc, startOffset, endOffset));
 	}
 
 	// Remove property from each span found in selection
@@ -4638,9 +4746,9 @@ function buildDetachedSpanValues(props, unit) {
  * values (its span still loses those data attributes), and a span left with
  * nothing is unwrapped.
  *
- * Like removePropertyFromSelection(), a style span that reaches past the
- * selection is detached as a whole. It looks the same afterwards. One
- * exception: in a fit-to-width block the written data-fontsize is ignored
+ * A style span that reaches past the selection is detached as a whole
+ * (removePropertyFromSelection() splits such a span instead; this does
+ * not). It looks the same afterwards. One exception: in a fit-to-width block the written data-fontsize is ignored
  * (style.css), as every inline size is there, while the style's class size
  * was not.
  *

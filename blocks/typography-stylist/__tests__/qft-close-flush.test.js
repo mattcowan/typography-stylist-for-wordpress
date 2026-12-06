@@ -106,9 +106,8 @@ describe('handlePopoverClose()', () => {
 			setAttributes: setter('setAttributes'),
 		};
 		[
-			'setInlineLetterSpacing', 'setPreviewLetterSpacing', 'setInlineLineHeight', 'setPreviewLineHeight',
-			'setInlineFitScale', 'setInlineFitShift', 'setPreviewFontSize', 'setPreviewFontSizeMin',
-			'setPreviewFontSizePreferred', 'setPreviewFontSizeMax', 'setInlineFontWeight', 'setInlineFontFamily',
+			'setInlineLetterSpacing', 'setInlineLineHeight',
+			'setInlineFitScale', 'setInlineFitShift', 'setInlineFontWeight', 'setInlineFontFamily',
 			'setInlineFontSize', 'setInlineFontSizeMin', 'setInlineFontSizePreferred', 'setInlineFontSizeMax',
 			'setInlineApplyNotice', 'setCapturedSelection', 'setIsPopoverOpen',
 		].forEach((name) => {

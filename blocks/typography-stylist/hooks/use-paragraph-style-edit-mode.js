@@ -22,7 +22,8 @@ import { useRef, useEffect } from '@wordpress/element';
  * @param {Object}   args
  * @param {string}   args.clientId             The block's clientId.
  * @param {Function} args.cancelPendingApplies Drops the debounced applies (useDebouncedAppliers).
- * @param {Object}   args.originalContentRef   The QFT preview's saved content (a hover preview).
+ * @param {Object}   args.originalContentRef   Content saved before a QFT live preview (no current
+ *                                             code sets it since #371).
  * @param {Function} args.redetect             Fills the QFT controls from the text at the
  *                                             selection, after the restore has rendered.
  */
@@ -39,8 +40,9 @@ export default function useParagraphStyleEditMode({ clientId, cancelPendingAppli
 				return;
 			}
 			// Before the restore: a debounced change that ran after it would
-			// write a staged value back, and a hover preview would put its
-			// saved content back over the restored one
+			// write a staged value back, and a value left in
+			// originalContentRef would put old content back over the
+			// restored one
 			if (typeof latest.cancelPendingApplies === 'function') {
 				latest.cancelPendingApplies();
 			}

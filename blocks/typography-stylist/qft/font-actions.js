@@ -26,8 +26,7 @@ export default function createFontActions(ctx) {
 		resolvedApplyRange, revertInlineControl, setAttributes, setInlineCaseFromStyle,
 		setInlineFakeSmallCaps, setInlineFontFamily, setInlineFontSize, setInlineFontSizeMax,
 		setInlineFontSizeMin, setInlineFontSizePreferred, setInlineFontStyle, setInlineFontWeight,
-		setInlineTextCase, setPreviewFontSize, setPreviewFontSizeMax, setPreviewFontSizeMin,
-		setPreviewFontSizePreferred
+		setInlineTextCase
 	} = ctx;
 
 	// Reset font family (remove from content)
@@ -233,12 +232,6 @@ export default function createFontActions(ctx) {
 				setAttributes({ content: newContent });
 				// CRITICAL: Clear originalContentRef so popover close doesn't restore old content
 				originalContentRef.current = null;
-
-				// Clear preview state after applying
-				setPreviewFontSize('inherit');
-				setPreviewFontSizeMin(inlineFontSizeMin);
-				setPreviewFontSizePreferred(inlineFontSizePreferred);
-				setPreviewFontSizeMax(inlineFontSizeMax);
 
 				// Note: Re-detection handled by useEffect, no manual reset needed
 			}
