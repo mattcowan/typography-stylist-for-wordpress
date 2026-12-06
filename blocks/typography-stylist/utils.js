@@ -4747,8 +4747,8 @@ function buildDetachedSpanValues(props, unit) {
  * nothing is unwrapped.
  *
  * A style span that reaches past the selection is detached as a whole
- * (removePropertyFromSelection() splits such a span instead; this does not). It looks the same afterwards. One
- * exception: in a fit-to-width block the written data-fontsize is ignored
+ * (removePropertyFromSelection() splits such a span instead; this does
+ * not). It looks the same afterwards. One exception: in a fit-to-width block the written data-fontsize is ignored
  * (style.css), as every inline size is there, while the style's class size
  * was not.
  *
