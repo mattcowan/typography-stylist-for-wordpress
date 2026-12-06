@@ -24,12 +24,17 @@ jest.mock(
 import {
 	HEADING_LEVEL_ICON_PATHS,
 	HEADING_LEVEL_ICON_VIEWBOX,
+	HEADING_LEVEL_ICON_WIDTH,
 	renderHeadingLevelIcon,
 	getHeadingLevels,
 	findHeadingLevel,
 	getHeadingLevelButton
 } from '../heading-levels';
-import renderHeadingLevelToolbar, { buildHeadingLevelControls } from '../components/heading-level-toolbar';
+import renderHeadingLevelToolbar, {
+	buildHeadingLevelControls,
+	returnFocusToHeadingLevelButton,
+	HEADING_LEVEL_TOGGLE_ATTRIBUTE
+} from '../components/heading-level-toolbar';
 
 const { HEADING_LEVEL_TAGS, REMEMBERED_TAG_STORAGE_KEY } = require('../../../assets/js/new-block-tag.js');
 
@@ -98,12 +103,14 @@ describe('the tag list', () => {
 });
 
 describe('renderHeadingLevelIcon', () => {
-	test.each(HEADING_LEVEL_TAGS)('%s: a 24 x 24 SVG in currentColor, hidden from the accessibility tree', (tag) => {
+	test.each(HEADING_LEVEL_TAGS)('%s: a 40 x 24 SVG in currentColor, hidden from the accessibility tree', (tag) => {
 		const tree = create(renderHeadingLevelIcon(tag)).toJSON();
 		expect(tree.type).toBe('svg');
 		expect(tree.props).toEqual(expect.objectContaining({
-			width: 24,
+			width: 40,
 			height: 24,
+			// core's Icon overwrites width and height with 24; the style keeps 40
+			style: { width: 40, height: 24 },
 			viewBox: HEADING_LEVEL_ICON_VIEWBOX,
 			'aria-hidden': 'true',
 			focusable: 'false'
@@ -114,8 +121,11 @@ describe('renderHeadingLevelIcon', () => {
 		expect(tree.children[0].props.d).toBe(HEADING_LEVEL_ICON_PATHS[tag]);
 	});
 
-	test('the viewBox is the one of the "T", "G" and "P"', () => {
-		expect(HEADING_LEVEL_ICON_VIEWBOX).toBe('0 0 256 256');
+	// Same 256-unit height as the "T", "G" and "P" (so the same scale at 24px
+	// high), wider: a swash "H" with a digit does not fit a square
+	test('the viewBox has the height of the "T", "G" and "P", and the width of the 40px icon', () => {
+		expect(HEADING_LEVEL_ICON_VIEWBOX).toBe('0 0 427 256');
+		expect(HEADING_LEVEL_ICON_WIDTH).toBe(Math.round((24 * 427) / 256));
 	});
 
 	// The source of each icon is a file in assets/images/icons/, as for the
@@ -241,6 +251,96 @@ describe('renderHeadingLevelToolbar', () => {
 		expect(pathOf(menu.props.icon)).toBe(HEADING_LEVEL_ICON_PATHS.h4);
 		expect(menu.props.menuProps).toEqual({ 'aria-label': 'Change heading level' });
 		expect(menu.props.controls).toHaveLength(8);
+	});
+
+	test('the button carries the attribute that focus uses to find it after a pick (#426)', () => {
+		const menu = renderHeadingLevelToolbar({ tagName: 'h2', setAttributes: () => {} }).props.children;
+		expect(menu.props.toggleProps).toEqual({ [HEADING_LEVEL_TOGGLE_ATTRIBUTE]: '' });
+	});
+});
+
+// #426: on WordPress before 7.2, a new tag gives RichText a new element, and
+// its selection write moves focus into the canvas iframe in Firefox
+describe('returnFocusToHeadingLevelButton', () => {
+	let iframe;
+	let toggle;
+	let other;
+
+	beforeEach(() => {
+		document.body.innerHTML = '';
+		iframe = document.createElement('iframe');
+		iframe.setAttribute('name', 'editor-canvas');
+		toggle = document.createElement('button');
+		toggle.setAttribute(HEADING_LEVEL_TOGGLE_ATTRIBUTE, '');
+		other = document.createElement('button');
+		document.body.append(iframe, toggle, other);
+	});
+
+	afterEach(() => {
+		jest.useRealTimers();
+		document.body.innerHTML = '';
+	});
+
+	test('focus in the canvas iframe goes back to the button', () => {
+		iframe.focus();
+		expect(document.activeElement).toBe(iframe);
+		expect(returnFocusToHeadingLevelButton(document)).toBe(true);
+		expect(document.activeElement).toBe(toggle);
+	});
+
+	test('a button that ignores focus() until the canvas text is blurred (Firefox 157) gets focus', () => {
+		const text = iframe.contentDocument.createElement('div');
+		text.tabIndex = 0;
+		iframe.contentDocument.body.append(text);
+		iframe.focus();
+		text.focus();
+		expect(iframe.contentDocument.activeElement).toBe(text);
+		const realFocus = toggle.focus.bind(toggle);
+		let textBlurred = false;
+		text.addEventListener('blur', () => {
+			textBlurred = true;
+		});
+		// Firefox still records the button as focused and ignores focus() on
+		// it while the canvas text holds focus
+		toggle.focus = (options) => (textBlurred ? realFocus(options) : undefined);
+		expect(returnFocusToHeadingLevelButton(document)).toBe(true);
+		expect(textBlurred).toBe(true);
+		expect(document.activeElement).toBe(toggle);
+	});
+
+	test('focus anywhere else stays where it is', () => {
+		other.focus();
+		expect(returnFocusToHeadingLevelButton(document)).toBe(false);
+		expect(document.activeElement).toBe(other);
+		document.activeElement.blur();
+		expect(returnFocusToHeadingLevelButton(document)).toBe(false);
+		expect(document.activeElement).toBe(document.body);
+	});
+
+	test('no button, or a disabled one: nothing moves', () => {
+		iframe.focus();
+		toggle.disabled = true;
+		expect(returnFocusToHeadingLevelButton(document)).toBe(false);
+		toggle.remove();
+		expect(returnFocusToHeadingLevelButton(document)).toBe(false);
+		expect(document.activeElement).toBe(iframe);
+	});
+
+	test('no document: nothing happens', () => {
+		expect(returnFocusToHeadingLevelButton({})).toBe(false);
+	});
+
+	test('a pick checks focus after it is applied, and again a moment later', () => {
+		jest.useFakeTimers();
+		buildHeadingLevelControls('h2', () => {})[3].onClick();
+		// The tag change moves focus into the canvas after the pick
+		iframe.focus();
+		jest.advanceTimersByTime(0);
+		expect(document.activeElement).toBe(toggle);
+		// A second move inside the delay is caught too
+		iframe.focus();
+		jest.advanceTimersByTime(80);
+		expect(document.activeElement).toBe(toggle);
 	});
 });
 

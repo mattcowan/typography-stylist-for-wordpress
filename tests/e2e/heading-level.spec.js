@@ -107,10 +107,11 @@ test.describe('Typography Stylist block - heading level button', () => {
 		expect(await page.evaluate(() => wp.blocks.createBlock('typost/block', {}).attributes.tagName)).toBe('h2');
 	});
 
-	// #426: a run on an earlier WordPress saw Firefox move focus into the
-	// canvas after a keyboard pick. On WordPress 7.2 focus returns to the
-	// button in both browsers; this keeps it so. Tagged @firefox, so the
-	// firefox-focus project runs it too.
+	// #426: on WordPress before 7.2, the tag change gives RichText a new
+	// element, and its selection write moves focus into the canvas in
+	// Firefox (fixed in Gutenberg #82581, WordPress 7.2). The menu puts focus
+	// back on the button (returnFocusToHeadingLevelButton). Tagged @firefox,
+	// so the firefox-focus project runs it too.
 	test('a keyboard pick leaves focus on the button @firefox', async ({ page }) => {
 		const id = await insertBlock(page, { content: 'Keyboard pick' });
 		const text = page.frameLocator('iframe[name="editor-canvas"]').locator(`[data-block="${id}"] [contenteditable="true"], [data-block="${id}"][contenteditable="true"]`).first();

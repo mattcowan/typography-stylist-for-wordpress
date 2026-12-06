@@ -47,22 +47,26 @@ describe('icon sources', () => {
 	// The reviewer's point: a contributor copies the markup out of one of these
 	// files into a new component. Whatever they copy has to already be correct,
 	// which means carrying the same attributes as the inline copies.
+	// The heading level icons are 40 × 24 on a 427 × 256 viewBox: the same
+	// 256 height (and scale) as the others, wider (see heading-levels.js).
+	const isHeadingLevel = (name) => /^toolbar-(h[1-6]|paragraph|div)\.svg$/.test(name);
+
 	it.each(files)('%s carries the attributes the inline copies carry', (name) => {
 		const svg = fs.readFileSync(path.join(ICONS, name), 'utf8');
 		const tag = svg.match(/<svg[^>]*>/)[0];
 
-		expect(tag).toContain('viewBox="0 0 256 256"');
-		expect(tag).toContain('width="24"');
+		expect(tag).toContain(isHeadingLevel(name) ? 'viewBox="0 0 427 256"' : 'viewBox="0 0 256 256"');
+		expect(tag).toContain(isHeadingLevel(name) ? 'width="40"' : 'width="24"');
 		expect(tag).toContain('height="24"');
 		expect(tag).toContain('aria-hidden="true"');
 		expect(tag).toContain('focusable="false"');
 		expect(svg).toContain('fill="currentColor"');
 	});
 
-	it('all icons share one 256x256 grid', () => {
+	it('all icons share one 256-unit height', () => {
 		files.forEach((name) => {
 			const svg = fs.readFileSync(path.join(ICONS, name), 'utf8');
-			expect(svg).toContain('viewBox="0 0 256 256"');
+			expect(svg).toMatch(/viewBox="0 0 (256|427) 256"/);
 		});
 	});
 });
