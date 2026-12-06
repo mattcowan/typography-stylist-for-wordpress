@@ -262,6 +262,21 @@ WordPress copies the class and the colors, and the plugin's filter removes
 them. The clear confirmation option and the size unit are set in the page
 only. It runs in Chromium only.
 
+### `new-block-weight.spec.js` — #417
+
+A Typography Stylist block from the main inserter and from the slash
+command stores `fontWeight: ''` and no other weight, on a rem site and on a
+px site with Heading 4 remembered (the unit is set in the page's
+`typostData` only). Its computed weight equals that of a core block with
+the same tag, the sidebar's Font Weight select shows "Theme default", and
+`createBlock('typost/block')` with no weight still gives `'400'`. A third
+test picks, in the Quick Feature Toggles, a font with no face for the
+weight the new block renders at, and expects the Boldguard warning on the
+weight select ("Inherit from block"). It skips when the theme shows
+Heading 2 at 300 or 400. The font is added to `typostData` in the page.
+Each test works on its own draft and puts back the remembered tag it
+found. It runs in Chromium only.
+
 ### `convert-size-defaults.spec.js` — #421
 
 "Convert to Typography Stylist Block" in the inline dialog with a caret

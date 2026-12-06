@@ -9,7 +9,9 @@
  * editor has a copy, getWeightFaceHelp() in
  * assets/js/inline-editor/feature-options.js, because each build calls __()
  * in its own bundle; assets/js/__tests__/weight-face-help.test.js holds the
- * two to the same text.
+ * two to the same text. getInheritedWeight() gives the weight the Quick
+ * Feature Toggles check for "Inherit from block" (no copy: the inline
+ * editor has no such option).
  */
 
 import { __, sprintf } from '@wordpress/i18n';
@@ -42,6 +44,36 @@ export function getFontStyleHelp(fontId, fontIdMap, fontStyle, data) {
 		return __('This font has no italic face. The page shows the upright face.', 'typography-stylist') + ' ' + __('To add semantic emphasis that screen readers can announce, use the editor’s Italic button instead.', 'typography-stylist');
 	}
 	return base + ' ' + __('While Boldguard is on, a font with no italic face shows the upright face.', 'typography-stylist');
+}
+
+/**
+ * The weight that selected text set to "Inherit from block" renders at, for
+ * the Boldguard check of the Quick Feature Toggles (#417).
+ *
+ * The block's fontWeight when it has one. A block with no weight of its own
+ * (fontWeight '': every new block from the inserter, and a block after
+ * "Remove all styling") renders at the weight the theme or a paragraph
+ * style gives it, so the weight the block renders at is read instead
+ * (readRenderedWeight, for example detectBlockComputedWeight() in
+ * ../utils.js). Called only when there is no block weight. '' when that is
+ * unknown or the reader throws: getWeightFaceHelp() then shows nothing.
+ *
+ * @param {*}        blockWeight        The block's fontWeight attribute.
+ * @param {Function} readRenderedWeight Returns the rendered weight, or ''.
+ * @return {string} The weight to check, or ''.
+ */
+export function getInheritedWeight(blockWeight, readRenderedWeight) {
+	if (blockWeight) {
+		return String(blockWeight);
+	}
+	if (typeof readRenderedWeight !== 'function') {
+		return '';
+	}
+	try {
+		return String(readRenderedWeight() || '');
+	} catch (e) {
+		return '';
+	}
 }
 
 /**
