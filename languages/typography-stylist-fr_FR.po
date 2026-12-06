@@ -3866,3 +3866,16 @@ msgstr "L’extension n’a trouvé aucun fichier de police pour cette police. L
 #: includes/class-typost-assets.php:343
 msgid "The plugin could not read the font files. The checkboxes did not change."
 msgstr "L’extension n’a pas pu lire les fichiers de police. Les cases n’ont pas changé."
+
+#: includes/admin-page.php:1449
+msgid "Font Preloading"
+msgstr "Préchargement des polices"
+
+#: includes/admin-page.php:1461
+#: includes/class-typost-admin-options.php:95
+msgid "Preload the font files that a page uses first"
+msgstr "Précharger les fichiers de police qu’une page utilise en premier"
+
+#: includes/admin-page.php:1464
+msgid "When this setting is on (the default), each page tells the browser early which font files it needs, so headings show in their font sooner. For each font that the page content or the page template uses and that Typography Stylist loads, the browser gets the font file early when one file contains all the weights of the font (one static face, or one variable font). A font with a different file for each weight gets no early file, because the plugin does not know which weights the page uses. A page gets at most 3 files early. A page that uses an Adobe Fonts project also connects to the Adobe Fonts server early. Turn this off if another plugin or your theme already preloads your fonts."
+msgstr "Quand ce réglage est activé (par défaut), chaque page indique tôt au navigateur les fichiers de police dont elle a besoin, pour que les titres s’affichent plus tôt dans leur police. Pour chaque police que le contenu ou le modèle de la page utilise et que Typography Stylist charge, le navigateur reçoit le fichier de la police en avance quand un seul fichier contient toutes les graisses de la police (une seule variante statique, ou une police variable). Une police qui a un fichier différent pour chaque graisse ne reçoit aucun fichier en avance, car l’extension ne sait pas quelles graisses la page utilise. Une page reçoit au plus 3 fichiers en avance. Une page qui utilise un projet Adobe Fonts se connecte aussi en avance au serveur d’Adobe Fonts. Désactivez ce réglage si une autre extension ou votre thème précharge déjà vos polices."

@@ -420,6 +420,23 @@ add_filter('typost_measured_layout_classes', function($classes, $html) {
 - Limit: a paragraph style that a theme forces onto pages (`typost_force_enqueue_paragraph_style_ids`) and that has a First Letter Hang counts as measured only where its class is in the scanned markup: the content of the post (or of each listed post), its synced patterns, in a block theme the template rendered before `wp_head`, and in a classic theme the rendered content of a post that shows content from elsewhere. Where the class is only in markup that the scan does not read (classic theme templates, widgets), this filter cannot mark it, and the kit of the style's font does not wait for that text. Then the hang does not line up until the font loads. To keep the kit waiting, keep "Wait for the font" (the default).
 - The Paragraph Styles callback adds only the styles that the markup names. It does not add the styles that their GREP or nested rules apply (`with_rule_targets()`). It is not verified whether a hang of such a target style applies.
 
+#### `typost_font_preload_limit`
+
+*Since 2.4.0.* Change how many font files a frontend page preloads. When Options → "Font Preloading" is on (the default), the page gets a `<link rel="preload" as="font" crossorigin>` for one file of each font that its content or its template names and whose `@font-face` rules the plugin prints, up to this limit. The default is 3.
+
+```php
+add_filter('typost_font_preload_limit', function($limit) {
+    return is_front_page() ? 1 : $limit;
+});
+```
+
+**Details:**
+- The limit counts files, across all fonts of the page. A font gets a preload only when one file serves all its weights, because the font scan finds which fonts a page uses, not their weights: all its upright faces (`font-style: normal`; all its faces when it has none) load the same file. For example one static face, or one variable face. A font with separate files for different weights gets no preload and does not count, and neither does a variable face beside a static face whose weights overlap (browsers do not use the same one). The file is the first entry of the face's `src` in a format that the browser loads, with the same URL as the `@font-face` rule. When that entry has no format and no known file extension, a `tech()` hint, or a `data:` URI, the font gets no preload.
+- Fonts count in this order: the font IDs in the content, then the fonts of the blocks a block theme renders before `wp_head`, then font family names (`data-font`). These fonts get no preload: a font that only `typost_force_enqueue_font_ids` names (theme CSS can use it on some pages only), a font that loads on all pages but that the page does not name, fonts whose faces WordPress prints (Font Library fonts active in the global styles), and Adobe Fonts.
+- Return `0` to turn preloading off for the page. A negative number counts as `0`. A value that is not a number gives the default.
+- The limit does not change the Adobe Fonts `preconnect`: a page that loads a kit always gets one `<link rel="preconnect" crossorigin>` for each kit host while the option is on.
+- The filter runs only on frontend pages that print plugin font CSS and use one of its fonts, with the option on. It does not run in the admin, the editor, feeds, embeds or REST requests.
+
 #### `typost_export_sections`
 
 *Since 2.3.5.* Add a section to the export file that Settings → Typography Stylist → Export & Import writes and reads (#205). Core registers `presets`, `options` and `featureVisibility` with this filter, the bundled Paragraph Styles module `paragraphStyles`, and the bundled Variable Fonts module `variableFonts`. See [Export Sections](#export-sections) for the section definition and the rules a section must follow.

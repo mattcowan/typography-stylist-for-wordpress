@@ -116,6 +116,9 @@ class RenderedBlockFontsTest extends TestCase {
             return null === $hook ? !empty($doing_filters) : in_array($hook, $doing_filters, true);
         });
         Functions\when('wp_doing_ajax')->justReturn(false);
+        // A frontend page, not a feed or an embed (the #433 preloads)
+        Functions\when('is_feed')->justReturn(false);
+        Functions\when('is_embed')->justReturn(false);
         Functions\when('is_singular')->justReturn(true);
         Functions\when('get_queried_object')->justReturn((object) ['ID' => 42, 'post_content' => '<p>Plain</p>']);
         Functions\when('parse_blocks')->justReturn([]);
