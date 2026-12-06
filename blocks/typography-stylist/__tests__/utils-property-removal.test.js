@@ -204,7 +204,8 @@ describe('Typography Stylist - removePropertyFromSelection()', () => {
 
 	it('should handle nested spans, removing property from parent', () => {
 		const html = '<span class="typost-styled" data-letterspacing="100" style="letter-spacing: 0.1em">Outer <span class="typost-styled" data-features="ss01" style="font-feature-settings: &quot;ss01&quot; 1">Inner</span> text</span>';
-		const result = removePropertyFromSelection(html, 0, 15, 'data-letterspacing', 'letter-spacing');
+		// The whole "Outer Inner text" (16 positions)
+		const result = removePropertyFromSelection(html, 0, 16, 'data-letterspacing', 'letter-spacing');
 
 		expect(result.success).toBe(true);
 		// Parent span should be unwrapped, but inner feature span should remain
@@ -308,5 +309,101 @@ describe('Typography Stylist - removePropertyFromSelection()', () => {
 
 		expect(result.success).toBe(true);
 		expect(result.content).toBe('Custom font text');
+	});
+});
+
+/**
+ * A selection that covers a span only in part removes the property from the
+ * selected text only: the text outside the selection keeps it, in a copy of
+ * the span with the same attributes and style. Before, the whole span lost
+ * the property ("Clear" or the slider Reset on the "e" of "Hello" removed
+ * the spacing from all of "Hello").
+ */
+describe('Typography Stylist - removePropertyFromSelection() on a partial selection', () => {
+	const LS = 'class="typost-styled" data-letterspacing="100" style="letter-spacing: 0.1em"';
+	const ls = (text) => `<span ${LS}>${text}</span>`;
+	const remove = (html, start, end) => removePropertyFromSelection(html, start, end, 'data-letterspacing', 'letter-spacing');
+
+	it('start of a span: only the first letter loses the property', () => {
+		const result = remove(ls('Hello'), 0, 1);
+		expect(result.success).toBe(true);
+		expect(result.content).toBe(`H${ls('ello')}`);
+	});
+
+	it('middle of a span: the text before and after keeps it', () => {
+		expect(remove(ls('Hello'), 1, 2).content).toBe(`${ls('H')}e${ls('llo')}`);
+		expect(remove(ls('Hello'), 1, 4).content).toBe(`${ls('H')}ell${ls('o')}`);
+	});
+
+	it('end of a span: only the last letter loses the property', () => {
+		expect(remove(ls('Hello'), 4, 5).content).toBe(`${ls('Hell')}o`);
+	});
+
+	it('a selection across two spans that each carry the property', () => {
+		const html = `${ls('Hello')} ${ls('World')}`;
+		// "lo Wo"
+		expect(remove(html, 3, 8).content).toBe(`${ls('Hel')}lo Wo${ls('rld')}`);
+	});
+
+	it('a span with other properties: the selected part keeps them, the rest keeps all', () => {
+		const both = 'class="typost-styled" data-letterspacing="100" data-fontweight="700" style="letter-spacing: 0.1em; font-weight: 700"';
+		const html = `<span ${both}>Hello</span>`;
+		const result = remove(html, 1, 2);
+		expect(result.content).toBe(`<span ${both}>H</span><span class="typost-styled" data-fontweight="700" style="font-weight: 700">e</span><span ${both}>llo</span>`);
+	});
+
+	it('nested spans: an inner span that crosses the selection edge stays on both sides', () => {
+		const feat = (text) => `<span class="typost-styled" data-features="ss01">${text}</span>`;
+		const html = ls(`He${feat('ll')}o`);
+		// The first "l", inside the inner span
+		const result = remove(html, 2, 3);
+		expect(result.content).toBe(`${ls('He')}${feat('l')}${ls(`${feat('l')}o`)}`);
+	});
+
+	it('nested spans that both carry the property: both lose it on the selection only', () => {
+		const inner = (text) => `<span class="typost-styled" data-letterspacing="50" style="letter-spacing: 0.05em">${text}</span>`;
+		const html = ls(`He${inner('ll')}o`);
+		const result = remove(html, 2, 3);
+		expect(result.content).toBe(`${ls('He')}l${ls(`${inner('l')}o`)}`);
+	});
+
+	it('an element that ends or starts at the selection edge is not copied empty', () => {
+		expect(remove(ls('<em>He</em>llo'), 2, 5).content).toBe(`${ls('<em>He</em>')}llo`);
+		expect(remove(ls('He<strong>llo</strong>'), 0, 2).content).toBe(`He${ls('<strong>llo</strong>')}`);
+	});
+
+	it('a <br> inside the span counts as one position, as in RichText', () => {
+		// a=0 b=1 <br>=2 c=3 d=4
+		const html = ls('ab<br>cd');
+		expect(remove(html, 1, 4).content).toBe(`${ls('a')}b<br>c${ls('d')}`);
+		expect(remove(html, 3, 5).content).toBe(`${ls('ab<br>')}cd`);
+		expect(remove(html, 0, 3).content).toBe(`ab<br>${ls('cd')}`);
+	});
+
+	it('text with markup characters stays text', () => {
+		const html = ls('a &lt;b&gt; &amp; c');
+		// "<b>"
+		expect(remove(html, 2, 5).content).toBe(`${ls('a ')}&lt;b&gt;${ls(' &amp; c')}`);
+	});
+
+	it('a span outside the selection, and content around it, stay byte for byte', () => {
+		const html = `Hello <strong>big</strong> ${ls('World')}`;
+		expect(remove(html, 0, 5).content).toBe(html);
+		const two = `${ls('One')} two ${ls('three')}`;
+		// "One" whole, "three" untouched
+		expect(remove(two, 0, 3).content).toBe(`One two ${ls('three')}`);
+	});
+
+	it('the collapsed caret path is unchanged: the whole span at the caret loses it', () => {
+		expect(remove(ls('Hello'), 2, 2).content).toBe('Hello');
+	});
+
+	it('case on a paragraph style span: the selected part gets the style\'s case back, the rest keeps its own', () => {
+		const own = 'class="typost-styled" data-style-id="7" data-textcase="uppercase" style="text-transform: uppercase"';
+		const html = `<span ${own}>Hello</span>`;
+		const styles = [ { id: '7', properties: {} } ];
+		const result = removePropertyFromSelection(html, 1, 2, 'data-textcase', 'text-transform', styles);
+		expect(result.success).toBe(true);
+		expect(result.content).toBe(`<span ${own}>H</span><span class="typost-styled" data-style-id="7">e</span><span ${own}>llo</span>`);
 	});
 });

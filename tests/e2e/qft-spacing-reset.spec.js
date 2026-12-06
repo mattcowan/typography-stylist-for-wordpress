@@ -56,15 +56,15 @@ function letterStyle(page, clientId, offset, property) {
 
 // A new draft with one Typography Stylist block, `start`-`end` selected with
 // the keyboard, and the Quick Feature Toggles open
-async function blockWithModal(page, start, end) {
+async function blockWithModal(page, start, end, content = TEXT) {
 	await openNewPost(page);
 	const postId = await page.evaluate(() => wp.data.select('core/editor').getCurrentPostId());
 	created.push(`/wp/v2/posts/${postId}?force=true`);
-	const clientId = await page.evaluate((content) => {
-		const block = wp.blocks.createBlock('typost/block', { content });
+	const clientId = await page.evaluate((html) => {
+		const block = wp.blocks.createBlock('typost/block', { content: html });
 		wp.data.dispatch('core/block-editor').insertBlocks(block);
 		return block.clientId;
-	}, TEXT);
+	}, content);
 	await select(page, clientId, start, end);
 	await page.getByRole('button', { name: 'Typography Stylist Features' }).click();
 	const modal = page.locator('.typost-block-modal');
@@ -72,9 +72,9 @@ async function blockWithModal(page, start, end) {
 	return { clientId, modal };
 }
 
-for (const { name, slider, attribute, property, none } of [
-	{ name: 'Letter Spacing', slider: 'Letter Spacing (for selected text)', attribute: 'data-letterspacing', property: 'letterSpacing', none: 'normal' },
-	{ name: 'Line Height', slider: 'Line Height (for selected text)', attribute: 'data-lineheight', property: 'lineHeight', none: null },
+for (const { name, slider, attribute, property } of [
+	{ name: 'Letter Spacing', slider: 'Letter Spacing (for selected text)', attribute: 'data-letterspacing', property: 'letterSpacing' },
+	{ name: 'Line Height', slider: 'Line Height (for selected text)', attribute: 'data-lineheight', property: 'lineHeight' },
 ]) {
 	test(`${name}: the slider's Reset removes the value from the second letter of a word`, async ({ page }) => {
 		// "e" in "Hello"
@@ -91,9 +91,43 @@ for (const { name, slider, attribute, property, none } of [
 
 		await expect.poll(() => blockContent(page, clientId)).not.toContain(attribute);
 		expect(await blockContent(page, clientId)).toBe(TEXT);
-		expect(await letterStyle(page, clientId, 1, property)).toBe(none === null ? initial : none);
+		// Back to the letter's own value before the change: the theme's
+		// (Twenty Twenty-Five gives headings letter-spacing -0.1px, the test
+		// site normal), not a fixed "normal"
+		expect(await letterStyle(page, clientId, 1, property)).toBe(initial);
 		// The debounced apply that waited must not write the value back
 		await page.waitForTimeout(800);
 		expect(await blockContent(page, clientId)).toBe(TEXT);
+	});
+}
+
+// Letter spacing on all of "Hello", then only the "e" selected: the reset
+// removes it from the "e" only. Before the #573 review fix,
+// removePropertyFromSelection() removed it from the whole span.
+const LS = 'class="typost-styled" data-letterspacing="100" style="letter-spacing: 0.1em"';
+const SPACED = `<span ${LS}>Hello</span> Beautiful World`;
+for (const how of [ 'Reset', 'Clear' ]) {
+	test(`Letter Spacing on a whole word: ${how} with the second letter selected removes it from that letter only`, async ({ page }) => {
+		const { clientId, modal } = await blockWithModal(page, 1, 2, SPACED);
+		const spaced = await letterStyle(page, clientId, 0, 'letterSpacing');
+		// A letter with no span of its own ("B")
+		const plain = await letterStyle(page, clientId, 6, 'letterSpacing');
+		expect(spaced).not.toBe(plain);
+
+		const control = modal.locator('.components-base-control').filter({ has: page.getByRole('slider', { name: 'Letter Spacing (for selected text)', exact: true }) });
+		// The control shows the value of the selected letter
+		await expect(control.getByRole('spinbutton')).toHaveValue('100');
+		if (how === 'Reset') {
+			await control.getByRole('button', { name: 'Reset', exact: true }).click();
+		} else {
+			// "Clear" is the button right after the slider's control
+			await control.locator('xpath=following-sibling::button[normalize-space()="Clear"]').click();
+		}
+
+		await expect.poll(() => blockContent(page, clientId)).toBe(`<span ${LS}>H</span>e<span ${LS}>llo</span> Beautiful World`);
+		expect(await letterStyle(page, clientId, 0, 'letterSpacing')).toBe(spaced);
+		expect(await letterStyle(page, clientId, 1, 'letterSpacing')).toBe(plain);
+		expect(await letterStyle(page, clientId, 2, 'letterSpacing')).toBe(spaced);
+		expect(await letterStyle(page, clientId, 4, 'letterSpacing')).toBe(spaced);
 	});
 }
