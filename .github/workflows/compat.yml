@@ -49,7 +49,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      # No later step needs git with authentication, so the token is not
+      # kept while the job installs and runs packages (#408).
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -79,7 +83,12 @@ jobs:
       WP_USERNAME: admin
       WP_PASSWORD: password
     steps:
+      # No later step needs git with authentication (wp-env downloads public
+      # zips), so the token is not kept while the job installs and runs
+      # packages (#408).
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: 24

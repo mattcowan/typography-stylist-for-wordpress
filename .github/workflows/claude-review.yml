@@ -39,6 +39,9 @@ on:
   pull_request_review:
     types: [submitted]
 
+# No permissions by default; the job below sets its own (#408).
+permissions: {}
+
 jobs:
   claude:
     if: |
@@ -60,6 +63,12 @@ jobs:
       cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # Checked against the action's docs at the pinned version (#408):
+    # id-token: write is "Required for OIDC authentication", which gets the
+    # Claude app token; actions: read lets the action's CI tools read the
+    # PR's workflow runs with this token. pull-requests and issues stay at
+    # write as in the action's setup example. The reviews and comments
+    # themselves go out with the app token.
     permissions:
       contents: read
       pull-requests: write
@@ -71,6 +80,12 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 1
+          # The action does not need the checkout's credential (#408). It
+          # fetches the PR head before it sets up git auth, which works
+          # without a credential on this public repository. Then it removes
+          # any checkout credential and puts its own app token in the remote
+          # URL (read-only here, see additional_permissions below).
+          persist-credentials: false
 
       - name: Run Claude Code
         uses: anthropics/claude-code-action@acfe7992852970efb4fee683d63d628e3e52df67 # v1.0.286
