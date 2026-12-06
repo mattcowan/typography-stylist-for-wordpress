@@ -91,6 +91,11 @@ final class Typost_Admin_Options {
                     'swap' => __('Show text first', 'typography-stylist'),
                 ),
             ),
+            'typost_preload_fonts'                 => array(
+                'label'   => __('Preload the font files that a page uses first', 'typography-stylist'),
+                'type'    => 'bool',
+                'default' => true,
+            ),
             'typost_disable_accessibility_warning' => array(
                 'label'   => __('Skip the warning when applying features to partial words', 'typography-stylist'),
                 'type'    => 'bool',

@@ -47,6 +47,7 @@ require_once __DIR__ . '/includes/class-typost-export-settings.php';
 require_once __DIR__ . '/includes/class-typost-rest-controller.php';
 require_once __DIR__ . '/includes/class-typost-font-kit-upload.php';
 require_once __DIR__ . '/includes/class-typost-assets.php';
+require_once __DIR__ . '/includes/class-typost-font-preload.php';
 
 /**
  * Main plugin class
@@ -122,6 +123,14 @@ class Typost {
     private $rest_controller = null;
     private $font_kit_upload = null;
     private $assets = null;
+
+    /**
+     * Font file preloads and Adobe Fonts preconnects of this request (#433,
+     * lazily instantiated)
+     * @since 2.4.0
+     * @var Typost_Font_Preload|null
+     */
+    private $font_preload = null;
 
     /**
      * Frontend font detection state (for archive pages)
@@ -290,6 +299,21 @@ class Typost {
     }
 
     /**
+     * Get the font preload service (#433): the files and origins this
+     * request preloads and preconnects to, and the wp_preload_resources
+     * and wp_resource_hints callbacks that print them
+     *
+     * @since 2.4.0
+     * @return Typost_Font_Preload
+     */
+    private function font_preload() {
+        if (null === $this->font_preload) {
+            $this->font_preload = new Typost_Font_Preload();
+        }
+        return $this->font_preload;
+    }
+
+    /**
      * Initialize WordPress hooks
      */
     private function init_hooks() {
@@ -304,6 +328,13 @@ class Typost {
 
         // Enqueue frontend assets
         add_action('wp_enqueue_scripts', array($this, 'enqueue_frontend_assets'));
+
+        // Preload the font files the page uses and preconnect to Adobe Fonts
+        // (#433). enqueue_frontend_assets() collects them; WordPress prints
+        // them on wp_head (priorities 1 and 2) after wp_enqueue_scripts and
+        // before the stylesheets.
+        add_filter('wp_preload_resources', array($this->font_preload(), 'filter_preload_resources'));
+        add_filter('wp_resource_hints', array($this->font_preload(), 'filter_resource_hints'), 10, 2);
 
         // Collect the fonts of the template's blocks (template parts, synced
         // patterns, query loops), which a block theme renders before wp_head.
@@ -1446,6 +1477,9 @@ class Typost {
 
             // Resolve font replacements
             $used_font_ids = $this->resolve_used_font_replacements($used_font_ids);
+            // The content's own fonts, before the forced ones: only these
+            // are preloaded (#433, collect_font_preloads())
+            $content_font_ids = $used_font_ids;
 
             // Merge forced fonts (resolved through the replacement chain too)
             if (!empty($forced_font_ids)) {
@@ -1464,6 +1498,7 @@ class Typost {
             // Store detection results
             $this->detected_fonts = array(
                 'font_ids' => $used_font_ids,
+                'content_font_ids' => $content_font_ids,
                 'font_families' => $used_font_families,
                 'has_always_load' => $has_always_load_fonts,
             );
@@ -1600,6 +1635,9 @@ class Typost {
         // Only get used fonts if at least one font is conditional
         $used_font_families = array();
         $used_font_ids = array();
+        // The fonts the page's markup names, without the forced ones: the
+        // fonts it preloads (#433, collect_font_preloads())
+        $preload_font_ids = array();
         if ($has_conditional_fonts) {
             // On archive pages, use cached detection results from template_redirect
             // On singular pages, use existing detection logic (which works correctly)
@@ -1607,30 +1645,27 @@ class Typost {
                 // Use cached results for archive pages
                 $used_font_ids = $this->detected_fonts['font_ids'];
                 $used_font_families = $this->detected_fonts['font_families'];
+                $preload_font_ids = isset($this->detected_fonts['content_font_ids']) ? $this->detected_fonts['content_font_ids'] : $used_font_ids;
             } else {
                 // Singular pages or fallback: use existing detection logic
-                $used_fonts_raw = $this->get_used_fonts_in_content();
+                list($used_font_ids, $used_font_families) = $this->read_content_font_refs();
+                $preload_font_ids = $used_font_ids;
+            }
+        }
 
-                // Separate font IDs from font family names
-                foreach ($used_fonts_raw as $font_ref) {
-                    if (strpos($font_ref, 'id:') === 0) {
-                        // This is a font ID reference
-                        $used_font_ids[] = (int) substr($font_ref, 3);
-                    } else {
-                        // This is a font family name
-                        $used_font_families[] = $font_ref;
-                    }
-                }
-
-                // Resolve font IDs through replacement chain
-                // If content uses font 16 which was replaced by font 29, we need to load font 29
-                $used_font_ids = $this->resolve_used_font_replacements($used_font_ids);
-
-                if (!empty($used_font_families)) {
-                    // Parse font families from CSS font-family values (which may include fallbacks)
-                    $parsed_font_families = $this->parse_font_family_list($used_font_families);
-                    $used_font_families = array_unique($parsed_font_families);
-                }
+        // With no conditional font the block above reads no content, and
+        // the preloads still need the fonts that the content names (#433).
+        // Read them for the preloads only: $used_font_ids,
+        // $used_font_families and so the font CSS and its cache key stay as
+        // they were. The same detection and caches; a list page reuses what
+        // detect_frontend_fonts() found.
+        $preload_font_families = $used_font_families;
+        if (!$has_conditional_fonts && $this->should_preload_fonts()) {
+            if (!is_singular() && $this->fonts_detected && $this->detected_fonts) {
+                $preload_font_ids = isset($this->detected_fonts['content_font_ids']) ? $this->detected_fonts['content_font_ids'] : $this->detected_fonts['font_ids'];
+                $preload_font_families = $this->detected_fonts['font_families'];
+            } else {
+                list($preload_font_ids, $preload_font_families) = $this->read_content_font_refs();
             }
         }
 
@@ -1649,10 +1684,12 @@ class Typost {
         // that the content scan cannot see. Resolved like content IDs.
         $rendered_font_ids = $this->get_rendered_block_font_ids();
         if (!empty($rendered_font_ids)) {
+            $resolved_rendered_ids = $this->resolve_used_font_replacements($rendered_font_ids);
             $used_font_ids = array_values(array_unique(array_merge(
                 $used_font_ids,
-                $this->resolve_used_font_replacements($rendered_font_ids)
+                $resolved_rendered_ids
             )));
+            $preload_font_ids = array_values(array_unique(array_merge($preload_font_ids, $resolved_rendered_ids)));
         }
 
         // Skip the plugin's own @font-face only for fonts WordPress will
@@ -1738,7 +1775,136 @@ class Typost {
 
         if (!empty($combined_css)) {
             wp_add_inline_style('typost-frontend', $combined_css);
+            $this->collect_font_preloads($combined_css, $all_fonts, $adopted_to_print, $preload_font_ids, $preload_font_families);
         }
+    }
+
+    /**
+     * The fonts that the content of a singular page names, from the
+     * content detection and its caches (get_used_fonts_in_content())
+     *
+     * IDs go through the replacement chain; family values are split into
+     * single names (parse_font_family_list()) and made unique. The result
+     * is the same as the one the font CSS used before this helper existed
+     * (keys included), because it feeds the font CSS cache key.
+     *
+     * @since 2.4.0
+     * @return array [int[] font IDs, string[] family names]
+     */
+    private function read_content_font_refs() {
+        $font_ids = array();
+        $font_families = array();
+
+        // Separate font IDs from font family names
+        foreach ($this->get_used_fonts_in_content() as $font_ref) {
+            if (strpos($font_ref, 'id:') === 0) {
+                // This is a font ID reference
+                $font_ids[] = (int) substr($font_ref, 3);
+            } else {
+                // This is a font family name
+                $font_families[] = $font_ref;
+            }
+        }
+
+        // Resolve font IDs through replacement chain
+        // If content uses font 16 which was replaced by font 29, we need to load font 29
+        $font_ids = $this->resolve_used_font_replacements($font_ids);
+
+        if (!empty($font_families)) {
+            // Parse font families from CSS font-family values (which may include fallbacks)
+            $font_families = array_unique($this->parse_font_family_list($font_families));
+        }
+
+        return array($font_ids, $font_families);
+    }
+
+    /**
+     * Choose the font files this page preloads (#433)
+     *
+     * Reads the fonts the page's markup names (the content detection and,
+     * in a block theme, the template blocks, through the replacement chain;
+     * when every font loads on all pages, the caller reads the content
+     * detection for the preloads alone) and the @font-face CSS the page
+     * prints, so a preloaded URL is the URL of the page's own rule. A font
+     * gets a preload only when one file serves all its weights
+     * (Typost_Font_Preload::pick_font_file(): the detection does not know
+     * the weights). Not preloaded: a font that only typost_force_enqueue_font_ids
+     * names (theme CSS can use it on some pages only: on the test site a
+     * forced font's @font-face was on a page whose text did not use it, so
+     * the browser never loaded its file there), a font that loads on all
+     * pages but that nothing on the page names, and a font whose faces
+     * WordPress prints (its rules are not in this CSS).
+     *
+     * Order: the font IDs as the detection lists them (content, then
+     * template blocks), then family names from legacy `data-font`
+     * references. Each uploaded kit stands for its first face's family (the
+     * family of its `--font-N` variable), each adopted Library font for the
+     * first family of its `font_family`.
+     *
+     * @since 2.4.0
+     * @param string  $css                The page's font CSS.
+     * @param array   $all_fonts          get_custom_fonts().
+     * @param array[] $adopted_to_print   Adopted fonts whose faces are in $css.
+     * @param int[]   $used_font_ids      Font IDs the page's markup names (not the forced ones).
+     * @param array   $used_font_families Family names the page's content names.
+     * @return void
+     */
+    private function collect_font_preloads($css, $all_fonts, $adopted_to_print, $used_font_ids, $used_font_families) {
+        if (!$this->should_preload_fonts()) {
+            return;
+        }
+
+        $family_by_id = array();
+        foreach ($all_fonts as $font) {
+            if (isset($font['font_id']) && !empty($font['font_faces'][0]['family'])) {
+                $family_by_id[(int) $font['font_id']] = (string) $font['font_faces'][0]['family'];
+            }
+        }
+        foreach ($adopted_to_print as $entry) {
+            $entry_families = !empty($entry['font_family']) ? $this->parse_font_family_list(array((string) $entry['font_family'])) : array();
+            if (!empty($entry_families) && !isset($family_by_id[(int) $entry['font_id']])) {
+                $family_by_id[(int) $entry['font_id']] = $entry_families[0];
+            }
+        }
+
+        $families = array();
+        foreach ((array) $used_font_ids as $font_id) {
+            if (isset($family_by_id[(int) $font_id])) {
+                $families[] = $family_by_id[(int) $font_id];
+            }
+        }
+        foreach ((array) $used_font_families as $family) {
+            $families[] = (string) $family;
+        }
+        if (empty($families)) {
+            return;
+        }
+
+        /**
+         * Filters how many font files a frontend page preloads (#433).
+         *
+         * @since 2.4.0
+         * @param int $limit Most files; 0 turns preloading off for the page.
+         */
+        $limit = Typost_Font_Preload::sanitize_limit(apply_filters('typost_font_preload_limit', Typost_Font_Preload::DEFAULT_LIMIT));
+
+        $this->font_preload()->set_files(Typost_Font_Preload::select_files($css, $families, $limit));
+    }
+
+    /**
+     * Whether this request preloads font files and preconnects to Adobe
+     * Fonts (#433): the option is on (the default) and the request is a
+     * frontend page, not the admin or the editor, a feed, an embed or a
+     * REST request.
+     *
+     * @since 2.4.0
+     * @return bool
+     */
+    private function should_preload_fonts() {
+        if (!get_option('typost_preload_fonts', true)) {
+            return false;
+        }
+        return !is_admin() && !is_feed() && !is_embed() && !(defined('REST_REQUEST') && REST_REQUEST);
     }
 
     /**
@@ -5271,6 +5437,14 @@ class Typost {
         if (!empty($this->adobe_kit_handles_shown_first) && !has_filter('style_loader_tag', array($this, 'filter_adobe_kit_style_tag'))) {
             add_filter('style_loader_tag', array($this, 'filter_adobe_kit_style_tag'), 10, 2);
         }
+
+        // Preconnect to the host of each kit this page loads (#433), in
+        // both loading modes. Not in the editor (should_preload_fonts()).
+        if (!$is_editor && !empty($css_urls_to_load) && $this->should_preload_fonts()) {
+            foreach ($css_urls_to_load as $css_url) {
+                $this->font_preload()->add_origin(esc_url($css_url, array('https')));
+            }
+        }
     }
 
     /**
@@ -6901,6 +7075,7 @@ class Typost {
                 'typost_block_enter_line_break',
                 'typost_new_font_sizes_px', // #248
                 'typost_boldguard', // #466
+                'typost_preload_fonts', // #433
             );
             // The Font Library checkbox is rendered only when the Library is available.
             if ($this->font_library_bridge()->is_available()) {

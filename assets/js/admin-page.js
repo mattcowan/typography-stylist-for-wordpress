@@ -2836,6 +2836,7 @@ jQuery(document).ready(function($) {
         var $enterLineBreak = $('#typost_block_enter_line_break');
         var $newFontSizesPx = $('#typost_new_font_sizes_px');
         var $boldguard = $('#typost_boldguard');
+        var $preloadFonts = $('#typost_preload_fonts');
 
         if (!typostBeginBusy($submit, typostAdmin.strings.savingSettings)) { return; }
 
@@ -2870,6 +2871,8 @@ jQuery(document).ready(function($) {
                 auto_register_wp_fonts: $autoRegister.length ? $autoRegister.is(':checked') : null,
                 // Adobe Fonts loading (#488): the checked radio button, null when absent
                 adobe_fonts_loading: $form.find('input[name="typost_adobe_fonts_loading"]:checked').val() || null,
+                // Font preloading (#433), null when absent
+                preload_fonts: $preloadFonts.length ? $preloadFonts.is(':checked') : null,
                 color_scheme: $('#typost_admin_color_scheme').val()
             })),
             beforeSend: function(xhr) {

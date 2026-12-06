@@ -31,6 +31,9 @@ class AdoptedFontFacePrintingTest extends TestCase {
     /** @var array Simulated wp_font_face posts keyed by parent ID */
     private $face_posts;
 
+    /** @var array The preloads of the last runFrontend() (#433) */
+    private $last_preloads = [];
+
     public static function setUpBeforeClass(): void {
         parent::setUpBeforeClass();
 
@@ -186,6 +189,10 @@ class AdoptedFontFacePrintingTest extends TestCase {
     private function runFrontend(array $used_font_ids) {
         $inline = [];
         Functions\when('is_singular')->justReturn(false);
+        // A frontend page, not the admin, a feed or an embed (the #433 preloads)
+        Functions\when('is_admin')->justReturn(false);
+        Functions\when('is_feed')->justReturn(false);
+        Functions\when('is_embed')->justReturn(false);
         Functions\when('get_transient')->justReturn(false);
         Functions\when('set_transient')->justReturn(true);
         Functions\when('wp_add_inline_style')->alias(function ($handle, $css) use (&$inline) {
@@ -193,7 +200,10 @@ class AdoptedFontFacePrintingTest extends TestCase {
             return true;
         });
 
-        $this->frontendPlugin($used_font_ids)->enqueue_custom_fonts_optimized();
+        $plugin = $this->frontendPlugin($used_font_ids);
+        $plugin->enqueue_custom_fonts_optimized();
+        // The font files the page preloads (#433)
+        $this->last_preloads = $this->invokePrivate($plugin, 'font_preload')->filter_preload_resources([]);
 
         return isset($inline['typost-frontend']) ? $inline['typost-frontend'] : '';
     }
@@ -361,6 +371,23 @@ class AdoptedFontFacePrintingTest extends TestCase {
 
         $this->assertStringContainsString('@font-face{font-family:"Fraunces"', $css);
         $this->assertStringContainsString('url("http://example.test/fraunces.woff2")', $css);
+    }
+
+    public function test_frontend_preloads_the_file_of_a_used_adopted_font_it_prints() {
+        // #433: the preload names the URL of the rule the plugin prints
+        $this->addFamily('fraunces', 500);
+        $this->addFace(500, ['fontFamily' => 'Fraunces', 'fontWeight' => '100 900', 'src' => 'http://example.test/fraunces.woff2']);
+        $this->options['typost_adopted_wp_fonts'] = [$this->adoptedEntry('fraunces', 41, '"Fraunces", serif')];
+
+        $this->runFrontend([41]);
+
+        $this->assertSame(['http://example.test/fraunces.woff2'], array_column($this->last_preloads, 'href'));
+        $this->assertSame(['font/woff2'], array_column($this->last_preloads, 'type'));
+
+        // WordPress prints the faces: nothing to preload
+        $this->activate('Fraunces');
+        $this->runFrontend([41]);
+        $this->assertSame([], $this->last_preloads);
     }
 
     public function test_frontend_prints_nothing_when_wordpress_prints_the_family() {
