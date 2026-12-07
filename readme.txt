@@ -2,8 +2,8 @@
 Contributors: matthewneilcowan
 Tags: typography, opentype, variable fonts, ligatures, glyphs
 Requires at least: 6.2
-Tested up to: 7.1
-Stable tag: 2.3.6
+Tested up to: 7.2
+Stable tag: 2.4.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -347,6 +347,25 @@ Beta builds are pre-releases on the [GitHub Releases page](https://github.com/ma
 
 == Changelog ==
 
+= 2.4.0 =
+* **New: Boldguard.** On by default. Text that Typography Stylist styles shows the nearest real face of the font, not a fake bold or a fake italic. The weight controls tell you when a font has no face for the weight that you choose.
+* **New in paragraph styles:** GREP styles and nested styles (WordPress 6.9 or later), hyphenation, indents and paragraph spacing, text color and outline, and a search field that finds a style while you type.
+* **New: update a paragraph style from the editor**, and "Edit Style" in the Paragraph Style panels. A new option lets only administrators change paragraph styles.
+* **New: "Detach Style" keeps the look of the style** on the block: its color, spacing and indents, and a first line indent (WordPress 7.0 or later).
+* **New on the Typography Stylist block:** "Remove all styling" in the block toolbar. The heading level button shows the current level with a swash icon, and a new block starts with the level that you chose last. A new block starts at the font weight of the theme ("Theme default"). Line indent (WordPress 7.0 or later). The block keeps the settings that you change on top of its paragraph style.
+* **New: font preloading.** A page preloads the font files that it uses first: one file for each font whose weights are all in one file, at most 3 files. A page that uses Adobe Fonts connects to Adobe Fonts early. You can turn this off on the Options tab.
+* **New: "Adobe Fonts loading" option.** "Show text first" shows a page before its Adobe Fonts stylesheets load.
+* **New: "Detect from font file"** in the Feature Visibility settings of an uploaded font.
+* **Changed: the plugin needs WordPress 6.2 or later.**
+* **Changed: "Reset Entire Block" removes more than before.** It now does the same as "Remove all styling".
+* **Changed: bold, italic and the inline editor's settings win over a paragraph style** on the same text.
+* **Changed: a published page prints the font variables only for the fonts that it uses.**
+* **Changed: the "Most used" count of the Typography Stylist block starts again one time.**
+* **Changed for extension code:** the REST routes for uploaded fonts need the Manage options capability, as the Custom Fonts tab does. A Typography Stylist block now has an active block variation.
+* **Fixed:** the slider Reset and "Clear" in the Quick Feature Toggles now remove a value from the selected text only. In Firefox, focus stays on the heading level button after a keyboard pick. Also fixed: fit to width text, "Convert to Typography Stylist Block", fonts in the template parts, synced patterns and query loops of a block theme, the object cache, and screen reader names of the block sidebar controls, with many other fixes.
+* Tested with WordPress 7.2.
+* Full details are in changelog.txt.
+
 = 2.3.6 =
 * **Fixed: NVDA said each settings tab twice.** With NVDA in Firefox, each arrow key on the tabs at Settings → Typography Stylist announced the tab two times. Each tab is now announced one time. The arrow keys, Home and End work as before.
 
@@ -461,6 +480,9 @@ Beta builds are pre-releases on the [GitHub Releases page](https://github.com/ma
 Older releases are documented in changelog.txt (bundled with the plugin) and on the [GitHub Releases page](https://github.com/mattcowan/typography-stylist-for-wordpress/releases).
 
 == Upgrade Notice ==
+
+= 2.4.0 =
+Adds GREP styles, nested styles and more paragraph style settings, Boldguard, "Remove all styling" and font preloading. Needs WordPress 6.2 or later. "Reset Entire Block" now removes more, and the block's "Most used" count starts again one time.
 
 = 2.3.6 =
 Fixes a screen reader issue: NVDA in Firefox announced each settings tab two times.
