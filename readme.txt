@@ -67,7 +67,7 @@ Your site’s front end gets CSS only. The plugin adds no JavaScript to your pag
 
 The block toolbar also has a Glyphs button and a Paragraph Styles button. To remove them, turn them off in Settings → Typography Stylist → Options.
 
-In a Typography Stylist block, the toolbar shows the heading level of the block. A new block starts with the level that you chose last, and at the font weight of your theme (“Theme default”). “Remove all styling” in the toolbar takes the block back to the look of your theme. The text stays.
+In a Typography Stylist block, the toolbar shows the heading level of the block. A block that you add from the inserter starts with the level that you chose last, and at the font weight of your theme (“Theme default”). Heading 1 is not remembered, because a page usually has only one. “Remove all styling” in the toolbar takes the block back to the look of your theme. The text stays.
 
 = Accessibility =
 
