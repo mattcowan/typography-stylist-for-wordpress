@@ -55,7 +55,7 @@ Set the typography of a whole block, or of one word or one letter in it.
 * **Variable fonts:** The plugin reads the axes from the font file, and each axis gets a slider. You can set a weight of 435, not only 400 or 700. Custom axes also get sliders.
 * **Size:** The text can keep the size it inherits, use a responsive size (a CSS `clamp()` between a minimum and a maximum), or use fit-to-width.
 * **Fit-to-width:** Each line of a Typography Stylist block fills the width of the block, as on a poster or a wedding invitation. In a fitted line, you can make one glyph smaller or move it up or down, and the line still fills the width.
-* **Spacing and style:** You can set the letter spacing, line height, weight, and italic.
+* **Spacing and style:** You can set the letter spacing, line height, weight, and italic. A Typography Stylist block also has a Line indent for its first line (WordPress 7.0 or later).
 * **No fake bold or italic (Boldguard):** When a font has no face for a weight or for italic, the page shows the nearest real face of the font. The browser does not draw a fake bold or a fake italic. The weight and font style controls tell you when the font has no face for the weight or for italic that you choose. This setting is on by default.
 
 Your site’s front end gets CSS only. The plugin adds no JavaScript to your pages. One exception: when you select “Show text first” for Adobe Fonts, each Adobe Fonts link that does not wait has a one-line onload attribute.
@@ -66,6 +66,8 @@ Your site’s front end gets CSS only. The plugin adds no JavaScript to your pag
 2. **In a Typography Stylist block.** Use this block for letter-by-letter work. Set the options for the whole block in the sidebar. Select text in the block to change only that text.
 
 The block toolbar also has a Glyphs button and a Paragraph Styles button. To remove them, turn them off in Settings → Typography Stylist → Options.
+
+In a Typography Stylist block, the toolbar shows the heading level of the block. A block that you add from the inserter starts with the level that you chose last, and at the font weight of your theme (“Theme default”). Heading 1 is not remembered, because a page usually has only one. “Remove all styling” in the toolbar takes the block back to the look of your theme. The text stays.
 
 = Accessibility =
 
@@ -86,6 +88,8 @@ Use fonts from these sources:
 * Adobe Fonts projects.
 * Fonts that your theme, another plugin, or a CDN already loads.
 * Fonts in the WordPress Font Library (WordPress 6.5+). You can also add your uploaded fonts to the Font Library, and remove them again.
+
+For an uploaded font, “Detect from font file” in its Feature Visibility settings turns on only the OpenType features that its font files have. It reads TTF, OTF and WOFF files, but not WOFF2 files.
 
 By default, a font loads only on the pages that use it. This includes blog, category, and tag archives. When you delete a font, you can choose a replacement font, and content that used the deleted font shows the replacement.
 
