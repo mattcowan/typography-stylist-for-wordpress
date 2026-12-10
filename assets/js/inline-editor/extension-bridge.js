@@ -15,6 +15,7 @@
 const { normalizeTextCase } = require('../text-case.js');
 const { resolveApplyWeightChoice } = require('../inline-apply-rules.js');
 const { sanitizeFontVariationSettings } = require('../font-variation-settings.js');
+const { keepValidFontWeight } = require('../font-weights.js');
 
 /**
  * Build the typost_current_editor_state filter of one inline editor
@@ -43,14 +44,16 @@ function createStateProviderFilter(self) {
                 // inserted into a theme-bold headline was coming out
                 // lighter than the text around it, because consumers
                 // wrote this value onto the span they created.
-                fontWeight: self.getEffectiveFontWeight(),
+                // Each weight is one that CSS font-weight takes, '' if
+                // not (keepValidFontWeight(), as in the block's state).
+                fontWeight: keepValidFontWeight(self.getEffectiveFontWeight()),
                 // Set weight only ('' when inherited), for the same
                 // persisting consumers (#278)
-                explicitFontWeight: self.getSetFontWeight(),
+                explicitFontWeight: keepValidFontWeight(self.getSetFontWeight()),
                 // Only the weight stored on the selected text ('' when
                 // inherited) — what a consumer may write into the
                 // span it creates (#254, see buildQftEditorState)
-                selectionFontWeight: self.getStoredFontWeight(),
+                selectionFontWeight: keepValidFontWeight(self.getStoredFontWeight()),
                 // Rendered style, not just span styling — an <em>-italic
                 // selection should give consumers (Glyphs panel) the
                 // italic face even without a data-fontstyle span
