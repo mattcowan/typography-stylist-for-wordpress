@@ -425,11 +425,17 @@ class Typost {
 
     /**
      * Plugin activation
+     *
+     * Marks the one-time .htaccess check done only when the file is there
+     * (2.4.1), as maybe_create_htaccess() does. If the write fails here, the
+     * check runs again on the next admin page.
      */
     public function activate_plugin() {
         $this->secure_upload_directory();
-        // Mark .htaccess as verified so we don't check on every admin page load
-        update_option('typost_htaccess_verified', true, false);
+        $upload_dir = wp_upload_dir();
+        if (file_exists($upload_dir['basedir'] . '/typography-stylist/fonts/.htaccess')) {
+            update_option('typost_htaccess_verified', true, false);
+        }
     }
 
     /**

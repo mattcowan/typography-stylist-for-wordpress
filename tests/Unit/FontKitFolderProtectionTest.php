@@ -2,8 +2,8 @@
 /**
  * The fonts folder keeps its .htaccess (2.4.1).
  *
- * - A font kit file with a script-type extension before its last extension
- *   (name.php.woff2) is left out.
+ * - A font kit file with a second extension such as .php before the font
+ *   extension (name.php.woff2) is left out.
  * - An upload first makes sure that the fonts folder has its .htaccess and
  *   index.php, also on a site where the activation hook did not run.
  * - The one-time check on admin_init marks itself done only when the
@@ -31,6 +31,7 @@ class FontKitFolderProtectionTest extends TestCase {
         if ('' !== $this->base && is_dir($this->base)) {
             $fonts = $this->base . '/typography-stylist/fonts';
             @unlink($fonts . '/.htaccess');
+            @unlink($fonts . '/index.php');
             @rmdir($fonts);
             @rmdir($this->base . '/typography-stylist');
             @rmdir($this->base);
@@ -38,7 +39,7 @@ class FontKitFolderProtectionTest extends TestCase {
         parent::tearDown();
     }
 
-    public function test_a_name_with_a_script_extension_before_the_last_is_left_out() {
+    public function test_a_name_with_a_second_extension_before_the_font_extension_is_left_out() {
         $names = array(
             'kit.php.woff2',
             'kit.PHP.woff',
@@ -116,5 +117,45 @@ class FontKitFolderProtectionTest extends TestCase {
         file_put_contents($base . '/typography-stylist/fonts/.htaccess', '# test');
         $typost->maybe_create_htaccess();
         $this->assertArrayHasKey('typost_htaccess_verified', $written);
+    }
+
+    public function test_activation_marks_the_check_done_only_when_the_file_is_there() {
+        require_once TYPOST_PLUGIN_DIR . '/typography-stylist.php';
+        $this->base = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'typost-activate-' . uniqid();
+        $base = $this->base;
+        Functions\when('wp_upload_dir')->alias(function () use ($base) {
+            return array('basedir' => $base, 'baseurl' => 'http://localhost/wp-content/uploads');
+        });
+        Functions\when('wp_mkdir_p')->alias(function ($dir) {
+            return is_dir($dir) || mkdir($dir, 0777, true);
+        });
+        $written = array();
+        Functions\when('update_option')->alias(function ($name, $value) use (&$written) {
+            $written[$name] = $value;
+            return true;
+        });
+        $previous_filesystem = isset($GLOBALS['wp_filesystem']) ? $GLOBALS['wp_filesystem'] : null;
+        $filesystem = new class {
+            public $can_write = false;
+            public function put_contents($file, $contents) {
+                return $this->can_write && false !== file_put_contents($file, $contents);
+            }
+        };
+        $GLOBALS['wp_filesystem'] = $filesystem;
+        $typost = (new \ReflectionClass(\Typost::class))->newInstanceWithoutConstructor();
+
+        try {
+            // The .htaccess write fails: the admin check must run again
+            $typost->activate_plugin();
+            $this->assertArrayNotHasKey('typost_htaccess_verified', $written);
+
+            // The write works: the check is done
+            $filesystem->can_write = true;
+            $typost->activate_plugin();
+            $this->assertFileExists($base . '/typography-stylist/fonts/.htaccess');
+            $this->assertArrayHasKey('typost_htaccess_verified', $written);
+        } finally {
+            $GLOBALS['wp_filesystem'] = $previous_filesystem;
+        }
     }
 }

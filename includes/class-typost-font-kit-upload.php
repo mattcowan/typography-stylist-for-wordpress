@@ -66,9 +66,9 @@ class Typost_Font_Kit_Upload {
     private $font_kit_warnings = array();
 
     /**
-     * Whether a file name has a script-type extension before its last
-     * extension, as in name.php.woff2. A font kit has no use for such a
-     * name, so the upload leaves the file out. Only the file name counts,
+     * Whether a file name has a second extension such as .php before the
+     * font extension, as in name.php.woff2. A font kit has no use for such
+     * a name, so the upload leaves the file out. Only the file name counts,
      * not its folder. The last extension is checked by the
      * allowed-extension list.
      *
@@ -155,8 +155,8 @@ class Typost_Font_Kit_Upload {
         foreach ($all_files as $file) {
             $file_ext = strtolower(pathinfo($file, PATHINFO_EXTENSION));
 
-            // Delete any non-allowed file types, and a name with a
-            // script-type extension before the last one (2.4.1)
+            // Delete any non-allowed file types, and a name with a second
+            // extension such as .php before the font extension (2.4.1)
             if (!in_array($file_ext, $allowed_extensions, true) || self::has_script_extension_before_last($file)) {
                 wp_delete_file($file);
                 continue;
