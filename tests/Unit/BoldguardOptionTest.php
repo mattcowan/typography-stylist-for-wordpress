@@ -138,10 +138,17 @@ class BoldguardOptionTest extends TestCase {
         Functions\when('apply_filters')->returnArg(2);
         $reflection = new \ReflectionClass(\Typost::class);
         $plugin = $reflection->newInstanceWithoutConstructor();
-        foreach (array('fonts_detected' => true, 'has_styled_content' => false, 'detected_fonts' => array(), 'forced_font_ids' => array()) as $name => $value) {
-            $property = $reflection->getProperty($name);
+        $property = $reflection->getProperty('forced_font_ids');
+        $property->setAccessible(true);
+        $property->setValue($plugin, array());
+        // The detection state lives in the font detection service (#378)
+        $accessor = $reflection->getMethod('font_detection');
+        $accessor->setAccessible(true);
+        $detection = $accessor->invoke($plugin);
+        foreach (array('fonts_detected' => true, 'has_styled_content' => false, 'detected_fonts' => array()) as $name => $value) {
+            $property = new \ReflectionProperty(\Typost_Font_Detection::class, $name);
             $property->setAccessible(true);
-            $property->setValue($plugin, $value);
+            $property->setValue($detection, $value);
         }
         $plugin->enqueue_frontend_assets();
         return $calls;
@@ -168,8 +175,9 @@ class BoldguardOptionTest extends TestCase {
     }
 
     public function test_the_rule_is_printed_on_the_frontend_and_in_the_editor_canvas() {
-        $main = file_get_contents(TYPOST_PLUGIN_DIR . '/typography-stylist.php');
-        $this->assertMatchesRegularExpression("/wp_add_inline_style\('typost-boldguard', \\\$boldguard_css\)/", $main);
+        // The frontend enqueue lives in the font detection service (#378)
+        $detection = file_get_contents(TYPOST_PLUGIN_DIR . '/includes/class-typost-font-detection.php');
+        $this->assertMatchesRegularExpression("/wp_add_inline_style\('typost-boldguard', \\\$boldguard_css\)/", $detection);
         $assets = file_get_contents(TYPOST_PLUGIN_DIR . '/includes/class-typost-assets.php');
         $this->assertMatchesRegularExpression("/\\\$boldguard_css = \\\$this->typost->get_boldguard_css\(true\);\s*if \('' !== \\\$boldguard_css\) \{\s*wp_add_inline_style\('typost-block-fonts', \\\$boldguard_css\);/", $assets);
     }

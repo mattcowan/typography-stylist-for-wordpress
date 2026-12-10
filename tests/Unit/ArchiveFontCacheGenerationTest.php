@@ -235,10 +235,11 @@ class ArchiveFontCacheGenerationTest extends TestCase {
 
     /** One archive view: both readers, as detect_frontend_fonts() calls them. */
     private function view() {
-        $plugin = $this->plugin();
+        // The readers live in the font detection service (#378)
+        $detection = $this->invokePrivate($this->plugin(), 'font_detection');
         return [
-            'styled' => $this->invokePrivate($plugin, 'has_styled_content'),
-            'fonts' => array_values($this->invokePrivate($plugin, 'get_used_fonts_in_content')),
+            'styled' => $this->invokePrivate($detection, 'has_styled_content'),
+            'fonts' => array_values($this->invokePrivate($detection, 'get_used_fonts_in_content')),
         ];
     }
 
@@ -254,6 +255,92 @@ class ArchiveFontCacheGenerationTest extends TestCase {
 
         $this->assertSame(['styled' => false, 'fonts' => []], $this->view());
         $this->assertSame(2, $this->scans, 'Two posts, one render each');
+    }
+
+    /** The archive list transients that a view stored, by name. */
+    private function archiveTransients() {
+        return array_values(array_filter(array_keys($this->transients), function ($name) {
+            return false !== strpos($name, '_archive_');
+        }));
+    }
+
+    /** The archive page of archive(), with the main query's orderby. */
+    private function archiveInOrder($orderby) {
+        $this->archive();
+        $GLOBALS['wp_query'] = new class($GLOBALS['wp_query']->posts, $orderby) {
+            public $posts;
+            private $orderby;
+            public function __construct($posts, $orderby) {
+                $this->posts = $posts;
+                $this->orderby = $orderby;
+            }
+            public function get($var) {
+                return 'orderby' === $var ? $this->orderby : '';
+            }
+        };
+    }
+
+    /** The answer of archive() with the cache, then the store emptied. */
+    private function answerWithTheCache() {
+        $this->archive();
+        $answer = $this->view();
+        $this->assertCount(2, $this->archiveTransients(), 'Control: a list page stores its two answers');
+        $this->transients = [];
+        $this->reads = [];
+        return $answer;
+    }
+
+    /**
+     * A search result stores no list answer (2.4.1): searches seldom show
+     * the same list twice. The page still detects its fonts.
+     */
+    public function test_a_search_result_stores_no_list_answer() {
+        $expected = $this->answerWithTheCache();
+        Functions\when('is_search')->justReturn(true);
+        $this->archive();
+
+        $this->assertSame($expected, $this->view());
+        $this->assertSame([], $this->archiveTransients());
+        $this->assertSame([], $this->archiveReads());
+    }
+
+    public function test_a_feed_stores_no_list_answer() {
+        $expected = $this->answerWithTheCache();
+        Functions\when('is_feed')->justReturn(true);
+        $this->archive();
+
+        $this->assertSame($expected, $this->view());
+        $this->assertSame([], $this->archiveTransients());
+        $this->assertSame([], $this->archiveReads());
+    }
+
+    /**
+     * A list in random order stores no list answer: each view lists the
+     * posts in another order.
+     */
+    public function test_a_list_in_random_order_stores_no_list_answer() {
+        $expected = $this->answerWithTheCache();
+        foreach (['rand', 'RAND', 'RAND(5)', 'title rand', 'date,rand', ['rand' => 'ASC'], ['title' => 'ASC', 'RAND(7)' => 'DESC']] as $orderby) {
+            $this->transients = [];
+            $this->reads = [];
+            $this->archiveInOrder($orderby);
+
+            $label = is_array($orderby) ? json_encode($orderby) : $orderby;
+            $this->assertSame($expected, $this->view(), "orderby $label");
+            $this->assertSame([], $this->archiveTransients(), "orderby $label stores nothing");
+            $this->assertSame([], $this->archiveReads(), "orderby $label reads nothing");
+        }
+    }
+
+    public function test_a_list_in_a_fixed_order_keeps_its_cache() {
+        foreach (['date', 'title', 'menu_order', 'brand_clause', ['title' => 'ASC', 'date' => 'DESC']] as $orderby) {
+            $this->transients = [];
+            $this->archiveInOrder($orderby);
+            $this->view();
+
+            $label = is_array($orderby) ? json_encode($orderby) : $orderby;
+            $this->assertCount(2, $this->archiveTransients(), "orderby $label stores its two answers");
+        }
     }
 
     private function legacyKey($prefix) {

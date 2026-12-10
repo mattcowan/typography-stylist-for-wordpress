@@ -105,16 +105,28 @@ class FontCssVariablesPerPageTest extends TestCase {
         return $reflection->newInstanceWithoutConstructor();
     }
 
+    /** Set detection state, which lives in the font detection service of $object (#378). */
     private function setPrivate($object, $name, $value) {
-        $property = new \ReflectionProperty(\Typost::class, $name);
+        $property = new \ReflectionProperty(\Typost_Font_Detection::class, $name);
         $property->setAccessible(true);
-        $property->setValue($object, $value);
+        $property->setValue($this->detection($object), $value);
     }
 
     private function invokePrivate($object, $method, array $args = []) {
         $reflection = new \ReflectionMethod(\Typost::class, $method);
         $reflection->setAccessible(true);
         return $reflection->invokeArgs($object, $args);
+    }
+
+    /** The font detection service of a Typost instance (#378). */
+    private function detection($object) {
+        return $this->invokePrivate($object, 'font_detection');
+    }
+
+    private function invokeDetection($object, $method, array $args = []) {
+        $reflection = new \ReflectionMethod(\Typost_Font_Detection::class, $method);
+        $reflection->setAccessible(true);
+        return $reflection->invokeArgs($this->detection($object), $args);
     }
 
     private function kit($font_id, $family, array $overrides = []) {
@@ -184,7 +196,7 @@ class FontCssVariablesPerPageTest extends TestCase {
 
         $this->assertSame(":root {\n    --font-3: \"Three\", serif;\n    --font-5: \"Five\", serif;\n}", $css);
         // sanitize_output_css() accepts it unchanged
-        $this->assertSame($css, $this->invokePrivate($this->freshInstance(), 'sanitize_output_css', [$css]));
+        $this->assertSame($css, $this->invokeDetection($this->freshInstance(), 'sanitize_output_css', [$css]));
     }
 
     public function test_an_empty_list_or_unknown_ids_give_nothing() {

@@ -84,7 +84,7 @@ Method: each step of `docs/typography-property-checklist.md`, the function that 
 | 4 | Admin tab card | `render_card_details()` (109 decision points) | **Code** | Translated labels must stay in PHP/JS for `make-pot`; formatting is per property. |
 | 4 | Style browser preview | `buildStylePreviewStyle()` | **Code** | Deliberate size/line height override. |
 | 5 | kses | `Typost::SAFE_CSS_PROPERTIES` | **Data** (`kses: true` on the CSS property) | A list today. |
-| 5 | Font/asset detection | `typography-stylist.php` | **Code** | Only `fontId`. |
+| 5 | Font/asset detection | `includes/class-typost-font-detection.php` | **Code** | Only `fontId`. |
 | 5 | Caches | transients | **Code** | |
 | 6 | Glyphs Panel, Variable Fonts, HOOKS.md | module code and docs | **Code / docs** | |
 | 7 | Export: plain property | `ExportRegistryTest::everyProperty()` | **Data** (the test would read the registry's keys, as the proof's version did) | |

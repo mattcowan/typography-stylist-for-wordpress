@@ -69,8 +69,9 @@ class FontVariableMatchTest extends TestCase {
     }
 
     /**
-     * Every scan in the main plugin file uses the constant: no other
-     * --font-N pattern is left to drift from it.
+     * Every scan in the main plugin file and in the font detection service
+     * (#378, where most scans live) uses the constant: no other --font-N
+     * pattern is left to drift from it.
      */
     public function test_no_scan_in_the_plugin_file_keeps_its_own_pattern() {
         $source = file_get_contents(TYPOST_PLUGIN_DIR . '/typography-stylist.php');
@@ -84,6 +85,13 @@ class FontVariableMatchTest extends TestCase {
         // only the anchored declaration parser of
         // join_font_css_declarations() may do that.
         $this->assertSame(1, preg_match_all(self::INLINE_FONT_PATTERN_CALL, $source), 'only the declaration parser writes its own --font- pattern');
+
+        $detection = file_get_contents(TYPOST_PLUGIN_DIR . '/includes/class-typost-font-detection.php');
+        $this->assertSame(0, preg_match_all('/\'\/\(\?<!\[\\\\w-\]\)--font-/', $detection), 'the detection service does not define the pattern again');
+        $this->assertSame(0, preg_match_all('/\'\/--font-\(\\\\d\+\)\//', $detection), 'no detection scan keeps /--font-(\d+)/');
+        $this->assertSame(0, preg_match_all(self::INLINE_FONT_PATTERN_CALL, $detection), 'no detection scan writes its own --font- pattern');
+        // Control: the scans that moved there use the constant
+        $this->assertGreaterThan(0, substr_count($detection, 'preg_match_all(Typost::FONT_VARIABLE_PATTERN,'));
     }
 
     public function test_control_the_source_check_finds_a_planted_scan_pattern() {

@@ -38,6 +38,10 @@ abstract class TestCase extends PHPUnitTestCase {
         // Tests view pages, not previews: a preview skips the per-post font
         // caches (#480). Override it in a test that needs a preview.
         Monkey\Functions\when('is_preview')->justReturn(false);
+        // Tests view ordinary lists, not search results or feeds, which
+        // store no list detection answer (2.4.1). Override in a test.
+        Monkey\Functions\when('is_search')->justReturn(false);
+        Monkey\Functions\when('is_feed')->justReturn(false);
         Monkey\Functions\when('esc_attr')->returnArg();
         Monkey\Functions\when('esc_html')->returnArg();
 

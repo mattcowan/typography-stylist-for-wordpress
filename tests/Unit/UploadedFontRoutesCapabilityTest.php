@@ -1,9 +1,10 @@
 <?php
 /**
  * The write routes for uploaded fonts need manage_options, as the Custom
- * Fonts tab of the settings page does. The Adobe Fonts write routes keep
- * upload_files, the manual font routes keep edit_posts, and the read routes
- * keep check_permissions().
+ * Fonts tab of the settings page does. Since 2.4.1 the font replacement
+ * write routes need it too: replacements are made on the settings page.
+ * The Adobe Fonts write routes keep upload_files, the manual font routes
+ * keep edit_posts, and the read routes keep check_permissions().
  *
  * The routes are captured from register_rest_route(); no REST server runs.
  *
@@ -123,6 +124,37 @@ class UploadedFontRoutesCapabilityTest extends TestCase {
         // Feature visibility and font order apply to every font, uploaded or
         // not, and handle no font file: they keep check_permissions() (edit_posts)
         foreach (array('POST /font-feature-visibility/(?P<font_id>\d+)', 'POST /font-order') as $key) {
+            $this->assertArrayHasKey($key, $this->callbacks, "Route $key must be registered");
+            $callback = $this->callbacks[$key];
+            $this->assertIsArray($callback, "$key must use the plugin's check_permissions()");
+            $this->assertSame('check_permissions', $callback[1], "$key must use the plugin's check_permissions()");
+        }
+    }
+
+    /** @return string[] The font replacement write routes */
+    private function fontReplacementWrites() {
+        return array(
+            'POST /font-replacements',
+            'PATCH /font-replacements/(?P<id>\d+)',
+            'DELETE /font-replacements/(?P<id>\d+)',
+        );
+    }
+
+    public function test_font_replacement_writes_need_manage_options() {
+        // A replacement applies on every page of the site, and the settings
+        // page is the only place that makes one (2.4.1)
+        $this->caps = array('edit_posts', 'upload_files', 'edit_others_posts', 'publish_posts');
+        foreach ($this->fontReplacementWrites() as $key) {
+            $this->assertFalse($this->allowed($key), "$key must refuse a user without manage_options");
+        }
+        $this->caps = array('manage_options');
+        foreach ($this->fontReplacementWrites() as $key) {
+            $this->assertTrue($this->allowed($key), "$key must allow manage_options");
+        }
+    }
+
+    public function test_font_replacement_reads_keep_check_permissions() {
+        foreach (array('GET /font-replacements', 'GET /font-replacements/orphans') as $key) {
             $this->assertArrayHasKey($key, $this->callbacks, "Route $key must be registered");
             $callback = $this->callbacks[$key];
             $this->assertIsArray($callback, "$key must use the plugin's check_permissions()");

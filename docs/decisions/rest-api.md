@@ -4,7 +4,7 @@
 - **Issues:** #205 (export and import routes), #239 (rate limit review)
 - **Code:** `includes/class-typost-rest-controller.php`, `typography-stylist.php`, `paragraph-styles/paragraph-styles.php`, `variable-fonts/variable-fonts.php`, `includes/class-typost-export.php`, `tests/Unit/RestRateLimitTest.php`
 
-Moved from the root [CLAUDE.md](../../CLAUDE.md) by #361. Routes this list does not hold: `admin/refresh`, `admin/options`, `admin/accessibility` and `admin/clear-cache` (see [admin-settings-page.md](admin-settings-page.md)); `features`, `font-feature-visibility[/{font_id}]`, `font-order`, `font-replacements[/{id}]`, `font-replacements/orphans`, `fonts/{id}/load-on-all-pages`, `adobe-fonts/{id}/load-on-all-pages`, `fonts/detect-weights/bulk`, `fonts/wp-library/dismiss-notice` and `PATCH manual-fonts/{id}`. `Typost_Rest_Controller::register_rest_routes()` registers every core route; the export and import routes are in `includes/class-typost-export.php`, the module routes in each module's main file.
+Moved from the root [CLAUDE.md](../../CLAUDE.md) by #361. Routes this list does not hold: `admin/refresh`, `admin/options`, `admin/accessibility` and `admin/clear-cache` (see [admin-settings-page.md](admin-settings-page.md)); `features`, `font-feature-visibility[/{font_id}]`, `font-order`, `font-replacements/orphans`, `fonts/{id}/load-on-all-pages`, `adobe-fonts/{id}/load-on-all-pages`, `fonts/detect-weights/bulk`, `fonts/wp-library/dismiss-notice` and `PATCH manual-fonts/{id}`. `Typost_Rest_Controller::register_rest_routes()` registers every core route; the export and import routes are in `includes/class-typost-export.php`, the module routes in each module's main file.
 
 ## REST API Endpoints
 
@@ -37,6 +37,14 @@ Since 2.4.0 the five routes that write an uploaded font's files or its entry (th
 - `GET /wp-json/typost/v1/manual-fonts` - Get custom font definitions
 - `POST /wp-json/typost/v1/manual-fonts` - Add custom font definition (requires `edit_posts`)
 - `DELETE /wp-json/typost/v1/manual-fonts/{id}` - Delete custom font (requires `edit_posts`)
+
+**Font Replacements:**
+- `GET /wp-json/typost/v1/font-replacements` - Get the replacement mappings (requires `edit_posts`)
+- `POST /wp-json/typost/v1/font-replacements` - Add a mapping (requires `manage_options`)
+- `PATCH /wp-json/typost/v1/font-replacements/{id}` - Change a mapping (requires `manage_options`)
+- `DELETE /wp-json/typost/v1/font-replacements/{id}` - Remove a mapping (requires `manage_options`)
+
+Since 2.4.1 the three write routes require `manage_options`, as the settings page where replacements are made does.
 
 **WP Font Library (v2.1+, WP 6.5+):**
 - `POST /wp-json/typost/v1/fonts/{id}/wp-library` - Register an uploaded font in the Font Library (requires `manage_options` — site-wide configuration)
