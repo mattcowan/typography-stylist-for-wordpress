@@ -22,7 +22,9 @@ class ContentFontIdsFilterTest extends TestCase {
             $loaded = true;
         }
         $reflection = new \ReflectionClass(\Typost::class);
-        return $reflection->newInstanceWithoutConstructor();
+        // The content scan lives in the font detection service of a Typost
+        // instance (#378)
+        return $this->invokePrivate($reflection->newInstanceWithoutConstructor(), 'font_detection');
     }
 
     private function invokePrivate($instance, $method, array $args = []) {

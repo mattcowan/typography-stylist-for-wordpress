@@ -104,11 +104,15 @@ class FontEnqueueSkipTest extends TestCase {
         }
         $reflection = new \ReflectionClass(\Typost::class);
         $plugin = $reflection->newInstanceWithoutConstructor();
-        $method = new \ReflectionMethod($plugin, 'get_font_css_cache_key');
+        // The key lives in the font detection service (#378)
+        $accessor = new \ReflectionMethod($plugin, 'font_detection');
+        $accessor->setAccessible(true);
+        $detection = $accessor->invoke($plugin);
+        $method = new \ReflectionMethod($detection, 'get_font_css_cache_key');
         $method->setAccessible(true);
 
-        $key_a = $method->invokeArgs($plugin, [['A'], [1], [], [7]]);
-        $key_b = $method->invokeArgs($plugin, [['A'], [1], [], []]);
+        $key_a = $method->invokeArgs($detection, [['A'], [1], [], [7]]);
+        $key_b = $method->invokeArgs($detection, [['A'], [1], [], []]);
 
         $this->assertNotSame($key_a, $key_b);
     }

@@ -57,10 +57,17 @@ class AdobeKitBlockingTest extends TestCase {
         return (new \ReflectionClass(\Typost::class))->newInstanceWithoutConstructor();
     }
 
+    /** The font detection service of a Typost instance, which holds this code (#378). */
+    private function detection($typost) {
+        $accessor = new \ReflectionMethod(\Typost::class, 'font_detection');
+        $accessor->setAccessible(true);
+        return $accessor->invoke($typost);
+    }
+
     private function call($typost, $method, array $args) {
-        $reflection = new \ReflectionMethod(\Typost::class, $method);
+        $reflection = new \ReflectionMethod(\Typost_Font_Detection::class, $method);
         $reflection->setAccessible(true);
-        return $reflection->invokeArgs($typost, $args);
+        return $reflection->invokeArgs($this->detection($typost), $args);
     }
 
     /**
@@ -72,9 +79,9 @@ class AdobeKitBlockingTest extends TestCase {
         $refs = array();
         $inherits = false;
         $typost = $this->typost();
-        $method = new \ReflectionMethod(\Typost::class, 'collect_measured_font_refs');
+        $method = new \ReflectionMethod(\Typost_Font_Detection::class, 'collect_measured_font_refs');
         $method->setAccessible(true);
-        $method->invokeArgs($typost, array($html, &$refs, &$inherits));
+        $method->invokeArgs($this->detection($typost), array($html, &$refs, &$inherits));
         $refs = array_values(array_unique($refs));
         sort($refs);
         return array('refs' => $refs, 'inherits' => $inherits);
@@ -230,9 +237,9 @@ class AdobeKitBlockingTest extends TestCase {
 
     private function shownFirst(array $handles) {
         $typost = $this->typost();
-        $property = new \ReflectionProperty(\Typost::class, 'adobe_kit_handles_shown_first');
+        $property = new \ReflectionProperty(\Typost_Font_Detection::class, 'adobe_kit_handles_shown_first');
         $property->setAccessible(true);
-        $property->setValue($typost, array_fill_keys($handles, true));
+        $property->setValue($this->detection($typost), array_fill_keys($handles, true));
         return $typost;
     }
 
@@ -255,15 +262,15 @@ class AdobeKitBlockingTest extends TestCase {
     // ---------------------------------------------------------------------
 
     private function withCollectedMarkup($typost, $markup) {
-        $property = new \ReflectionProperty(\Typost::class, 'rendered_block_markup');
+        $property = new \ReflectionProperty(\Typost_Font_Detection::class, 'rendered_block_markup');
         $property->setAccessible(true);
-        $property->setValue($typost, array($markup));
+        $property->setValue($this->detection($typost), array($markup));
     }
 
     private function markupCopy($typost) {
-        $property = new \ReflectionProperty(\Typost::class, 'rendered_block_markup_read');
+        $property = new \ReflectionProperty(\Typost_Font_Detection::class, 'rendered_block_markup_read');
         $property->setAccessible(true);
-        return $property->getValue($typost);
+        return $property->getValue($this->detection($typost));
     }
 
     public function test_the_template_markup_is_not_kept_when_kits_wait() {
@@ -329,9 +336,9 @@ class AdobeKitBlockingTest extends TestCase {
 
         $typost = $this->typost();
         $typost->enqueue_adobe_fonts();
-        $property = new \ReflectionProperty(\Typost::class, 'adobe_kit_handles_shown_first');
+        $property = new \ReflectionProperty(\Typost_Font_Detection::class, 'adobe_kit_handles_shown_first');
         $property->setAccessible(true);
-        $record->shown_first = $property->getValue($typost);
+        $record->shown_first = $property->getValue($this->detection($typost));
         return $record;
     }
 

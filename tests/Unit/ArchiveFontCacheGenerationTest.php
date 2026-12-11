@@ -235,10 +235,11 @@ class ArchiveFontCacheGenerationTest extends TestCase {
 
     /** One archive view: both readers, as detect_frontend_fonts() calls them. */
     private function view() {
-        $plugin = $this->plugin();
+        // The readers live in the font detection service (#378)
+        $detection = $this->invokePrivate($this->plugin(), 'font_detection');
         return [
-            'styled' => $this->invokePrivate($plugin, 'has_styled_content'),
-            'fonts' => array_values($this->invokePrivate($plugin, 'get_used_fonts_in_content')),
+            'styled' => $this->invokePrivate($detection, 'has_styled_content'),
+            'fonts' => array_values($this->invokePrivate($detection, 'get_used_fonts_in_content')),
         ];
     }
 
@@ -254,6 +255,173 @@ class ArchiveFontCacheGenerationTest extends TestCase {
 
         $this->assertSame(['styled' => false, 'fonts' => []], $this->view());
         $this->assertSame(2, $this->scans, 'Two posts, one render each');
+    }
+
+    /** The archive list transients that a view stored, by name. */
+    private function archiveTransients() {
+        return array_values(array_filter(array_keys($this->transients), function ($name) {
+            return false !== strpos($name, '_archive_');
+        }));
+    }
+
+    /** The archive page of archive(), with the main query's orderby. */
+    private function archiveInOrder($orderby) {
+        $this->archive();
+        $GLOBALS['wp_query'] = new class($GLOBALS['wp_query']->posts, $orderby) {
+            public $posts;
+            private $orderby;
+            public function __construct($posts, $orderby) {
+                $this->posts = $posts;
+                $this->orderby = $orderby;
+            }
+            public function get($var) {
+                return 'orderby' === $var ? $this->orderby : '';
+            }
+        };
+    }
+
+    /** The answer of archive() with the cache, then the store emptied. */
+    private function answerWithTheCache() {
+        $this->archive();
+        $answer = $this->view();
+        $this->assertCount(2, $this->archiveTransients(), 'Control: a list page stores its two answers');
+        $this->transients = [];
+        $this->reads = [];
+        return $answer;
+    }
+
+    /**
+     * A search result stores no list answer (2.4.1): searches seldom show
+     * the same list twice. The page still detects its fonts.
+     */
+    public function test_a_search_result_stores_no_list_answer() {
+        $expected = $this->answerWithTheCache();
+        Functions\when('is_search')->justReturn(true);
+        $this->archive();
+
+        $this->assertSame($expected, $this->view());
+        $this->assertSame([], $this->archiveTransients());
+        $this->assertSame([], $this->archiveReads());
+    }
+
+    /**
+     * Without a list answer, the second reader in the same request (the
+     * Adobe Fonts kits, after template_redirect) gets the first scan's
+     * answer and does not scan the posts again.
+     */
+    public function test_a_list_without_a_stored_answer_is_scanned_once_per_request() {
+        Functions\when('is_search')->justReturn(true);
+        $this->archive();
+        $detection = $this->invokePrivate($this->plugin(), 'font_detection');
+        $first = $this->invokePrivate($detection, 'get_used_fonts_in_content');
+
+        // A new scan would find font 77
+        $this->changePostOne($this->span(77));
+
+        $this->assertSame($first, $this->invokePrivate($detection, 'get_used_fonts_in_content'));
+        $this->assertSame([], $this->archiveTransients());
+
+        // Control: a new request (a new service) scans again
+        $fresh = $this->invokePrivate($this->invokePrivate($this->plugin(), 'font_detection'), 'get_used_fonts_in_content');
+        $this->assertNotSame($first, $fresh);
+    }
+
+    /**
+     * A save in the same request empties that memo (the save paths call
+     * forget_detection_renders()), so the next reader scans the saved
+     * content of the same posts.
+     */
+    public function test_a_save_empties_the_list_memo() {
+        Functions\when('is_search')->justReturn(true);
+        $this->archive();
+        $detection = $this->invokePrivate($this->plugin(), 'font_detection');
+        $first = $this->invokePrivate($detection, 'get_used_fonts_in_content');
+
+        $this->changePostOne($this->span(77));
+        $detection->forget_detection_renders();
+
+        $after_save = $this->invokePrivate($detection, 'get_used_fonts_in_content');
+        $this->assertNotSame($first, $after_save);
+        $this->assertSame($after_save, $this->invokePrivate($this->invokePrivate($this->plugin(), 'font_detection'), 'get_used_fonts_in_content'));
+    }
+
+    /**
+     * An extension that adds font IDs (typost_content_font_ids, as Paragraph
+     * Styles does) calls clear_font_detection_cache() when its data changes.
+     * That also empties the list memo, so a scan later in the same request
+     * gets the new IDs, though the content of the posts is the same.
+     */
+    public function test_a_detection_cache_clear_empties_the_list_memo() {
+        Functions\when('is_search')->justReturn(true);
+        $extension_ids = [];
+        \Brain\Monkey\Filters\expectApplied('typost_content_font_ids')
+            ->zeroOrMoreTimes()
+            ->andReturnUsing(function ($ids) use (&$extension_ids) {
+                return $extension_ids;
+            });
+        $this->archive();
+        $plugin = $this->plugin();
+        $detection = $this->invokePrivate($plugin, 'font_detection');
+        $first = $this->invokePrivate($detection, 'get_used_fonts_in_content');
+        $this->assertNotContains('id:91', $first);
+
+        // The extension's data changes: the same content now names font 91
+        $extension_ids = [91];
+        $this->assertSame($first, $this->invokePrivate($detection, 'get_used_fonts_in_content'), 'Without a clear, the memo answers');
+
+        $plugin->clear_font_detection_cache();
+
+        $this->assertContains('id:91', $this->invokePrivate($detection, 'get_used_fonts_in_content'));
+    }
+
+    public function test_a_feed_stores_no_list_answer() {
+        $expected = $this->answerWithTheCache();
+        Functions\when('is_feed')->justReturn(true);
+        $this->archive();
+
+        $this->assertSame($expected, $this->view());
+        $this->assertSame([], $this->archiveTransients());
+        $this->assertSame([], $this->archiveReads());
+    }
+
+    /**
+     * A list in random order stores no list answer: each view lists the
+     * posts in another order. Each value is the query var as WP_Query
+     * leaves it: it URL-decodes a string in place (so `?orderby=title+rand`
+     * is stored as 'title rand'), and keeps array keys as given, decoding
+     * them only to parse them. RAND(n) can stand anywhere in a field.
+     */
+    public function test_a_list_in_random_order_stores_no_list_answer() {
+        $expected = $this->answerWithTheCache();
+        foreach (['rand', 'RAND(5)', 'rand(5)', 'title rand', 'xRAND(3)', ['rand' => 'ASC'], ['%72and' => 'ASC'], ['title' => 'ASC', 'RAND(7)' => 'DESC']] as $orderby) {
+            $this->transients = [];
+            $this->reads = [];
+            $this->archiveInOrder($orderby);
+
+            $label = is_array($orderby) ? json_encode($orderby) : $orderby;
+            $this->assertSame($expected, $this->view(), "orderby $label");
+            $this->assertSame([], $this->archiveTransients(), "orderby $label stores nothing");
+            $this->assertSame([], $this->archiveReads(), "orderby $label reads nothing");
+        }
+    }
+
+    /**
+     * WP_Query orders these by a fixed field: 'RAND' and 'RAND()' are not
+     * fields it knows, 'date,rand' is one unknown field (it splits on
+     * spaces only), and an array value is the direction, not a field. A
+     * string still holding '+' or '%72and' was already decoded once by
+     * WP_Query (from %2B or %2572and), so it is one unknown field. An
+     * unknown field falls back to the post date.
+     */
+    public function test_a_list_in_a_fixed_order_keeps_its_cache() {
+        foreach (['date', 'title', 'menu_order', 'brand_clause', 'RAND', 'RAND()', 'date,rand', 'title+rand', '%72and', '', null, ['title' => 'ASC', 'date' => 'DESC'], ['date' => 'rand']] as $orderby) {
+            $this->transients = [];
+            $this->archiveInOrder($orderby);
+            $this->view();
+
+            $label = is_array($orderby) ? json_encode($orderby) : $orderby;
+            $this->assertCount(2, $this->archiveTransients(), "orderby $label stores its two answers");
+        }
     }
 
     private function legacyKey($prefix) {

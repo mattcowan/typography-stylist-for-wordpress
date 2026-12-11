@@ -194,7 +194,8 @@ class FontSaveCacheGenerationTest extends TestCase {
 
     /** The font CSS key of one page: font family 'A Font', font ID 41. */
     private function fontCssKey($plugin) {
-        return $this->invokePrivate($plugin, 'get_font_css_cache_key', ['A Font'], [41], [41 => false]);
+        // The key lives in the font detection service (#378)
+        return $this->invokePrivate($this->invokePrivate($plugin, 'font_detection'), 'get_font_css_cache_key', ['A Font'], [41], [41 => false]);
     }
 
     /**

@@ -83,7 +83,7 @@ The plugin extracts the ZIP, reads the CSS and the font files, and stores the fi
 - A ZIP file can be 10 MB at most.
 - A CSS file can be 1 MB at most.
 - The plugin extracts only approved file types.
-- An `.htaccess` file stops PHP from running in the font directory.
+- An `.htaccess` file stops PHP from running in the font directory. Apache reads this file. On nginx, add the same rule to the server configuration.
 - The plugin removes dangerous code from the CSS.
 
 ### Method 2: Adobe Fonts (Typekit) Integration
@@ -811,6 +811,7 @@ The plugin helps you meet WCAG 2.1 Level AA:
 3. **The ZIP is damaged.** Download it from the font vendor again.
 4. **Server upload limits.** Check the PHP `upload_max_filesize` setting.
 5. **No usable fonts.** The message “No CSS file was found in the font kit, and no usable font files were found to generate one from” means that the ZIP has no stylesheet and no valid font files. Since v2.1.0, a CSS file is optional, so a ZIP with only font files usually works.
+6. **The fonts folder is not ready.** The message “The fonts folder could not be prepared” means that the `.htaccess` file in `wp-content/uploads/typography-stylist/fonts/` is missing or does not hold the plugin's rules, and WordPress cannot write it. Since v2.4.1, the upload stops in this case. Make sure that WordPress can write to the uploads directory, then upload the ZIP again. If you changed that `.htaccess` file, keep the plugin's rules in it. You can add your own lines before or after them. To get the rules back, delete the file: the next upload writes it again.
 
 **Solution:**
 

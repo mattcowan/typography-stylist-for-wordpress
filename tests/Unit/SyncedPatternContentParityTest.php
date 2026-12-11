@@ -2,7 +2,7 @@
 /**
  * The two readers of synced pattern content (#358).
  *
- * Typost::get_synced_pattern_content() (the editor's Adobe kit scan) parses
+ * Typost_Font_Detection::get_synced_pattern_content() (the editor's Adobe kit scan) parses
  * the content with parse_blocks() and collects core/block refs.
  * Typost_Paragraph_Styles::get_synced_pattern_content() (the style
  * references of a post) finds `<!-- wp:block {..."ref":N` with a regular
@@ -31,7 +31,9 @@ class SyncedPatternContentParityTest extends TestCase {
         if ('' === $dir || !is_file($dir . 'class-wp-block-parser.php')) {
             $this->markTestSkipped('Set TYPOST_WP_DIR to a WordPress checkout with wp-includes/class-wp-block-parser.php to run this test.');
         }
-        foreach (array('class-wp-block-parser-block.php', 'class-wp-block-parser-frame.php', 'class-wp-block-parser.php') as $file) {
+        // WordPress 7.2's parser uses WP_Block_Processor, which uses
+        // WP_HTML_Span; older versions do not have or need these files
+        foreach (array('html-api/class-wp-html-span.php', 'class-wp-block-processor.php', 'class-wp-block-parser-block.php', 'class-wp-block-parser-frame.php', 'class-wp-block-parser.php') as $file) {
             if (is_file($dir . $file)) {
                 require_once $dir . $file;
             }
@@ -78,7 +80,8 @@ class SyncedPatternContentParityTest extends TestCase {
 
     private function both($content) {
         return array(
-            'core'   => $this->read(\Typost::class, $content),
+            // The core copy lives in the font detection service (#378)
+            'core'   => $this->read(\Typost_Font_Detection::class, $content),
             'module' => $this->read(\Typost_Paragraph_Styles::class, $content),
         );
     }

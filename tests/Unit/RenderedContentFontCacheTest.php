@@ -219,6 +219,11 @@ class RenderedContentFontCacheTest extends TestCase {
         return $reflection->invokeArgs($object, $args);
     }
 
+    /** The font detection service of a Typost instance: the readers and the render live there (#378). */
+    private function detection($plugin) {
+        return $this->invokePrivate($plugin, 'font_detection');
+    }
+
     /** A singular view of a post with the given content. */
     private function view($content, $id = 7) {
         Functions\when('is_singular')->justReturn(true);
@@ -231,7 +236,7 @@ class RenderedContentFontCacheTest extends TestCase {
 
     /** The fonts that the singular branch reports (what a classic theme loads). */
     private function fonts($plugin) {
-        $fonts = array_values($this->invokePrivate($plugin, 'get_used_fonts_in_content'));
+        $fonts = array_values($this->invokePrivate($this->detection($plugin), 'get_used_fonts_in_content'));
         sort($fonts);
         return $fonts;
     }
@@ -273,7 +278,7 @@ class RenderedContentFontCacheTest extends TestCase {
         $plugin = $this->plugin();
 
         $this->assertSame([], $this->fonts($plugin));
-        $this->assertFalse($this->invokePrivate($plugin, 'has_styled_content'));
+        $this->assertFalse($this->invokePrivate($this->detection($plugin), 'has_styled_content'));
 
         // Post A (ID 21) is saved with font 37
         $this->shown = $this->span(37);
@@ -281,7 +286,7 @@ class RenderedContentFontCacheTest extends TestCase {
 
         $plugin = $this->plugin();
         $this->assertSame(['id:37'], $this->fonts($plugin));
-        $this->assertTrue($this->invokePrivate($plugin, 'has_styled_content'));
+        $this->assertTrue($this->invokePrivate($this->detection($plugin), 'has_styled_content'));
     }
 
     /**
@@ -352,7 +357,7 @@ class RenderedContentFontCacheTest extends TestCase {
         $this->view($this->span(26), 40);
         $plugin = $this->plugin();
         $this->assertSame(['id:26'], $this->fonts($plugin));
-        $this->assertTrue($this->invokePrivate($plugin, 'has_styled_content'));
+        $this->assertTrue($this->invokePrivate($this->detection($plugin), 'has_styled_content'));
         $this->assertSame(['id:26'], array_values($this->transients['typost_used_fonts_40']), 'A plain post stores its answer as before');
         $this->assertSame('yes', $this->transients['typost_has_styled_40']);
         $renders = $this->renders;
@@ -363,7 +368,7 @@ class RenderedContentFontCacheTest extends TestCase {
 
         $plugin = $this->plugin();
         $this->assertSame(['id:26'], $this->fonts($plugin));
-        $this->assertTrue($this->invokePrivate($plugin, 'has_styled_content'));
+        $this->assertTrue($this->invokePrivate($this->detection($plugin), 'has_styled_content'));
         $this->assertSame($renders, $this->renders, 'No new scan');
     }
 
@@ -372,14 +377,14 @@ class RenderedContentFontCacheTest extends TestCase {
         $this->renderedBlocks = ['core/query'];
         $this->shown = $this->span(37);
         $this->assertSame(['id:37'], $this->fonts($this->plugin()));
-        $this->assertTrue($this->invokePrivate($this->plugin(), 'has_styled_content'));
+        $this->assertTrue($this->invokePrivate($this->detection($this->plugin()), 'has_styled_content'));
         $renders = $this->renders;
 
         // A draft save of another post changes no list
         $this->save(21, 'post', 'draft');
 
         $this->assertSame(['id:37'], $this->fonts($this->plugin()));
-        $this->assertTrue($this->invokePrivate($this->plugin(), 'has_styled_content'));
+        $this->assertTrue($this->invokePrivate($this->detection($this->plugin()), 'has_styled_content'));
         $this->assertSame($renders, $this->renders);
     }
 
@@ -454,7 +459,7 @@ class RenderedContentFontCacheTest extends TestCase {
 
         $plugin = $this->plugin();
         $this->fonts($plugin);
-        $this->invokePrivate($plugin, 'has_styled_content');
+        $this->invokePrivate($this->detection($plugin), 'has_styled_content');
 
         $this->assertArrayNotHasKey('typost_used_fonts_20', $this->transients);
         $this->assertArrayNotHasKey('typost_has_styled_20', $this->transients);
@@ -465,7 +470,7 @@ class RenderedContentFontCacheTest extends TestCase {
     public function test_the_render_hooks_are_removed_after_the_scan() {
         $this->view($this->queryLoop(), 20);
         $this->fonts($this->plugin());
-        $this->invokePrivate($this->plugin(), 'has_styled_content');
+        $this->invokePrivate($this->detection($this->plugin()), 'has_styled_content');
 
         $this->assertSame([], array_values($this->hooks['render_block'] ?? []));
         $this->assertSame([], array_values($this->hooks['loop_start'] ?? []));
@@ -477,7 +482,7 @@ class RenderedContentFontCacheTest extends TestCase {
             throw new \RuntimeException('render failed');
         });
         try {
-            $this->invokePrivate($this->plugin(), 'render_content_for_detection', '<p>x</p>');
+            $this->invokePrivate($this->detection($this->plugin()), 'render_content_for_detection', '<p>x</p>');
             $this->fail('The exception must reach the caller');
         } catch (\RuntimeException $e) {
             $this->assertSame('render failed', $e->getMessage());
@@ -606,13 +611,13 @@ class RenderedContentFontCacheTest extends TestCase {
 
         $plugin = $this->plugin();
         $this->assertSame(['id:37'], $this->fonts($plugin));
-        $this->assertTrue($this->invokePrivate($plugin, 'has_styled_content'));
+        $this->assertTrue($this->invokePrivate($this->detection($plugin), 'has_styled_content'));
         $renders = $this->renders;
 
         // The new answer carries the version, so the next view reads it
         $plugin = $this->plugin();
         $this->assertSame(['id:37'], $this->fonts($plugin));
-        $this->assertTrue($this->invokePrivate($plugin, 'has_styled_content'));
+        $this->assertTrue($this->invokePrivate($this->detection($plugin), 'has_styled_content'));
         $this->assertSame($renders, $this->renders);
     }
 
@@ -623,7 +628,7 @@ class RenderedContentFontCacheTest extends TestCase {
 
         $plugin = $this->plugin();
         $this->assertSame(['id:48'], $this->fonts($plugin));
-        $this->assertFalse($this->invokePrivate($plugin, 'has_styled_content'));
+        $this->assertFalse($this->invokePrivate($this->detection($plugin), 'has_styled_content'));
         $this->assertSame(0, $this->renders);
     }
 
@@ -708,7 +713,7 @@ class RenderedContentFontCacheTest extends TestCase {
         $this->shown = $this->span(37);
         $plugin = $this->plugin();
 
-        $this->assertTrue($this->invokePrivate($plugin, 'has_styled_content'));
+        $this->assertTrue($this->invokePrivate($this->detection($plugin), 'has_styled_content'));
         $this->assertSame(['id:37'], $this->fonts($plugin));
         $this->assertSame(1, $this->renders, 'Both readers share one render');
     }
@@ -723,7 +728,7 @@ class RenderedContentFontCacheTest extends TestCase {
         $this->shown = $this->span(37);
         $plugin = $this->plugin();
 
-        $this->assertTrue($this->invokePrivate($plugin, 'has_styled_content'));
+        $this->assertTrue($this->invokePrivate($this->detection($plugin), 'has_styled_content'));
         $this->assertSame(['id:37'], $this->fonts($plugin));
         $this->assertSame(1, $this->renders);
         $this->assertArrayHasKey('typost_has_styled_elsewhere_20', $this->transients);
@@ -738,7 +743,7 @@ class RenderedContentFontCacheTest extends TestCase {
         $this->view($this->queryLoop(), 20);
         $this->renderedBlocks = ['core/query'];
         $plugin = $this->plugin();
-        $this->assertSame([], array_values($this->invokePrivate($plugin, 'get_used_fonts_in_content')));
+        $this->assertSame([], array_values($this->invokePrivate($this->detection($plugin), 'get_used_fonts_in_content')));
         $this->assertSame(1, $this->renders);
 
         $this->shown = $this->span(37);
@@ -772,19 +777,19 @@ class RenderedContentFontCacheTest extends TestCase {
         $plugin = $this->plugin();
         $content = '<p>Plain</p>';
 
-        $this->invokePrivate($plugin, 'render_content_for_detection', $content);
+        $this->invokePrivate($this->detection($plugin), 'render_content_for_detection', $content);
         $this->assertSame(1, $this->renders);
         $this->assertSame(0, $viaTheContent);
 
         $full = true;
-        $this->assertStringContainsString('--font-37', $this->invokePrivate($plugin, 'render_content_for_detection', $content));
+        $this->assertStringContainsString('--font-37', $this->invokePrivate($this->detection($plugin), 'render_content_for_detection', $content));
         $this->assertSame(2, $this->renders, 'The other choice renders again');
         $this->assertSame(1, $viaTheContent);
 
         $full = false;
-        $this->invokePrivate($plugin, 'render_content_for_detection', $content);
+        $this->invokePrivate($this->detection($plugin), 'render_content_for_detection', $content);
         $full = true;
-        $this->invokePrivate($plugin, 'render_content_for_detection', $content);
+        $this->invokePrivate($this->detection($plugin), 'render_content_for_detection', $content);
         $this->assertSame(2, $this->renders, 'Each choice keeps its own render');
     }
 }
