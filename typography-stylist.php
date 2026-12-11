@@ -2200,7 +2200,12 @@ class Typost {
      * builds the answers again, and the other cached values of the site
      * stay (#505). Call it on data changes, not on every request.
      *
+     * It also empties the per-request memos of the detection service
+     * (forget_detection_renders()), so a scan later in the same request
+     * does not reuse font references from before the change.
+     *
      * @since 2.3.0
+     * @since 2.4.1 Also empties the per-request detection memos.
      */
     public function clear_font_detection_cache() {
         // Direct database call is required here for bulk deletion of transients with wildcard patterns.
@@ -2225,6 +2230,12 @@ class Typost {
             wp_cache_delete('last_changed', 'typost_font_detection');
             wp_cache_delete('last_changed', 'typost_font_css');
         }
+
+        // The font references of a list page that stores no list answer are
+        // kept for the request, with the IDs that extensions add. Empty them
+        // with the renders, so a scan later in this request reads the
+        // changed data.
+        $this->font_detection()->forget_detection_renders();
     }
 
     /**
@@ -3383,6 +3394,12 @@ class Typost {
 
     /**
      * Get .htaccess content for font directory protection
+     *
+     * Do not change this text without a migration: htaccess_is_complete()
+     * looks for it as written here, so a file written with older rules
+     * would fail, font kit uploads would stop, and the admin check would
+     * never be marked done. To change the rules, accept every earlier text
+     * in htaccess_is_complete(), or rewrite the file on upgrade.
      *
      * @return string .htaccess file content
      */

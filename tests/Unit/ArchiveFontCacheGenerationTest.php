@@ -345,6 +345,35 @@ class ArchiveFontCacheGenerationTest extends TestCase {
         $this->assertSame($after_save, $this->invokePrivate($this->invokePrivate($this->plugin(), 'font_detection'), 'get_used_fonts_in_content'));
     }
 
+    /**
+     * An extension that adds font IDs (typost_content_font_ids, as Paragraph
+     * Styles does) calls clear_font_detection_cache() when its data changes.
+     * That also empties the list memo, so a scan later in the same request
+     * gets the new IDs, though the content of the posts is the same.
+     */
+    public function test_a_detection_cache_clear_empties_the_list_memo() {
+        Functions\when('is_search')->justReturn(true);
+        $extension_ids = [];
+        \Brain\Monkey\Filters\expectApplied('typost_content_font_ids')
+            ->zeroOrMoreTimes()
+            ->andReturnUsing(function ($ids) use (&$extension_ids) {
+                return $extension_ids;
+            });
+        $this->archive();
+        $plugin = $this->plugin();
+        $detection = $this->invokePrivate($plugin, 'font_detection');
+        $first = $this->invokePrivate($detection, 'get_used_fonts_in_content');
+        $this->assertNotContains('id:91', $first);
+
+        // The extension's data changes: the same content now names font 91
+        $extension_ids = [91];
+        $this->assertSame($first, $this->invokePrivate($detection, 'get_used_fonts_in_content'), 'Without a clear, the memo answers');
+
+        $plugin->clear_font_detection_cache();
+
+        $this->assertContains('id:91', $this->invokePrivate($detection, 'get_used_fonts_in_content'));
+    }
+
     public function test_a_feed_stores_no_list_answer() {
         $expected = $this->answerWithTheCache();
         Functions\when('is_feed')->justReturn(true);

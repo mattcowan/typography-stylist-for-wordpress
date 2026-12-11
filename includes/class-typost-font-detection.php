@@ -92,8 +92,8 @@ class Typost_Font_Detection {
      * a feed, a random order), by its list of post IDs. Memoized per
      * request: get_used_fonts_in_content() runs on template_redirect and
      * again for the Adobe Fonts kits, and without the transient the second
-     * call would scan every post again. A save in the same request empties
-     * it (forget_detection_renders()).
+     * call would scan every post again. A save or a detection cache clear in
+     * the same request empties it (forget_detection_renders()).
      * @since 2.4.1
      */
     private $uncached_archive_fonts = array();
@@ -283,8 +283,9 @@ class Typost_Font_Detection {
      * for the request: the same filters on the_content and render_block, the
      * same user and the same queried object. A render that depends on
      * something else that changes during the request returns the first
-     * result. clear_font_detection_cache() does not empty the memo: it
-     * deletes the stored answers, and the content of the posts is the same.
+     * result. Since 2.4.1, Typost::clear_font_detection_cache() also empties
+     * the memo, with the list page memo: the render does not change, but
+     * the font references that extensions add can.
      *
      * @since 2.4.0 Reports whether the render read content from elsewhere.
      *              Renders the same content once per request (#515).
@@ -486,8 +487,9 @@ class Typost_Font_Detection {
      * Empty the per-request memo of detection renders (#515)
      *
      * Called by every save path that clears font caches or changes the
-     * content version, so a render after a save in the same request reads
-     * the saved content of the posts it shows. Also empties the font
+     * content version, and by Typost::clear_font_detection_cache() (2.4.1),
+     * so a render after a save in the same request reads the saved content
+     * of the posts it shows. Also empties the font
      * references of list pages that store no list answer, which are keyed
      * by post IDs only.
      *
