@@ -701,10 +701,13 @@ class Typost_Font_Detection {
      * stored. These pages detect their fonts without the cache. Other lists
      * keep it.
      *
-     * `orderby` is read as WP_Query::get_posts() reads it: a string is
-     * URL-decoded and split on spaces, and an array is keyed by field, each
-     * key URL-decoded. A field orders at random when it is `rand`, or holds
-     * a seeded `RAND(n)` (WP_Query::parse_orderby()).
+     * `orderby` is read as WP_Query::get_posts() reads it. That method
+     * URL-decodes a string in place, in the query vars, before this runs
+     * (template_redirect), so the stored string is split on spaces as it
+     * is: a second decode would read `%2572and` as `rand`. An array is keyed
+     * by field, and WP_Query decodes each key without storing it, so the
+     * keys are decoded here. A field orders at random when it is `rand`, or
+     * holds a seeded `RAND(n)` (WP_Query::parse_orderby()).
      *
      * @since 2.4.1
      *
@@ -722,7 +725,7 @@ class Typost_Font_Detection {
         if (is_array($orderby)) {
             $fields = array_map('urldecode', array_map('strval', array_keys($orderby)));
         } elseif (is_string($orderby)) {
-            $fields = explode(' ', urldecode($orderby));
+            $fields = explode(' ', $orderby);
         } else {
             return true;
         }

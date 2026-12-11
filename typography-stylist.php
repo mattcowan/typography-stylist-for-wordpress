@@ -3322,17 +3322,24 @@ class Typost {
         if (!file_exists($htaccess_file)) {
             $htaccess_content = $this->get_htaccess_content();
 
-            // Initialize WP_Filesystem for secure file writing
+            // Initialize WP_Filesystem for secure file writing. When it
+            // fails (no credentials for an FTP method), WP_Filesystem()
+            // still sets the global, with errors, and returns false before
+            // it defines FS_CHMOD_FILE: write nothing then.
             global $wp_filesystem;
-            if (empty($wp_filesystem)) {
+            $filesystem_ready = !empty($wp_filesystem)
+                && !(isset($wp_filesystem->errors) && is_wp_error($wp_filesystem->errors) && $wp_filesystem->errors->has_errors());
+            if (!$filesystem_ready) {
                 require_once ABSPATH . 'wp-admin/includes/file.php';
-                WP_Filesystem();
+                $filesystem_ready = (bool) WP_Filesystem();
             }
 
-            // Write .htaccess file using WP_Filesystem API. WP_Filesystem()
-            // leaves it empty when it cannot get direct access.
-            if (!empty($wp_filesystem)) {
-                $wp_filesystem->put_contents($htaccess_file, $htaccess_content, FS_CHMOD_FILE);
+            // Write .htaccess file using WP_Filesystem API. A short write
+            // returns false but leaves a partial file, which would pass the
+            // check below: remove it.
+            if ($filesystem_ready && defined('FS_CHMOD_FILE')
+                && !$wp_filesystem->put_contents($htaccess_file, $htaccess_content, FS_CHMOD_FILE)) {
+                @unlink($htaccess_file);
             }
         }
 

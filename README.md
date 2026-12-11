@@ -492,7 +492,7 @@ Some Google Fonts have OpenType features. Read the specimen page of each font to
 
 The plugin stores them in `wp-content/uploads/typography-stylist/fonts/`:
 
-- An `.htaccess` file stops PHP from running in the directory.
+- An `.htaccess` file stops PHP from running in the directory. Apache reads this file. On nginx, add the same rule to the server configuration.
 - Each kit has its own directory.
 - The plugin changes the paths in the kit CSS to work with WordPress.
 

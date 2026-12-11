@@ -83,7 +83,7 @@ The plugin extracts the ZIP, reads the CSS and the font files, and stores the fi
 - A ZIP file can be 10 MB at most.
 - A CSS file can be 1 MB at most.
 - The plugin extracts only approved file types.
-- An `.htaccess` file stops PHP from running in the font directory.
+- An `.htaccess` file stops PHP from running in the font directory. Apache reads this file. On nginx, add the same rule to the server configuration.
 - The plugin removes dangerous code from the CSS.
 
 ### Method 2: Adobe Fonts (Typekit) Integration

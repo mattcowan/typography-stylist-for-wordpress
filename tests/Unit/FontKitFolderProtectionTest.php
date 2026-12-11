@@ -154,6 +154,35 @@ class FontKitFolderProtectionTest extends TestCase {
         }
     }
 
+    public function test_a_short_htaccess_write_leaves_no_file() {
+        require_once TYPOST_PLUGIN_DIR . '/typography-stylist.php';
+        $this->base = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'typost-short-' . uniqid();
+        $base = $this->base;
+        Functions\when('wp_upload_dir')->alias(function () use ($base) {
+            return array('basedir' => $base, 'baseurl' => 'http://localhost/wp-content/uploads');
+        });
+        Functions\when('wp_mkdir_p')->alias(function ($dir) {
+            return is_dir($dir) || mkdir($dir, 0777, true);
+        });
+        $previous_filesystem = isset($GLOBALS['wp_filesystem']) ? $GLOBALS['wp_filesystem'] : null;
+        // Like WP_Filesystem_Direct::put_contents() on a full disk: the file
+        // is opened and part of it is written, then the method returns false
+        $GLOBALS['wp_filesystem'] = new class {
+            public function put_contents($file, $contents) {
+                file_put_contents($file, substr($contents, 0, 10));
+                return false;
+            }
+        };
+        $typost = (new \ReflectionClass(\Typost::class))->newInstanceWithoutConstructor();
+
+        try {
+            $this->assertFalse($typost->secure_upload_directory());
+            $this->assertFileDoesNotExist($base . '/typography-stylist/fonts/.htaccess');
+        } finally {
+            $GLOBALS['wp_filesystem'] = $previous_filesystem;
+        }
+    }
+
     public function test_the_htaccess_check_is_done_only_when_the_file_is_there() {
         require_once TYPOST_PLUGIN_DIR . '/typography-stylist.php';
         $this->base = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'typost-htaccess-' . uniqid();

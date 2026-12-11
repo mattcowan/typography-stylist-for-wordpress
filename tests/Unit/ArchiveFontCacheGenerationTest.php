@@ -338,13 +338,14 @@ class ArchiveFontCacheGenerationTest extends TestCase {
 
     /**
      * A list in random order stores no list answer: each view lists the
-     * posts in another order. orderby is read as WP_Query reads it: a
-     * string is URL-decoded and split on spaces, an array key is
-     * URL-decoded, and RAND(n) can stand anywhere in a field.
+     * posts in another order. Each value is the query var as WP_Query
+     * leaves it: it URL-decodes a string in place (so `?orderby=title+rand`
+     * is stored as 'title rand'), and keeps array keys as given, decoding
+     * them only to parse them. RAND(n) can stand anywhere in a field.
      */
     public function test_a_list_in_random_order_stores_no_list_answer() {
         $expected = $this->answerWithTheCache();
-        foreach (['rand', 'RAND(5)', 'rand(5)', 'title rand', 'title+rand', '%72and', 'xRAND(3)', ['rand' => 'ASC'], ['%72and' => 'ASC'], ['title' => 'ASC', 'RAND(7)' => 'DESC']] as $orderby) {
+        foreach (['rand', 'RAND(5)', 'rand(5)', 'title rand', 'xRAND(3)', ['rand' => 'ASC'], ['%72and' => 'ASC'], ['title' => 'ASC', 'RAND(7)' => 'DESC']] as $orderby) {
             $this->transients = [];
             $this->reads = [];
             $this->archiveInOrder($orderby);
@@ -359,11 +360,13 @@ class ArchiveFontCacheGenerationTest extends TestCase {
     /**
      * WP_Query orders these by a fixed field: 'RAND' and 'RAND()' are not
      * fields it knows, 'date,rand' is one unknown field (it splits on
-     * spaces only), and an array value is the direction, not a field. An
+     * spaces only), and an array value is the direction, not a field. A
+     * string still holding '+' or '%72and' was already decoded once by
+     * WP_Query (from %2B or %2572and), so it is one unknown field. An
      * unknown field falls back to the post date.
      */
     public function test_a_list_in_a_fixed_order_keeps_its_cache() {
-        foreach (['date', 'title', 'menu_order', 'brand_clause', 'RAND', 'RAND()', 'date,rand', '', null, ['title' => 'ASC', 'date' => 'DESC'], ['date' => 'rand']] as $orderby) {
+        foreach (['date', 'title', 'menu_order', 'brand_clause', 'RAND', 'RAND()', 'date,rand', 'title+rand', '%72and', '', null, ['title' => 'ASC', 'date' => 'DESC'], ['date' => 'rand']] as $orderby) {
             $this->transients = [];
             $this->archiveInOrder($orderby);
             $this->view();
