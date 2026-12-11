@@ -5,7 +5,8 @@
  * - A font kit file with a second extension such as .php before the font
  *   extension (name.php.woff2) is left out.
  * - An upload first makes sure that the fonts folder has its .htaccess and
- *   index.php, also on a site where the activation hook did not run.
+ *   index.php, also on a site where the activation hook did not run, and
+ *   stops when the .htaccess cannot be written.
  * - The one-time check on admin_init marks itself done only when the
  *   .htaccess is there.
  *
@@ -49,6 +50,10 @@ class FontKitFolderProtectionTest extends TestCase {
             'kit.pht.css',
             'kit.phps.woff2',
             'kit.cgi.woff2',
+            'kit.shtml.woff2',
+            'kit.asp.ttf',
+            'kit.ASPX.otf',
+            'kit.jsp.woff',
             'kit.php.v2.woff2',
             'fonts/sub/kit.php.woff2',
         );
@@ -60,7 +65,9 @@ class FontKitFolderProtectionTest extends TestCase {
     public function test_a_font_name_with_other_dots_is_kept() {
         $names = array(
             'Inter.var.woff2',
+            // A language code, not a server page extension
             'NotoSans.pl.woff2',
+            'Font.aspen.woff2',
             'font.woff2',
             'php.woff2',
             'phpfont.woff2',
@@ -81,16 +88,70 @@ class FontKitFolderProtectionTest extends TestCase {
             public $secured = 0;
             public function secure_upload_directory() {
                 $this->secured++;
+                return true;
             }
         };
         Functions\when('wp_generate_password')->justReturn('abcdefgh');
         // The kit folder cannot be made: the upload stops right after it
-        Functions\when('wp_mkdir_p')->justReturn(false);
+        Functions\expect('wp_mkdir_p')->once()->andReturn(false);
 
         $result = (new \Typost_Font_Kit_Upload($typost))->process_font_kit_zip(array('tmp_name' => 'kit.zip'), 'Kit');
 
         $this->assertInstanceOf(\WP_Error::class, $result);
+        $this->assertSame('mkdir_failed', $result->get_error_code());
         $this->assertSame(1, $typost->secured, 'The fonts folder is protected before the kit folder is made');
+    }
+
+    public function test_an_upload_stops_when_the_fonts_folder_has_no_htaccess() {
+        $typost = new class {
+            public function secure_upload_directory() {
+                return false;
+            }
+        };
+        // Nothing is made or unpacked
+        Functions\expect('wp_mkdir_p')->never();
+        Functions\expect('unzip_file')->never();
+
+        $result = (new \Typost_Font_Kit_Upload($typost))->process_font_kit_zip(array('tmp_name' => 'kit.zip'), 'Kit');
+
+        $this->assertInstanceOf(\WP_Error::class, $result);
+        $this->assertSame('fonts_folder_not_ready', $result->get_error_code());
+    }
+
+    public function test_the_folder_guard_reports_whether_the_htaccess_is_there() {
+        require_once TYPOST_PLUGIN_DIR . '/typography-stylist.php';
+        $this->base = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'typost-guard-' . uniqid();
+        $base = $this->base;
+        Functions\when('wp_upload_dir')->alias(function () use ($base) {
+            return array('basedir' => $base, 'baseurl' => 'http://localhost/wp-content/uploads');
+        });
+        Functions\when('wp_mkdir_p')->alias(function ($dir) {
+            return is_dir($dir) || mkdir($dir, 0777, true);
+        });
+        $previous_filesystem = isset($GLOBALS['wp_filesystem']) ? $GLOBALS['wp_filesystem'] : null;
+        $filesystem = new class {
+            public $can_write = false;
+            public function put_contents($file, $contents) {
+                return $this->can_write && false !== file_put_contents($file, $contents);
+            }
+        };
+        $GLOBALS['wp_filesystem'] = $filesystem;
+        $typost = (new \ReflectionClass(\Typost::class))->newInstanceWithoutConstructor();
+
+        try {
+            // The write fails
+            $this->assertFalse($typost->secure_upload_directory());
+
+            // The write works
+            $filesystem->can_write = true;
+            $this->assertTrue($typost->secure_upload_directory());
+
+            // The file is already there
+            $filesystem->can_write = false;
+            $this->assertTrue($typost->secure_upload_directory());
+        } finally {
+            $GLOBALS['wp_filesystem'] = $previous_filesystem;
+        }
     }
 
     public function test_the_htaccess_check_is_done_only_when_the_file_is_there() {
@@ -116,7 +177,38 @@ class FontKitFolderProtectionTest extends TestCase {
         mkdir($base . '/typography-stylist/fonts', 0777, true);
         file_put_contents($base . '/typography-stylist/fonts/.htaccess', '# test');
         $typost->maybe_create_htaccess();
-        $this->assertArrayHasKey('typost_htaccess_verified', $written);
+        $this->assertSame(\Typost::HTACCESS_CHECK_DONE, $written['typost_htaccess_verified']);
+    }
+
+    public function test_a_flag_stored_before_2_4_1_runs_the_check_once_more() {
+        require_once TYPOST_PLUGIN_DIR . '/typography-stylist.php';
+        $this->base = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'typost-legacy-' . uniqid();
+        $base = $this->base;
+        Functions\when('wp_upload_dir')->alias(function () use ($base) {
+            return array('basedir' => $base, 'baseurl' => 'http://localhost/wp-content/uploads');
+        });
+        $stored = '1';
+        Functions\when('get_option')->alias(function ($name, $default = false) use (&$stored) {
+            return 'typost_htaccess_verified' === $name ? $stored : $default;
+        });
+        $checks = 0;
+        Functions\when('update_option')->alias(function ($name, $value) use (&$stored, &$checks) {
+            $checks++;
+            $stored = (string) $value;
+            return true;
+        });
+        mkdir($base . '/typography-stylist/fonts', 0777, true);
+        file_put_contents($base . '/typography-stylist/fonts/.htaccess', '# test');
+        $typost = (new \ReflectionClass(\Typost::class))->newInstanceWithoutConstructor();
+
+        // The `true` of an older version (read back as '1') is checked again
+        $typost->maybe_create_htaccess();
+        $this->assertSame(1, $checks);
+        $this->assertSame('2', $stored);
+
+        // Then the check is done
+        $typost->maybe_create_htaccess();
+        $this->assertSame(1, $checks);
     }
 
     public function test_activation_marks_the_check_done_only_when_the_file_is_there() {
@@ -153,7 +245,7 @@ class FontKitFolderProtectionTest extends TestCase {
             $filesystem->can_write = true;
             $typost->activate_plugin();
             $this->assertFileExists($base . '/typography-stylist/fonts/.htaccess');
-            $this->assertArrayHasKey('typost_htaccess_verified', $written);
+            $this->assertSame(\Typost::HTACCESS_CHECK_DONE, $written['typost_htaccess_verified']);
         } finally {
             $GLOBALS['wp_filesystem'] = $previous_filesystem;
         }

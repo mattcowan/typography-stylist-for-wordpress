@@ -811,6 +811,7 @@ The plugin helps you meet WCAG 2.1 Level AA:
 3. **The ZIP is damaged.** Download it from the font vendor again.
 4. **Server upload limits.** Check the PHP `upload_max_filesize` setting.
 5. **No usable fonts.** The message “No CSS file was found in the font kit, and no usable font files were found to generate one from” means that the ZIP has no stylesheet and no valid font files. Since v2.1.0, a CSS file is optional, so a ZIP with only font files usually works.
+6. **The fonts folder is not ready.** The message “The fonts folder could not be prepared” means that WordPress cannot write the `.htaccess` file in `wp-content/uploads/typography-stylist/fonts/`. Since v2.4.1, the upload stops in this case. Make sure that WordPress can write to the uploads directory, then upload the ZIP again.
 
 **Solution:**
 

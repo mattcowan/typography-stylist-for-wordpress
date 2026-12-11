@@ -304,6 +304,28 @@ class ArchiveFontCacheGenerationTest extends TestCase {
         $this->assertSame([], $this->archiveReads());
     }
 
+    /**
+     * Without a list answer, the second reader in the same request (the
+     * Adobe Fonts kits, after template_redirect) gets the first scan's
+     * answer and does not scan the posts again.
+     */
+    public function test_a_list_without_a_stored_answer_is_scanned_once_per_request() {
+        Functions\when('is_search')->justReturn(true);
+        $this->archive();
+        $detection = $this->invokePrivate($this->plugin(), 'font_detection');
+        $first = $this->invokePrivate($detection, 'get_used_fonts_in_content');
+
+        // A new scan would find font 77
+        $this->changePostOne($this->span(77));
+
+        $this->assertSame($first, $this->invokePrivate($detection, 'get_used_fonts_in_content'));
+        $this->assertSame([], $this->archiveTransients());
+
+        // Control: a new request (a new service) scans again
+        $fresh = $this->invokePrivate($this->invokePrivate($this->plugin(), 'font_detection'), 'get_used_fonts_in_content');
+        $this->assertNotSame($first, $fresh);
+    }
+
     public function test_a_feed_stores_no_list_answer() {
         $expected = $this->answerWithTheCache();
         Functions\when('is_feed')->justReturn(true);
@@ -316,11 +338,13 @@ class ArchiveFontCacheGenerationTest extends TestCase {
 
     /**
      * A list in random order stores no list answer: each view lists the
-     * posts in another order.
+     * posts in another order. orderby is read as WP_Query reads it: a
+     * string is URL-decoded and split on spaces, an array key is
+     * URL-decoded, and RAND(n) can stand anywhere in a field.
      */
     public function test_a_list_in_random_order_stores_no_list_answer() {
         $expected = $this->answerWithTheCache();
-        foreach (['rand', 'RAND', 'RAND(5)', 'title rand', 'date,rand', ['rand' => 'ASC'], ['title' => 'ASC', 'RAND(7)' => 'DESC']] as $orderby) {
+        foreach (['rand', 'RAND(5)', 'rand(5)', 'title rand', 'title+rand', '%72and', 'xRAND(3)', ['rand' => 'ASC'], ['%72and' => 'ASC'], ['title' => 'ASC', 'RAND(7)' => 'DESC']] as $orderby) {
             $this->transients = [];
             $this->reads = [];
             $this->archiveInOrder($orderby);
@@ -332,8 +356,14 @@ class ArchiveFontCacheGenerationTest extends TestCase {
         }
     }
 
+    /**
+     * WP_Query orders these by a fixed field: 'RAND' and 'RAND()' are not
+     * fields it knows, 'date,rand' is one unknown field (it splits on
+     * spaces only), and an array value is the direction, not a field. An
+     * unknown field falls back to the post date.
+     */
     public function test_a_list_in_a_fixed_order_keeps_its_cache() {
-        foreach (['date', 'title', 'menu_order', 'brand_clause', ['title' => 'ASC', 'date' => 'DESC']] as $orderby) {
+        foreach (['date', 'title', 'menu_order', 'brand_clause', 'RAND', 'RAND()', 'date,rand', '', null, ['title' => 'ASC', 'date' => 'DESC'], ['date' => 'rand']] as $orderby) {
             $this->transients = [];
             $this->archiveInOrder($orderby);
             $this->view();

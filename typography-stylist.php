@@ -434,9 +434,19 @@ class Typost {
         $this->secure_upload_directory();
         $upload_dir = wp_upload_dir();
         if (file_exists($upload_dir['basedir'] . '/typography-stylist/fonts/.htaccess')) {
-            update_option('typost_htaccess_verified', true, false);
+            update_option('typost_htaccess_verified', self::HTACCESS_CHECK_DONE, false);
         }
     }
+
+    /**
+     * The value of `typost_htaccess_verified` once the one-time check has
+     * seen the file (2.4.1). Before 2.4.1 the flag was `true` also when the
+     * folder did not exist yet, so a stored `true` (read back as '1') runs
+     * the check once more.
+     *
+     * @since 2.4.1
+     */
+    const HTACCESS_CHECK_DONE = 2;
 
     /**
      * Ensure .htaccess exists for existing installations
@@ -445,10 +455,11 @@ class Typost {
      * Adds the file to installations that were created before the plugin wrote it.
      * The flag is set only when the .htaccess exists (2.4.1), so a site whose fonts folder
      * does not exist yet, or whose write failed, checks again on the next admin page.
+     * A flag stored before 2.4.1 counts as not done (HTACCESS_CHECK_DONE).
      */
     public function maybe_create_htaccess() {
         // Check if we've already verified .htaccess (one-time check)
-        if (get_option('typost_htaccess_verified', false)) {
+        if (self::HTACCESS_CHECK_DONE === (int) get_option('typost_htaccess_verified', 0)) {
             return;
         }
 
@@ -466,7 +477,7 @@ class Typost {
         // the check runs again on the next admin page, and each upload makes
         // sure of the file too (Typost_Font_Kit_Upload::process_font_kit_zip()).
         if (file_exists($htaccess_file)) {
-            update_option('typost_htaccess_verified', true, false);
+            update_option('typost_htaccess_verified', self::HTACCESS_CHECK_DONE, false);
         }
     }
 
@@ -3289,6 +3300,14 @@ class Typost {
 
     /**
      * Secure upload directory
+     *
+     * Makes the fonts folder and writes its .htaccess and index.php when
+     * they are missing.
+     *
+     * @since 2.4.1 Returns whether the .htaccess file is there afterward.
+     *              A font kit upload stops when it is not.
+     *
+     * @return bool True when the fonts folder has its .htaccess file.
      */
     public function secure_upload_directory() {
         $upload_dir = wp_upload_dir();
@@ -3310,8 +3329,11 @@ class Typost {
                 WP_Filesystem();
             }
 
-            // Write .htaccess file using WP_Filesystem API
-            $wp_filesystem->put_contents($htaccess_file, $htaccess_content, FS_CHMOD_FILE);
+            // Write .htaccess file using WP_Filesystem API. WP_Filesystem()
+            // leaves it empty when it cannot get direct access.
+            if (!empty($wp_filesystem)) {
+                $wp_filesystem->put_contents($htaccess_file, $htaccess_content, FS_CHMOD_FILE);
+            }
         }
 
         // Add index.php to prevent directory listing
@@ -3319,6 +3341,8 @@ class Typost {
         if (!file_exists($index_file)) {
             @file_put_contents($index_file, '<?php // Silence is golden');
         }
+
+        return file_exists($htaccess_file);
     }
 
     /**

@@ -2152,6 +2152,10 @@ msgstr "Police introuvable"
 msgid "Failed to create upload directory"
 msgstr "Échec de la création du répertoire de téléversement"
 
+#: includes/class-typost-font-kit-upload.php:116
+msgid "The fonts folder could not be prepared. Make sure that WordPress can write to the uploads folder."
+msgstr "Le dossier des polices n’a pas pu être préparé. Vérifiez que WordPress peut écrire dans le dossier des téléversements."
+
 #: typography-stylist.php:4538
 msgid "Failed to extract ZIP file. Please ensure the file is a valid ZIP archive."
 msgstr "Échec de l'extraction du fichier ZIP. Veuillez vous assurer que le fichier est une archive ZIP valide."

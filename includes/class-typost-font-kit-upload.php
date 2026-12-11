@@ -79,7 +79,7 @@ class Typost_Font_Kit_Upload {
      */
     public static function has_script_extension_before_last($file) {
         $name = basename(str_replace('\\', '/', (string) $file));
-        return (bool) preg_match('/\.(php\d*|phtml|phar|pht|phps|cgi)\./i', $name);
+        return (bool) preg_match('/\.(php\d*|phtml|phar|pht|phps|cgi|shtml|asp|aspx|jsp)\./i', $name);
     }
 
     /**
@@ -110,7 +110,14 @@ class Typost_Font_Kit_Upload {
         // The activation hook writes them, but a site can run the plugin
         // without that hook (a restored database, a copied site), and the
         // one-time admin check does nothing while the folder does not exist.
-        $this->typost->secure_upload_directory();
+        // No kit is unpacked into a folder without its .htaccess.
+        if (!$this->typost->secure_upload_directory()) {
+            return new WP_Error(
+                'fonts_folder_not_ready',
+                esc_html__('The fonts folder could not be prepared. Make sure that WordPress can write to the uploads folder.', 'typography-stylist'),
+                array('status' => 500)
+            );
+        }
 
         // Create unique kit ID and directory
         $kit_id = 'kit-' . time() . '-' . wp_generate_password(8, false);

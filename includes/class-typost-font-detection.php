@@ -88,6 +88,16 @@ class Typost_Font_Detection {
     private $editor_used_fonts = null;
 
     /**
+     * Font references of a list page that stores no list answer (a search,
+     * a feed, a random order), by its list of post IDs. Memoized per
+     * request: get_used_fonts_in_content() runs on template_redirect and
+     * again for the Adobe Fonts kits, and without the transient the second
+     * call would scan every post again.
+     * @since 2.4.1
+     */
+    private $uncached_archive_fonts = array();
+
+    /**
      * Core callbacks that add page CSS for each block they render, as
      * [hook, callback] pairs: suspend_detection_page_css() (#531)
      *
@@ -691,8 +701,10 @@ class Typost_Font_Detection {
      * stored. These pages detect their fonts without the cache. Other lists
      * keep it.
      *
-     * `orderby` is a string of fields separated by spaces or commas, or an
-     * array keyed by field. `rand` and a seeded `RAND(n)` order at random.
+     * `orderby` is read as WP_Query::get_posts() reads it: a string is
+     * URL-decoded and split on spaces, and an array is keyed by field, each
+     * key URL-decoded. A field orders at random when it is `rand`, or holds
+     * a seeded `RAND(n)` (WP_Query::parse_orderby()).
      *
      * @since 2.4.1
      *
@@ -707,11 +719,15 @@ class Typost_Font_Detection {
             return true;
         }
         $orderby = $wp_query->get('orderby');
-        $fields = is_array($orderby)
-            ? array_merge(array_keys($orderby), array_values($orderby))
-            : preg_split('/[\s,]+/', trim((string) $orderby));
+        if (is_array($orderby)) {
+            $fields = array_map('urldecode', array_map('strval', array_keys($orderby)));
+        } elseif (is_string($orderby)) {
+            $fields = explode(' ', urldecode($orderby));
+        } else {
+            return true;
+        }
         foreach ($fields as $field) {
-            if (is_string($field) && preg_match('/^rand(\(\d*\))?$/i', trim($field))) {
+            if ('rand' === $field || preg_match('/RAND\(([0-9]+)\)/i', $field)) {
                 return false;
             }
         }
@@ -950,7 +966,12 @@ class Typost_Font_Detection {
             $post_ids = wp_list_pluck($wp_query->posts, 'ID');
             $use_cache = $this->can_cache_archive_detection();
             $cache_key = $use_cache ? $this->get_archive_font_cache_key('typost_used_fonts_archive_', $post_ids) : '';
-            $used_fonts = $use_cache ? get_transient($cache_key) : false;
+            $memo_key = implode(',', $post_ids);
+            if ($use_cache) {
+                $used_fonts = get_transient($cache_key);
+            } else {
+                $used_fonts = isset($this->uncached_archive_fonts[$memo_key]) ? $this->uncached_archive_fonts[$memo_key] : false;
+            }
 
             if (false === $used_fonts) {
                 $used_fonts = array();
@@ -994,6 +1015,8 @@ class Typost_Font_Detection {
 
                 if ($use_cache) {
                     set_transient($cache_key, $used_fonts, 12 * HOUR_IN_SECONDS);
+                } else {
+                    $this->uncached_archive_fonts[$memo_key] = $used_fonts;
                 }
             }
 
