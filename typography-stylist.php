@@ -427,13 +427,11 @@ class Typost {
      * Plugin activation
      *
      * Marks the one-time .htaccess check done only when the file is there
-     * (2.4.1), as maybe_create_htaccess() does. If the write fails here, the
-     * check runs again on the next admin page.
+     * with the full rules (2.4.1), as maybe_create_htaccess() does. If the
+     * write fails here, the check runs again on the next admin page.
      */
     public function activate_plugin() {
-        $this->secure_upload_directory();
-        $upload_dir = wp_upload_dir();
-        if (file_exists($upload_dir['basedir'] . '/typography-stylist/fonts/.htaccess')) {
+        if ($this->secure_upload_directory()) {
             update_option('typost_htaccess_verified', self::HTACCESS_CHECK_DONE, false);
         }
     }
@@ -453,8 +451,9 @@ class Typost {
      *
      * Uses a one-time flag to avoid unnecessary file system checks on every admin page load.
      * Adds the file to installations that were created before the plugin wrote it.
-     * The flag is set only when the .htaccess exists (2.4.1), so a site whose fonts folder
-     * does not exist yet, or whose write failed, checks again on the next admin page.
+     * The flag is set only when the .htaccess exists with the full rules (2.4.1), so a site
+     * whose fonts folder does not exist yet, or whose write failed, checks again on the next
+     * admin page.
      * A flag stored before 2.4.1 counts as not done (HTACCESS_CHECK_DONE).
      */
     public function maybe_create_htaccess() {
@@ -472,11 +471,12 @@ class Typost {
             $this->secure_upload_directory();
         }
 
-        // Mark as verified only when the file is there (2.4.1): before the
-        // first upload there is no folder, and a write can fail. Until then
-        // the check runs again on the next admin page, and each upload makes
-        // sure of the file too (Typost_Font_Kit_Upload::process_font_kit_zip()).
-        if (file_exists($htaccess_file)) {
+        // Mark as verified only when the file is there with the full rules
+        // (2.4.1): before the first upload there is no folder, and a write
+        // can fail or stop part way. Until then the check runs again on the
+        // next admin page, and each upload makes sure of the file too
+        // (Typost_Font_Kit_Upload::process_font_kit_zip()).
+        if ($this->htaccess_is_complete($htaccess_file)) {
             update_option('typost_htaccess_verified', self::HTACCESS_CHECK_DONE, false);
         }
     }
@@ -3304,10 +3304,12 @@ class Typost {
      * Makes the fonts folder and writes its .htaccess and index.php when
      * they are missing.
      *
-     * @since 2.4.1 Returns whether the .htaccess file is there afterward.
-     *              A font kit upload stops when it is not.
+     * @since 2.4.1 Returns whether the .htaccess file is there afterward,
+     *              with the full rules (htaccess_is_complete()). A font kit
+     *              upload stops when it is not.
      *
-     * @return bool True when the fonts folder has its .htaccess file.
+     * @return bool True when the fonts folder has its .htaccess file with
+     *              the full rules and no write of it failed in this call.
      */
     public function secure_upload_directory() {
         $upload_dir = wp_upload_dir();
@@ -3319,6 +3321,7 @@ class Typost {
 
         // Add .htaccess to prevent PHP execution - Compatible with Apache 2.2 and 2.4+
         $htaccess_file = $font_dir . '/.htaccess';
+        $write_failed = false;
         if (!file_exists($htaccess_file)) {
             $htaccess_content = $this->get_htaccess_content();
 
@@ -3335,11 +3338,12 @@ class Typost {
             }
 
             // Write .htaccess file using WP_Filesystem API. A short write
-            // returns false but leaves a partial file, which would pass the
-            // check below: remove it.
+            // returns false but leaves a partial file: remove it, and report
+            // false for this call even if the removal fails.
             if ($filesystem_ready && defined('FS_CHMOD_FILE')
                 && !$wp_filesystem->put_contents($htaccess_file, $htaccess_content, FS_CHMOD_FILE)) {
-                @unlink($htaccess_file);
+                $write_failed = true;
+                wp_delete_file($htaccess_file);
             }
         }
 
@@ -3349,7 +3353,32 @@ class Typost {
             @file_put_contents($index_file, '<?php // Silence is golden');
         }
 
-        return file_exists($htaccess_file);
+        return !$write_failed && $this->htaccess_is_complete($htaccess_file);
+    }
+
+    /**
+     * Whether the fonts folder's .htaccess file holds the full rules that
+     * secure_upload_directory() writes
+     *
+     * A short write leaves only the start of the rules, which fails this
+     * check. Lines that a site adds before or after the rules are kept.
+     * The rules have not changed since the plugin started to write the
+     * file, so every file the plugin wrote passes.
+     *
+     * @since 2.4.1
+     *
+     * @param string $htaccess_file Path of the .htaccess file.
+     * @return bool True when the file is there and holds the rules.
+     */
+    private function htaccess_is_complete($htaccess_file) {
+        if (!is_file($htaccess_file)) {
+            return false;
+        }
+        $contents = file_get_contents($htaccess_file);
+        if (!is_string($contents)) {
+            return false;
+        }
+        return false !== strpos(str_replace("\r\n", "\n", $contents), $this->get_htaccess_content());
     }
 
     /**

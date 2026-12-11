@@ -92,7 +92,8 @@ class Typost_Font_Detection {
      * a feed, a random order), by its list of post IDs. Memoized per
      * request: get_used_fonts_in_content() runs on template_redirect and
      * again for the Adobe Fonts kits, and without the transient the second
-     * call would scan every post again.
+     * call would scan every post again. A save in the same request empties
+     * it (forget_detection_renders()).
      * @since 2.4.1
      */
     private $uncached_archive_fonts = array();
@@ -486,14 +487,18 @@ class Typost_Font_Detection {
      *
      * Called by every save path that clears font caches or changes the
      * content version, so a render after a save in the same request reads
-     * the saved content of the posts it shows.
+     * the saved content of the posts it shows. Also empties the font
+     * references of list pages that store no list answer, which are keyed
+     * by post IDs only.
      *
      * Public for those save paths, which stay on Typost (#378).
      *
      * @since 2.4.0
+     * @since 2.4.1 Also empties the list page memo.
      */
     public function forget_detection_renders() {
         $this->detection_renders = array();
+        $this->uncached_archive_fonts = array();
     }
 
     /**

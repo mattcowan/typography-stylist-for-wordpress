@@ -26,6 +26,22 @@ class FontKitFolderProtectionTest extends TestCase {
     protected function setUp(): void {
         parent::setUp();
         require_once TYPOST_PLUGIN_DIR . '/includes/class-typost-font-kit-upload.php';
+        // As in WordPress: remove the file if it is there
+        Functions\when('wp_delete_file')->alias(function ($file) {
+            @unlink($file);
+        });
+    }
+
+    /**
+     * The rules that secure_upload_directory() writes to the .htaccess file
+     *
+     * @return string
+     */
+    private function htaccessRules() {
+        require_once TYPOST_PLUGIN_DIR . '/typography-stylist.php';
+        $method = new \ReflectionMethod(\Typost::class, 'get_htaccess_content');
+        $method->setAccessible(true);
+        return $method->invoke((new \ReflectionClass(\Typost::class))->newInstanceWithoutConstructor());
     }
 
     protected function tearDown(): void {
@@ -183,6 +199,85 @@ class FontKitFolderProtectionTest extends TestCase {
         }
     }
 
+    /**
+     * When the partial file cannot be removed, the call still reports
+     * false, so the upload that called it stops.
+     */
+    public function test_a_short_write_reports_false_when_the_file_stays() {
+        require_once TYPOST_PLUGIN_DIR . '/typography-stylist.php';
+        $this->base = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'typost-stays-' . uniqid();
+        $base = $this->base;
+        Functions\when('wp_upload_dir')->alias(function () use ($base) {
+            return array('basedir' => $base, 'baseurl' => 'http://localhost/wp-content/uploads');
+        });
+        Functions\when('wp_mkdir_p')->alias(function ($dir) {
+            return is_dir($dir) || mkdir($dir, 0777, true);
+        });
+        $previous_filesystem = isset($GLOBALS['wp_filesystem']) ? $GLOBALS['wp_filesystem'] : null;
+        $GLOBALS['wp_filesystem'] = new class {
+            public function put_contents($file, $contents) {
+                file_put_contents($file, substr($contents, 0, 10));
+                return false;
+            }
+        };
+        // The removal fails: the partial file stays
+        Functions\when('wp_delete_file')->justReturn(null);
+        $typost = (new \ReflectionClass(\Typost::class))->newInstanceWithoutConstructor();
+
+        try {
+            $this->assertFalse($typost->secure_upload_directory());
+            $this->assertFileExists($base . '/typography-stylist/fonts/.htaccess');
+            // A later call does not write (the file is there) and still
+            // reports false: the file does not hold the full rules
+            $this->assertFalse($typost->secure_upload_directory());
+        } finally {
+            $GLOBALS['wp_filesystem'] = $previous_filesystem;
+        }
+    }
+
+    /**
+     * An existing .htaccess passes when it holds the full rules, also with
+     * lines a site added around them or with Windows line ends. A file with
+     * only the start of the rules, or with other rules, does not pass, and
+     * the admin check does not mark it done.
+     */
+    public function test_an_existing_htaccess_passes_only_with_the_full_rules() {
+        require_once TYPOST_PLUGIN_DIR . '/typography-stylist.php';
+        $this->base = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'typost-rules-' . uniqid();
+        $base = $this->base;
+        $fonts = $base . '/typography-stylist/fonts';
+        mkdir($fonts, 0777, true);
+        file_put_contents($fonts . '/index.php', '<?php // Silence is golden');
+        Functions\when('wp_upload_dir')->alias(function () use ($base) {
+            return array('basedir' => $base, 'baseurl' => 'http://localhost/wp-content/uploads');
+        });
+        Functions\when('get_option')->justReturn(false);
+        $written = array();
+        Functions\when('update_option')->alias(function ($name, $value) use (&$written) {
+            $written[$name] = $value;
+            return true;
+        });
+        $typost = (new \ReflectionClass(\Typost::class))->newInstanceWithoutConstructor();
+        $rules = $this->htaccessRules();
+
+        $cases = array(
+            'the rules'              => array($rules, true),
+            'lines around the rules' => array("# Host rule\nOptions -MultiViews\n" . $rules . "# End\n", true),
+            'Windows line ends'      => array(str_replace("\n", "\r\n", $rules), true),
+            'the start of the rules' => array(substr($rules, 0, 40), false),
+            'all but the last line'  => array(substr($rules, 0, strrpos(rtrim($rules), "\n") + 1), false),
+            'other rules'            => array("Options -Indexes\n", false),
+            'an empty file'          => array('', false),
+        );
+        foreach ($cases as $label => $case) {
+            file_put_contents($fonts . '/.htaccess', $case[0]);
+            $written = array();
+            $this->assertSame($case[1], $typost->secure_upload_directory(), $label);
+            $typost->maybe_create_htaccess();
+            $this->assertSame($case[1], isset($written['typost_htaccess_verified']), "$label: check marked done");
+        }
+    }
+
     public function test_the_htaccess_check_is_done_only_when_the_file_is_there() {
         require_once TYPOST_PLUGIN_DIR . '/typography-stylist.php';
         $this->base = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'typost-htaccess-' . uniqid();
@@ -204,7 +299,7 @@ class FontKitFolderProtectionTest extends TestCase {
 
         // The folder has its .htaccess: the check is done
         mkdir($base . '/typography-stylist/fonts', 0777, true);
-        file_put_contents($base . '/typography-stylist/fonts/.htaccess', '# test');
+        file_put_contents($base . '/typography-stylist/fonts/.htaccess', $this->htaccessRules());
         $typost->maybe_create_htaccess();
         $this->assertSame(\Typost::HTACCESS_CHECK_DONE, $written['typost_htaccess_verified']);
     }
@@ -227,7 +322,7 @@ class FontKitFolderProtectionTest extends TestCase {
             return true;
         });
         mkdir($base . '/typography-stylist/fonts', 0777, true);
-        file_put_contents($base . '/typography-stylist/fonts/.htaccess', '# test');
+        file_put_contents($base . '/typography-stylist/fonts/.htaccess', $this->htaccessRules());
         $typost = (new \ReflectionClass(\Typost::class))->newInstanceWithoutConstructor();
 
         // The `true` of an older version (read back as '1') is checked again

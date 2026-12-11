@@ -326,6 +326,25 @@ class ArchiveFontCacheGenerationTest extends TestCase {
         $this->assertNotSame($first, $fresh);
     }
 
+    /**
+     * A save in the same request empties that memo (the save paths call
+     * forget_detection_renders()), so the next reader scans the saved
+     * content of the same posts.
+     */
+    public function test_a_save_empties_the_list_memo() {
+        Functions\when('is_search')->justReturn(true);
+        $this->archive();
+        $detection = $this->invokePrivate($this->plugin(), 'font_detection');
+        $first = $this->invokePrivate($detection, 'get_used_fonts_in_content');
+
+        $this->changePostOne($this->span(77));
+        $detection->forget_detection_renders();
+
+        $after_save = $this->invokePrivate($detection, 'get_used_fonts_in_content');
+        $this->assertNotSame($first, $after_save);
+        $this->assertSame($after_save, $this->invokePrivate($this->invokePrivate($this->plugin(), 'font_detection'), 'get_used_fonts_in_content'));
+    }
+
     public function test_a_feed_stores_no_list_answer() {
         $expected = $this->answerWithTheCache();
         Functions\when('is_feed')->justReturn(true);
