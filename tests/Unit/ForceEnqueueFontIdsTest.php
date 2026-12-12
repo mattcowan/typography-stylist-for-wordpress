@@ -35,6 +35,11 @@ class ForceEnqueueFontIdsTest extends TestCase {
         return $reflection->invokeArgs($instance, $args);
     }
 
+    /** The font detection service of a Typost instance: the cache key and the replacement step live there (#378). */
+    private function detection($plugin) {
+        return $this->invokePrivate($plugin, 'font_detection');
+    }
+
     public function test_forced_ids_are_sanitized_to_unique_positive_integers() {
         Filters\expectApplied('typost_force_enqueue_font_ids')
             ->once()
@@ -85,7 +90,7 @@ class ForceEnqueueFontIdsTest extends TestCase {
         });
 
         $plugin = $this->freshInstance();
-        $resolved = $this->invokePrivate($plugin, 'resolve_used_font_replacements', [[16, 32]]);
+        $resolved = $this->invokePrivate($this->detection($plugin), 'resolve_used_font_replacements', [[16, 32]]);
 
         $this->assertSame([16, 29, 32], array_values($resolved));
     }
@@ -98,8 +103,8 @@ class ForceEnqueueFontIdsTest extends TestCase {
     public function test_cache_key_varies_with_used_font_ids() {
         $plugin = $this->freshInstance();
 
-        $key_a = $this->invokePrivate($plugin, 'get_font_css_cache_key', [[], [1, 2], ['kit-1' => false]]);
-        $key_b = $this->invokePrivate($plugin, 'get_font_css_cache_key', [[], [1, 3], ['kit-1' => false]]);
+        $key_a = $this->invokePrivate($this->detection($plugin), 'get_font_css_cache_key', [[], [1, 2], ['kit-1' => false]]);
+        $key_b = $this->invokePrivate($this->detection($plugin), 'get_font_css_cache_key', [[], [1, 3], ['kit-1' => false]]);
 
         $this->assertNotSame($key_a, $key_b);
     }
@@ -107,8 +112,8 @@ class ForceEnqueueFontIdsTest extends TestCase {
     public function test_cache_key_is_order_insensitive() {
         $plugin = $this->freshInstance();
 
-        $key_a = $this->invokePrivate($plugin, 'get_font_css_cache_key', [['B Font', 'A Font'], [2, 1], []]);
-        $key_b = $this->invokePrivate($plugin, 'get_font_css_cache_key', [['A Font', 'B Font'], [1, 2], []]);
+        $key_a = $this->invokePrivate($this->detection($plugin), 'get_font_css_cache_key', [['B Font', 'A Font'], [2, 1], []]);
+        $key_b = $this->invokePrivate($this->detection($plugin), 'get_font_css_cache_key', [['A Font', 'B Font'], [1, 2], []]);
 
         $this->assertSame($key_a, $key_b);
     }
@@ -116,9 +121,9 @@ class ForceEnqueueFontIdsTest extends TestCase {
     public function test_cache_key_varies_with_families_and_load_settings() {
         $plugin = $this->freshInstance();
 
-        $base = $this->invokePrivate($plugin, 'get_font_css_cache_key', [['A Font'], [1], ['kit-1' => false]]);
-        $diff_family = $this->invokePrivate($plugin, 'get_font_css_cache_key', [['B Font'], [1], ['kit-1' => false]]);
-        $diff_load = $this->invokePrivate($plugin, 'get_font_css_cache_key', [['A Font'], [1], ['kit-1' => true]]);
+        $base = $this->invokePrivate($this->detection($plugin), 'get_font_css_cache_key', [['A Font'], [1], ['kit-1' => false]]);
+        $diff_family = $this->invokePrivate($this->detection($plugin), 'get_font_css_cache_key', [['B Font'], [1], ['kit-1' => false]]);
+        $diff_load = $this->invokePrivate($this->detection($plugin), 'get_font_css_cache_key', [['A Font'], [1], ['kit-1' => true]]);
 
         $this->assertNotSame($base, $diff_family);
         $this->assertNotSame($base, $diff_load);
@@ -126,7 +131,7 @@ class ForceEnqueueFontIdsTest extends TestCase {
 
     public function test_cache_key_uses_expected_prefix() {
         $plugin = $this->freshInstance();
-        $key = $this->invokePrivate($plugin, 'get_font_css_cache_key', [[], [], []]);
+        $key = $this->invokePrivate($this->detection($plugin), 'get_font_css_cache_key', [[], [], []]);
         $this->assertStringStartsWith('typost_font_css_', $key);
     }
 }

@@ -151,10 +151,18 @@ class RenderedBlockFontsTest extends TestCase {
         return $reflection->newInstanceWithoutConstructor();
     }
 
+    /** Call a private method of the font detection service of $object, where the collector lives (#378). */
     private function invokePrivate($object, $method, array $args = []) {
-        $reflection = new \ReflectionMethod(\Typost::class, $method);
+        $reflection = new \ReflectionMethod(\Typost_Font_Detection::class, $method);
         $reflection->setAccessible(true);
-        return $reflection->invokeArgs($object, $args);
+        return $reflection->invokeArgs($this->detection($object), $args);
+    }
+
+    /** The font detection service of a Typost instance (#378). */
+    private function detection($object) {
+        $accessor = new \ReflectionMethod(\Typost::class, 'font_detection');
+        $accessor->setAccessible(true);
+        return $accessor->invoke($object);
     }
 
     private function kit($font_id, $family) {
@@ -210,9 +218,9 @@ class RenderedBlockFontsTest extends TestCase {
 
     /** The markup that the collector keeps and has not read yet. */
     private function storedMarkup($plugin) {
-        $markup = new \ReflectionProperty(\Typost::class, 'rendered_block_markup');
+        $markup = new \ReflectionProperty(\Typost_Font_Detection::class, 'rendered_block_markup');
         $markup->setAccessible(true);
-        $value = $markup->getValue($plugin);
+        $value = $markup->getValue($this->detection($plugin));
         return is_array($value) ? implode("\n", $value) : $value;
     }
 

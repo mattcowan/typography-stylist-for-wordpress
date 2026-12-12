@@ -166,6 +166,11 @@ class PostFontCacheTest extends TestCase {
         return $reflection->invokeArgs($object, $args);
     }
 
+    /** The font detection service of a Typost instance: the two readers live there (#378). */
+    private function detection($plugin) {
+        return $this->invokePrivate($plugin, 'font_detection');
+    }
+
     /** Cache both per-post answers for post 7, as an earlier view did. */
     private function seedPostCaches($id = 7) {
         $this->transients['typost_used_fonts_' . $id] = ['id:48'];
@@ -280,7 +285,7 @@ class PostFontCacheTest extends TestCase {
         $this->singular($this->span(48) . $this->span(26));
         $this->previewByEditor();
 
-        $fonts = $this->invokePrivate($this->plugin(), 'get_used_fonts_in_content');
+        $fonts = $this->invokePrivate($this->detection($this->plugin()), 'get_used_fonts_in_content');
 
         $this->assertSame([['edit_post', 7]], $this->capChecks);
         $this->assertContains('id:26', $fonts);
@@ -295,8 +300,8 @@ class PostFontCacheTest extends TestCase {
         $this->previewByEditor();
         $plugin = $this->plugin();
 
-        $this->assertContains('id:26', $this->invokePrivate($plugin, 'get_used_fonts_in_content'));
-        $this->assertTrue($this->invokePrivate($plugin, 'has_styled_content'));
+        $this->assertContains('id:26', $this->invokePrivate($this->detection($plugin), 'get_used_fonts_in_content'));
+        $this->assertTrue($this->invokePrivate($this->detection($plugin), 'has_styled_content'));
 
         $this->assertSame([], $this->writes);
         $this->assertSame([], $this->reads);
@@ -307,7 +312,7 @@ class PostFontCacheTest extends TestCase {
         $this->singular($this->span(26));
         $this->previewByEditor();
 
-        $this->assertTrue($this->invokePrivate($this->plugin(), 'has_styled_content'));
+        $this->assertTrue($this->invokePrivate($this->detection($this->plugin()), 'has_styled_content'));
         $this->assertSame([['edit_post', 7]], $this->capChecks);
         $this->assertSame('no', $this->transients['typost_has_styled_7']);
         $this->assertNotContains('typost_has_styled_7', $this->reads);
@@ -327,14 +332,14 @@ class PostFontCacheTest extends TestCase {
         $this->preview = true;
         $plugin = $this->plugin();
 
-        $this->assertSame(['id:48'], $this->invokePrivate($plugin, 'get_used_fonts_in_content'));
-        $this->assertFalse($this->invokePrivate($plugin, 'has_styled_content'));
+        $this->assertSame(['id:48'], $this->invokePrivate($this->detection($plugin), 'get_used_fonts_in_content'));
+        $this->assertFalse($this->invokePrivate($this->detection($plugin), 'has_styled_content'));
         $this->assertSame(['typost_used_fonts_7', 'typost_has_styled_7'], $this->reads);
 
         // An empty cache is filled, as on a normal view
         $this->transients = [];
-        $this->assertSame(['id:26'], array_values($this->invokePrivate($plugin, 'get_used_fonts_in_content')));
-        $this->assertTrue($this->invokePrivate($plugin, 'has_styled_content'));
+        $this->assertSame(['id:26'], array_values($this->invokePrivate($this->detection($plugin), 'get_used_fonts_in_content')));
+        $this->assertTrue($this->invokePrivate($this->detection($plugin), 'has_styled_content'));
         $this->assertSame(['typost_used_fonts_7', 'typost_has_styled_7'], $this->writes);
     }
 
@@ -344,8 +349,8 @@ class PostFontCacheTest extends TestCase {
         $this->singular($this->span(26));
         $plugin = $this->plugin();
 
-        $this->assertSame(['id:48'], $this->invokePrivate($plugin, 'get_used_fonts_in_content'));
-        $this->assertFalse($this->invokePrivate($plugin, 'has_styled_content'));
+        $this->assertSame(['id:48'], $this->invokePrivate($this->detection($plugin), 'get_used_fonts_in_content'));
+        $this->assertFalse($this->invokePrivate($this->detection($plugin), 'has_styled_content'));
         $this->assertSame([], $this->writes);
     }
 
@@ -353,8 +358,8 @@ class PostFontCacheTest extends TestCase {
         $this->singular($this->span(26));
         $plugin = $this->plugin();
 
-        $this->assertSame(['id:26'], array_values($this->invokePrivate($plugin, 'get_used_fonts_in_content')));
-        $this->assertTrue($this->invokePrivate($plugin, 'has_styled_content'));
+        $this->assertSame(['id:26'], array_values($this->invokePrivate($this->detection($plugin), 'get_used_fonts_in_content')));
+        $this->assertTrue($this->invokePrivate($this->detection($plugin), 'has_styled_content'));
 
         $this->assertSame(['id:26'], array_values($this->transients['typost_used_fonts_7']));
         $this->assertSame('yes', $this->transients['typost_has_styled_7']);
@@ -374,7 +379,7 @@ class PostFontCacheTest extends TestCase {
         $key ='typost_used_fonts_archive_' . md5(serialize([7]));
         $this->transients[$key] = ['id:48'];
 
-        $this->assertSame(['id:48'], $this->invokePrivate($this->plugin(), 'get_used_fonts_in_content'));
+        $this->assertSame(['id:48'], $this->invokePrivate($this->detection($this->plugin()), 'get_used_fonts_in_content'));
         $this->assertContains($key, $this->reads);
     }
 }

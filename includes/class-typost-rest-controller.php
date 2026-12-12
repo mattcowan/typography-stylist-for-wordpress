@@ -266,11 +266,15 @@ class Typost_Rest_Controller {
             'permission_callback' => array($this->typost, 'check_permissions')
         ));
 
+        // The font replacement writes need manage_options (2.4.1): a
+        // replacement applies on every page of the site, and the settings
+        // page, which needs manage_options, is the only place that makes one.
+        // The reads keep check_permissions().
         register_rest_route('typost/v1', '/font-replacements', array(
             'methods' => 'POST',
             'callback' => array($this->typost, 'add_font_replacement_endpoint'),
             'permission_callback' => function() {
-                return current_user_can('edit_posts');
+                return current_user_can('manage_options');
             }
         ));
 
@@ -278,7 +282,7 @@ class Typost_Rest_Controller {
             'methods' => 'PATCH',
             'callback' => array($this->typost, 'update_font_replacement_endpoint'),
             'permission_callback' => function() {
-                return current_user_can('edit_posts');
+                return current_user_can('manage_options');
             }
         ));
 
@@ -286,7 +290,7 @@ class Typost_Rest_Controller {
             'methods' => 'DELETE',
             'callback' => array($this->typost, 'delete_font_replacement_endpoint'),
             'permission_callback' => function() {
-                return current_user_can('edit_posts');
+                return current_user_can('manage_options');
             }
         ));
 

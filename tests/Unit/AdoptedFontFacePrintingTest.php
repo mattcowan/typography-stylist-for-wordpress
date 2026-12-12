@@ -163,14 +163,15 @@ class AdoptedFontFacePrintingTest extends TestCase {
         $reflection = new \ReflectionClass(\Typost::class);
         $plugin = $reflection->newInstanceWithoutConstructor();
 
+        // The detection state lives in the font detection service (#378)
         foreach (['fonts_detected' => true, 'detected_fonts' => [
             'font_ids' => $used_font_ids,
             'font_families' => [],
             'has_always_load' => false,
         ]] as $name => $value) {
-            $property = new \ReflectionProperty(\Typost::class, $name);
+            $property = new \ReflectionProperty(\Typost_Font_Detection::class, $name);
             $property->setAccessible(true);
-            $property->setValue($plugin, $value);
+            $property->setValue($this->detection($plugin), $value);
         }
 
         return $plugin;
@@ -180,6 +181,11 @@ class AdoptedFontFacePrintingTest extends TestCase {
         $reflection = new \ReflectionMethod(get_class($object), $method);
         $reflection->setAccessible(true);
         return $reflection->invokeArgs($object, $args);
+    }
+
+    /** The font detection service of a Typost instance (#378). */
+    private function detection($plugin) {
+        return $this->invokePrivate($plugin, 'font_detection');
     }
 
     /**
@@ -452,11 +458,11 @@ class AdoptedFontFacePrintingTest extends TestCase {
     // ── Cache key ───────────────────────────────────────────────────────────
 
     public function test_cache_key_changes_with_adopted_faces_state() {
-        $plugin = $this->frontendPlugin([]);
+        $detection = $this->detection($this->frontendPlugin([]));
 
-        $plugin_prints = $this->invokePrivate($plugin, 'get_font_css_cache_key', ['A'], [41], [], [], ['fraunces']);
-        $wordpress_prints = $this->invokePrivate($plugin, 'get_font_css_cache_key', ['A'], [41], [], [], []);
-        $legacy_signature = $this->invokePrivate($plugin, 'get_font_css_cache_key', ['A'], [41], [], []);
+        $plugin_prints = $this->invokePrivate($detection, 'get_font_css_cache_key', ['A'], [41], [], [], ['fraunces']);
+        $wordpress_prints = $this->invokePrivate($detection, 'get_font_css_cache_key', ['A'], [41], [], [], []);
+        $legacy_signature = $this->invokePrivate($detection, 'get_font_css_cache_key', ['A'], [41], [], []);
 
         $this->assertNotSame($plugin_prints, $wordpress_prints);
         // No adopted faces to print: identical to the pre-2.3 key
@@ -464,10 +470,10 @@ class AdoptedFontFacePrintingTest extends TestCase {
     }
 
     public function test_cache_key_is_order_insensitive_for_adopted_slugs() {
-        $plugin = $this->frontendPlugin([]);
+        $detection = $this->detection($this->frontendPlugin([]));
 
-        $key_a = $this->invokePrivate($plugin, 'get_font_css_cache_key', [], [1, 2], [], [], ['b-font', 'a-font']);
-        $key_b = $this->invokePrivate($plugin, 'get_font_css_cache_key', [], [2, 1], [], [], ['a-font', 'b-font']);
+        $key_a = $this->invokePrivate($detection, 'get_font_css_cache_key', [], [1, 2], [], [], ['b-font', 'a-font']);
+        $key_b = $this->invokePrivate($detection, 'get_font_css_cache_key', [], [2, 1], [], [], ['a-font', 'b-font']);
 
         $this->assertSame($key_a, $key_b);
     }

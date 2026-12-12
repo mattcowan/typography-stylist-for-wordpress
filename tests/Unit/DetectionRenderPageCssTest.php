@@ -109,11 +109,18 @@ class DetectionRenderPageCssTest extends TestCase {
         return $content . '<p style="--font-12">x</p>';
     }
 
-    private function detect($content = '<!-- wp:paragraph --><p>x</p><!-- /wp:paragraph -->') {
+    /** The font detection service of a new Typost instance: the render lives there (#378). */
+    private function detection() {
         $plugin = (new \ReflectionClass(\Typost::class))->newInstanceWithoutConstructor();
-        $method = new \ReflectionMethod(\Typost::class, 'render_content_for_detection');
+        $accessor = new \ReflectionMethod(\Typost::class, 'font_detection');
+        $accessor->setAccessible(true);
+        return $accessor->invoke($plugin);
+    }
+
+    private function detect($content = '<!-- wp:paragraph --><p>x</p><!-- /wp:paragraph -->') {
+        $method = new \ReflectionMethod(\Typost_Font_Detection::class, 'render_content_for_detection');
         $method->setAccessible(true);
-        return $method->invoke($plugin, $content);
+        return $method->invoke($this->detection(), $content);
     }
 
     /** Every callback of a hook as "priority idx args", in run order. */
@@ -250,8 +257,8 @@ class DetectionRenderPageCssTest extends TestCase {
     /** A memo hit renders nothing, so it changes no hook. */
     public function test_a_second_detection_of_the_same_content_changes_nothing() {
         $this->coreHooks();
-        $plugin = (new \ReflectionClass(\Typost::class))->newInstanceWithoutConstructor();
-        $method = new \ReflectionMethod(\Typost::class, 'render_content_for_detection');
+        $plugin = $this->detection();
+        $method = new \ReflectionMethod(\Typost_Font_Detection::class, 'render_content_for_detection');
         $method->setAccessible(true);
         $method->invoke($plugin, '<p>a</p>');
         $before = $this->hookState('render_block');

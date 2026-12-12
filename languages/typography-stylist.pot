@@ -2801,6 +2801,10 @@ msgstr ""
 msgid "Failed to create upload directory"
 msgstr ""
 
+#: includes/class-typost-font-kit-upload.php:116
+msgid "The fonts folder could not be prepared. Make sure that WordPress can write to the uploads folder."
+msgstr ""
+
 #: typography-stylist.php:4538
 msgid "Failed to extract ZIP file. Please ensure the file is a valid ZIP archive."
 msgstr ""

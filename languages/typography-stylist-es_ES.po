@@ -2152,6 +2152,10 @@ msgstr "Fuente no encontrada"
 msgid "Failed to create upload directory"
 msgstr "Error al crear el directorio de carga"
 
+#: includes/class-typost-font-kit-upload.php:116
+msgid "The fonts folder could not be prepared. Make sure that WordPress can write to the uploads folder."
+msgstr "No se pudo preparar la carpeta de fuentes. Asegúrate de que WordPress puede escribir en la carpeta de subidas."
+
 #: typography-stylist.php:4538
 msgid "Failed to extract ZIP file. Please ensure the file is a valid ZIP archive."
 msgstr "Error al extraer el archivo ZIP. Por favor, asegúrate de que el archivo es un archivo ZIP válido."

@@ -66,6 +66,23 @@ class Typost_Font_Kit_Upload {
     private $font_kit_warnings = array();
 
     /**
+     * Whether a file name has a second extension such as .php before the
+     * font extension, as in name.php.woff2. A font kit has no use for such
+     * a name, so the upload leaves the file out. Only the file name counts,
+     * not its folder. The last extension is checked by the
+     * allowed-extension list.
+     *
+     * @since 2.4.1
+     *
+     * @param string $file A path or a file name.
+     * @return bool Whether the name has such an extension.
+     */
+    public static function has_script_extension_before_last($file) {
+        $name = basename(str_replace('\\', '/', (string) $file));
+        return (bool) preg_match('/\.(php\d*|phtml|phar|pht|phps|cgi|shtml|asp|aspx|jsp)\./i', $name);
+    }
+
+    /**
      * @param Typost $typost Plugin instance.
      */
     public function __construct($typost) {
@@ -88,6 +105,19 @@ class Typost_Font_Kit_Upload {
      */
     public function process_font_kit_zip($uploaded_file, $kit_name) {
         $this->font_kit_warnings = array();
+
+        // Make sure the fonts folder has its .htaccess and index.php (2.4.1).
+        // The activation hook writes them, but a site can run the plugin
+        // without that hook (a restored database, a copied site), and the
+        // one-time admin check does nothing while the folder does not exist.
+        // No kit is unpacked into a folder without its .htaccess.
+        if (!$this->typost->secure_upload_directory()) {
+            return new WP_Error(
+                'fonts_folder_not_ready',
+                esc_html__('The fonts folder could not be prepared. Make sure that WordPress can write to the uploads folder.', 'typography-stylist'),
+                array('status' => 500)
+            );
+        }
 
         // Create unique kit ID and directory
         $kit_id = 'kit-' . time() . '-' . wp_generate_password(8, false);
@@ -132,8 +162,9 @@ class Typost_Font_Kit_Upload {
         foreach ($all_files as $file) {
             $file_ext = strtolower(pathinfo($file, PATHINFO_EXTENSION));
 
-            // Delete any non-allowed file types
-            if (!in_array($file_ext, $allowed_extensions, true)) {
+            // Delete any non-allowed file types, and a name with a second
+            // extension such as .php before the font extension (2.4.1)
+            if (!in_array($file_ext, $allowed_extensions, true) || self::has_script_extension_before_last($file)) {
                 wp_delete_file($file);
                 continue;
             }

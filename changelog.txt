@@ -8,6 +8,9 @@ https://github.com/mattcowan/typography-stylist-for-wordpress/releases
 == Changelog ==
 
 = 2.4.1 =
+* **Changed for extension code: the REST routes that add, change or delete a font replacement need the Manage options capability.** Font replacements are made on the settings page, which needs the same capability. The routes that read font replacements do not change.
+* **Fixed: search results, feeds and lists in random order no longer store a font detection answer.** Each of these pages made a new cache entry that no later page view read. The pages still load their fonts. Other lists keep their cache.
+* **Fixed: a font kit upload makes sure that the fonts folder has its .htaccess file**, also on a site where the plugin was set up without its activation step. When WordPress cannot write that file, or the file does not hold the plugin's rules, the upload stops and shows a message. The upload also leaves out a file whose name has a server page extension, such as .php, before the font extension (name.php.woff2). Other names with more than one dot, such as Inter.var.woff2, are kept.
 * **Changed: the editor state that extensions read reports only valid font weights.** Each weight in the `typost_current_editor_state` filter is a number from 1 to 1000, normal, bold, bolder or lighter, or empty. A block or a span with a weight that CSS font-weight does not take reports an empty weight, and the selected text then reports the weight of the block, which the text shows. Saved content does not change.
 
 = 2.4.0 =
