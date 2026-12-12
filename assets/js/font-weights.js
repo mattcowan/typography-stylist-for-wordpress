@@ -73,6 +73,40 @@ function normalizeRenderedWeight(weight) {
 }
 
 /**
+ * A weight for the editor state: the value itself when CSS font-weight
+ * takes it, '' when it does not.
+ *
+ * Extensions read the weights of the typost_current_editor_state filter as
+ * font-weight values (HOOKS.md). They come from block attributes and from
+ * the data-fontweight of spans in the content, which can hold any text, so
+ * both state providers (buildQftEditorState() in the block's qft-state.js,
+ * createStateProviderFilter() in inline-editor/extension-bridge.js) report
+ * them through this check. A browser ignores a font-weight it does not take,
+ * so '' also matches what the text renders at.
+ *
+ * Valid: a number from 1 to 1000 (decimals too, as in CSS Fonts 4), or
+ * normal, bold, bolder or lighter, in any case and with white space around
+ * it. A valid value is returned as it is, with its type. undefined, null
+ * and '' are returned as they are, so a state with no weight does not
+ * change.
+ *
+ * @since 2.4.1
+ * @param {*} weight A weight from a block attribute, a span or a style
+ * @return {*} The weight, or ''
+ */
+function keepValidFontWeight(weight) {
+	if (weight === undefined || weight === null || weight === '') return weight;
+	if (typeof weight !== 'string' && typeof weight !== 'number') return '';
+	const value = String(weight).trim().toLowerCase();
+	if (/^(normal|bold|bolder|lighter)$/.test(value)) return weight;
+	if (/^\d+(\.\d+)?$/.test(value)) {
+		const number = parseFloat(value);
+		if (number >= 1 && number <= 1000) return weight;
+	}
+	return '';
+}
+
+/**
  * The block weight after the author picks a font (#411 review).
  *
  * A block with no weight of its own (fontWeight '', after "Remove all
@@ -194,6 +228,7 @@ module.exports = {
 	isMissingItalic: isMissingItalic,
 	getMissingWeightFallback: getMissingWeightFallback,
 	isBoldguardEnabled: isBoldguardEnabled,
+	keepValidFontWeight: keepValidFontWeight,
 	normalizeRenderedWeight: normalizeRenderedWeight,
 	resolveFontPickWeight: resolveFontPickWeight
 };
