@@ -334,6 +334,10 @@ function isEscapeWithListClosed(event) {
  * block sidebar); and a core with WordPress/gutenberg#87302, where the key
  * reaches the Modal unprevented and closes it once by itself.
  *
+ * Remove this workaround (these handlers, isEscapeWithListClosed(), the
+ * ES5 twin in Paragraph Styles and their tests) when the plugin's minimum
+ * WordPress version includes WordPress/gutenberg#87302.
+ *
  * @param {Function} getRoot Returns the wrapper element, or null.
  * @return {{onKeyDownCapture: Function, onKeyDown: Function}} React props.
  */

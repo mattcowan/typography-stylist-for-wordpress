@@ -3996,7 +3996,8 @@
 	 * outside a modal (the block sidebar) and a core with the fix are left
 	 * as before. ES5 twin of buildEscapeHandlers() in
 	 * assets/js/font-picker.js, which has the full reasoning (why these are
-	 * React handlers and not a native listener).
+	 * React handlers and not a native listener). Remove both copies when the
+	 * plugin's minimum WordPress version includes WordPress/gutenberg#87302.
 	 *
 	 * @param {Function} getRoot Returns the wrapper element, or null
 	 * @return {{onKeyDownCapture: Function, onKeyDown: Function}} React props
