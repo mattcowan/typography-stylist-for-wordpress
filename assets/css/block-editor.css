@@ -366,7 +366,7 @@
     border-radius: 0;
 }
 
-.typost-clear-confirmation-inline .components-button-group {
+.typost-clear-confirmation-inline .typost-button-row {
     display: flex;
     gap: 8px;
     width: 100%;
@@ -383,7 +383,7 @@
     background: #f9f9f9;
 }
 
-.typost-popover-actions .components-button-group {
+.typost-popover-actions .typost-button-row {
     display: flex;
     gap: 8px;
     width: 100%;
