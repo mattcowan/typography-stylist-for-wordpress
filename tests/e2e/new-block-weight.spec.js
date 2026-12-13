@@ -155,11 +155,11 @@ test.describe('Typography Stylist block - a new block starts at the theme weight
 
 		const fromInserter = await insertFromMainInserter(page);
 		expect(fromInserter).toMatchObject({ tagName: 'h2', fontWeight: '', fontSizeUnit: 'rem' });
-		expect(fromInserter.comment).toBe('<!-- wp:typost/block {"fontWeight":""} -->');
+		expect(fromInserter.comment).toBe('<!-- wp:typost/block {"fontWeight":"","screenReaderClass":"screen-reader-text"} -->');
 
 		const fromSlash = await insertWithSlashCommand(page);
 		expect(fromSlash).toMatchObject({ tagName: 'h2', fontWeight: '', fontSizeUnit: 'rem' });
-		expect(fromSlash.comment).toBe('<!-- wp:typost/block {"fontWeight":""} -->');
+		expect(fromSlash.comment).toBe('<!-- wp:typost/block {"fontWeight":"","screenReaderClass":"screen-reader-text"} -->');
 
 		// The same weight as a core Heading 2 in the theme
 		const measured = await weights(page, fromInserter.clientId, 'h2');
@@ -185,7 +185,7 @@ test.describe('Typography Stylist block - a new block starts at the theme weight
 
 		for (const added of [await insertFromMainInserter(page), await insertWithSlashCommand(page)]) {
 			expect(added).toMatchObject({ tagName: 'h4', fontWeight: '', fontSizeUnit: 'px' });
-			expect(added.comment).toBe('<!-- wp:typost/block {"tagName":"h4","fontSizeUnit":"px","fontWeight":""} -->');
+			expect(added.comment).toBe('<!-- wp:typost/block {"tagName":"h4","fontSizeUnit":"px","fontWeight":"","screenReaderClass":"screen-reader-text"} -->');
 		}
 
 		const added = await insertFromMainInserter(page);

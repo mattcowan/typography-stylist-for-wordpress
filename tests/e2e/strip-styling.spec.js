@@ -125,5 +125,5 @@ test('An empty Paragraph becomes a block with only its tag', async ({ page }) =>
 		return result[0].clientId;
 	}, sourceId);
 
-	expect(await storedAttributes(page, newId)).toEqual({ tagName: 'p', fontWeight: '' });
+	expect(await storedAttributes(page, newId)).toEqual({ tagName: 'p', fontWeight: '', screenReaderClass: 'screen-reader-text' });
 });

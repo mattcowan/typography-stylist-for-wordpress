@@ -57,12 +57,12 @@ describe('the transforms from a block with text are unchanged', () => {
 	it('Paragraph: content, tag, no features, the unit; no weight without a selected source', () => {
 		expect(fromParagraph().transform({ content: 'Moonlit <em>garden</em>' })).toEqual({
 			name: 'typost/block',
-			attributes: { content: 'Moonlit <em>garden</em>', tagName: 'p', features: [], fontSizeUnit: 'px' },
+			attributes: { content: 'Moonlit <em>garden</em>', tagName: 'p', features: [], fontSizeUnit: 'px', screenReaderClass: 'screen-reader-text' },
 		});
 	});
 
 	it('Heading: the level becomes the tag', () => {
-		expect(fromHeading().transform({ content: 'Title', level: 3 }).attributes).toEqual({ content: 'Title', tagName: 'h3', features: [], fontSizeUnit: 'px' });
+		expect(fromHeading().transform({ content: 'Title', level: 3 }).attributes).toEqual({ content: 'Title', tagName: 'h3', features: [], fontSizeUnit: 'px', screenReaderClass: 'screen-reader-text' });
 	});
 });
 
@@ -81,7 +81,7 @@ describe('buildConvertBlockAttributes with an empty source (#412)', () => {
 
 	it('ignores the dialog state entirely', () => {
 		const attrs = buildConvertBlockAttributes({ emptySource: true, isNewBlock: true, tagName: 'p', state: busyState });
-		expect(attrs).toEqual({ ...buildThemeLookAttributes(), content: '', tagName: 'p' });
+		expect(attrs).toEqual({ ...buildThemeLookAttributes(), content: '', tagName: 'p', screenReaderClass: 'screen-reader-text' });
 	});
 
 	it('does not touch an existing Typography Stylist block (emptySource ignored)', () => {

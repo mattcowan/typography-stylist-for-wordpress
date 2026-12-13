@@ -304,6 +304,7 @@ describe('buildConvertBlockAttributes (E-3)', () => {
 			fontWeight: '700',
 			letterSpacing: 0,
 			lineHeight: 0,
+			screenReaderClass: 'screen-reader-text',
 		});
 		expect(attrs).not.toHaveProperty('fontSizeMin');
 	});
@@ -331,6 +332,7 @@ describe('buildConvertBlockAttributes (E-3)', () => {
 			fontWeight: '700',
 			letterSpacing: 50,
 			lineHeight: 1.8,
+			screenReaderClass: 'screen-reader-text',
 		});
 	});
 
@@ -414,6 +416,7 @@ describe('buildConvertBlockAttributes: size slider values (#421)', () => {
 			fontWeight: '700',
 			letterSpacing: 20,
 			lineHeight: 1.4,
+			screenReaderClass: 'screen-reader-text',
 		});
 	});
 });

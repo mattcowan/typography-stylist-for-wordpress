@@ -23,7 +23,9 @@
  * module builds the one variation that carries both: fontSizeUnit 'px' when
  * the site writes new sizes in px, and the remembered tag. It also carries
  * fontWeight '' (#417), so a new block shows at the weight the theme gives
- * its tag instead of block.json's '400'. Core keeps the first variation of
+ * its tag instead of block.json's '400', and screenReaderClass
+ * 'screen-reader-text' (#583), a class WordPress hides when the plugin is
+ * deactivated. Core keeps the first variation of
  * a name (getUniqueItemsByName), so a changed variation is unregistered and
  * registered again, which updates the inserter at once.
  *
@@ -33,7 +35,8 @@
  * reads `typost/block/<name>`. A variation with no isActive is never found,
  * so with #248's variation the count never rose. Here the variation is
  * registered on every site, always under one name, whatever its attributes,
- * and its isActive (which does not test the weight, the tag or the unit)
+ * and its isActive (which does not test the weight, the screen reader
+ * class, the tag or the unit)
  * matches every Typography Stylist block that no other variation claims:
  * each insert, transform and Convert to block counts
  * under the one key the inserter reads, whatever tag is remembered. An
@@ -317,10 +320,18 @@ function isNewBlockVariationActive(blockAttributes, variationAttrs, blocksApi) {
 /**
  * The inserter variation for new blocks. Always one, under one name.
  *
- * Its attributes: fontWeight '' always (#417), fontSizeUnit 'px' when the
- * site writes new sizes in px (#248, buildNewBlockUnitVariation), and
- * tagName when a tag other than h2 is remembered. The other attributes are
+ * Its attributes: fontWeight '' always (#417), screenReaderClass
+ * 'screen-reader-text' always (#583), fontSizeUnit 'px' when the site
+ * writes new sizes in px (#248, buildNewBlockUnitVariation), and tagName
+ * when a tag other than h2 is remembered. The other attributes are
  * block.json's defaults (rem, h2), as without a variation.
+ *
+ * screenReaderClass is the class WordPress hides itself
+ * (NEW_BLOCK_SCREEN_READER_CLASS in theme-look.js), so the screen reader
+ * copy stays hidden when the plugin is deactivated. block.json keeps its
+ * 'visually-hidden' default, which decides how blocks saved before parse;
+ * the new value differs from it, so the serializer stores it. isActive
+ * does not read it, so the inserter count key is unchanged.
  *
  * fontWeight '' is no weight of its own, the value "Remove all styling" and
  * a block made from an empty block store (theme-look.js): save.js and the
@@ -344,7 +355,8 @@ function buildNewBlockVariation(unit, rememberedTag) {
 	var unitVariation = fontSizeUnits.buildNewBlockUnitVariation(unit);
 	var tag = isRememberableTag(rememberedTag) && rememberedTag !== DEFAULT_TAG ? rememberedTag : '';
 	var attributes = {
-		fontWeight: themeLook.THEME_LOOK_PLUGIN_ATTRIBUTES.fontWeight
+		fontWeight: themeLook.THEME_LOOK_PLUGIN_ATTRIBUTES.fontWeight,
+		screenReaderClass: themeLook.NEW_BLOCK_SCREEN_READER_CLASS
 	};
 	if (unitVariation) {
 		Object.keys(unitVariation.attributes).forEach(function (key) {

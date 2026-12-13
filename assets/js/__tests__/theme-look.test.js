@@ -245,7 +245,7 @@ describe('isEmptyBlockContent (#412)', () => {
 describe('buildEmptySourceBlockAttributes (#412)', () => {
 	it('gives the tag, the theme look and empty content', () => {
 		const attrs = buildEmptySourceBlockAttributes('h3');
-		expect(attrs).toEqual({ ...buildThemeLookAttributes(), content: '', tagName: 'h3' });
+		expect(attrs).toEqual({ ...buildThemeLookAttributes(), content: '', tagName: 'h3', screenReaderClass: 'screen-reader-text' });
 		expect(Object.prototype.hasOwnProperty.call(attrs, 'fontSizeUnit')).toBe(false);
 	});
 

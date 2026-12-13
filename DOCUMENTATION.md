@@ -281,7 +281,7 @@ Use this block for complex typography, letter-by-letter styling, or the most acc
 - **First Letter Hang:** Move the first letter into the margin at the start of the line by a value in em, from 0 to 1. This is the left margin in left-to-right text and the right margin in right-to-left text. Use it for a swash capital: the swash goes into the margin, and the main shape of the letter aligns with the text edge. 0 turns it off. Only the first line hangs. In fit-to-width mode, each line has its own value. The hang has no effect when the text is centered or aligned to the end, or when the block has a Line indent. Some themes cut off content that goes outside its container. If the swash is cut off, examine the published page.
 - **Case:** Change how the letters look: “Default” (the case the theme sets), “Normal” (removes a case the theme sets), “All Caps”, “Lowercase”, “Title Case”, “Small Caps” (lowercase letters become small caps), or “All Small Caps” (capitals become small caps too). The stored text keeps the case you typed, so you can change the setting at any time. For Small Caps and All Small Caps, “Allow fake small caps” lets the browser shrink capitals when the font has no small caps; turn it off to keep such a font in normal case. Title Case capitalizes every word, including short words such as “of” and “the”. Case follows the language of the text: with Turkish, `i` becomes `İ`. All caps are harder to read in long text. In this block, screen readers read the original text; when All Caps is applied to text in other blocks, some screen readers spell out short all-caps words letter by letter. A paragraph style can keep the setting. The inline format (Method 1) has the same setting for selected text. To change the case of part of the text, select it and use “Case (for selected text)” in the Quick Feature Toggles. The block’s own Case setting does not change.
 - **OpenType Features:** Turn on features for the whole block. The features are in groups: ligatures, stylistic sets, swashes and alternates, decorative, numerals and figures, capitals and case, positional forms, superscript and ordinals, and other features.
-- **Accessibility:** Choose the screen reader class: `visually-hidden`, `sr-only`, `screen-reader-text`, or a custom class name.
+- **Accessibility:** Choose the screen reader class: `visually-hidden`, `sr-only`, `screen-reader-text`, or a custom class name. A new block uses `screen-reader-text`, which WordPress also hides (see “When You Deactivate the Plugin”).
 - **Reset Features:** “Clear Individual Features” removes the Typography Stylist features on parts of the text and keeps the settings of the block. “Reset Entire Block” removes all styling from the block. It is the same as “Remove all styling” in the block toolbar (see below). The sidebar always asks first. When a confirmation opens, keyboard focus goes to its “Cancel” button. After you answer, focus goes back to the button that opened it, and screen readers announce the result.
 
 **Remove all styling:** Click “Remove all styling” in the block toolbar to show the block as the theme shows a heading or paragraph. The button has the icon of a “T” with an eraser. It removes:
@@ -694,7 +694,7 @@ The Typography Stylist block writes two copies of your content:
 ```html
 <div class="wp-block-typost">
   <!-- For screen readers: a plain semantic heading -->
-  <h2 class="visually-hidden">Beautiful Typography</h2>
+  <h2 class="screen-reader-text">Beautiful Typography</h2>
 
   <!-- For the screen: styled with OpenType features -->
   <h2 class="typost-styled" aria-hidden="true">
@@ -709,7 +709,37 @@ The Typography Stylist block writes two copies of your content:
 2. The heading keeps the document outline and the heading navigation correct.
 3. Sighted readers see the styled copy.
 4. `aria-hidden="true"` stops screen readers from reading the styled copy.
-5. The `visually-hidden` class hides the plain copy from sighted readers.
+5. The `screen-reader-text` class hides the plain copy from sighted readers. WordPress hides this class too, so the plain copy stays hidden when the plugin is not active.
+
+### When You Deactivate the Plugin
+
+A Typography Stylist block that you add in version 2.4.1 or later uses the class `screen-reader-text`. This is also true for a block that you make with “Convert to Typography Stylist Block” or with a block transform. WordPress hides this class, so the block shows its text one time when the plugin is not active.
+
+A block that you added before version 2.4.1 keeps its class, usually `visually-hidden`. Only the plugin hides `visually-hidden` and `sr-only`. When you deactivate the plugin, these blocks show their text two times. To prevent this, add this CSS to your site before you deactivate the plugin. In a block theme, use Appearance → Editor → Styles → Additional CSS. In a classic theme, use Appearance → Customize → Additional CSS.
+
+```css
+.wp-block-typost {
+	position: relative;
+}
+.wp-block-typost .visually-hidden,
+.wp-block-typost .sr-only {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 100%;
+	height: 100%;
+	padding: 0;
+	margin: 0;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	clip-path: inset(50%);
+	white-space: nowrap;
+	border-width: 0;
+	pointer-events: none;
+}
+```
+
+If a block uses a custom class, make sure that your theme defines that class.
 
 ### Best Practices
 

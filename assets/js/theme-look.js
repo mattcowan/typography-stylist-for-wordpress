@@ -81,6 +81,24 @@ var THEME_LOOK_WORDPRESS_ATTRIBUTES = ['style', 'textColor', 'backgroundColor', 
 var THEME_LOOK_KEPT_ATTRIBUTES = ['content', 'tagName', 'align', 'anchor', 'fontSizeUnit', 'screenReaderClass', 'lock', 'metadata'];
 
 /**
+ * The screen reader class every new block stores (#583): the inserter
+ * variation (new-block-tag.js), "Convert to Typography Stylist Block"
+ * (buildConvertBlockAttributes() in inline-apply-rules.js), the block
+ * transforms (blocks/typography-stylist/index.js) and a block made from an
+ * empty block (buildEmptySourceBlockAttributes() below).
+ *
+ * WordPress hides `.screen-reader-text` itself, so the screen reader copy
+ * stays hidden when this plugin is deactivated; `visually-hidden` only has
+ * the plugin's style.css. block.json keeps its 'visually-hidden' default:
+ * the default also decides how a saved block with no stored class parses,
+ * so blocks saved before #583 keep their class. A new block stores this
+ * value because it differs from the default. It is here because every path
+ * that makes a new block already loads this module; "Remove all styling"
+ * keeps the class (the kept list above), so it does not use it.
+ */
+var NEW_BLOCK_SCREEN_READER_CLASS = 'screen-reader-text';
+
+/**
  * Not decided (#411): these belong to extension plugins, which give them
  * meaning. They are left as they are.
  */
@@ -150,10 +168,10 @@ function isEmptyBlockContent(html) {
 
 /**
  * Attributes of a Typography Stylist block made from an empty block (#412):
- * the tag of the source, the site's new-content size unit (#248) and the
- * theme's look. Nothing of the source travels: no weight, no class, no block
- * settings, and no state of the inline dialog. The content is '' (the
- * source had no text).
+ * the tag of the source, the site's new-content size unit (#248), the
+ * screen reader class of a new block (#583) and the theme's look. Nothing
+ * of the source travels: no weight, no class, no block settings, and no
+ * state of the inline dialog. The content is '' (the source had no text).
  *
  * @param {string} tagName  Tag of the source ('p', 'h1' … 'h6')
  * @param {string} [unit]   'px' or 'rem'; anything else leaves the block.json default
@@ -166,6 +184,7 @@ function buildEmptySourceBlockAttributes(tagName, unit) {
 	if (unit === 'px' || unit === 'rem') {
 		attrs.fontSizeUnit = unit;
 	}
+	attrs.screenReaderClass = NEW_BLOCK_SCREEN_READER_CLASS;
 	return attrs;
 }
 
@@ -173,6 +192,7 @@ module.exports = {
 	THEME_LOOK_PLUGIN_ATTRIBUTES: THEME_LOOK_PLUGIN_ATTRIBUTES,
 	THEME_LOOK_WORDPRESS_ATTRIBUTES: THEME_LOOK_WORDPRESS_ATTRIBUTES,
 	THEME_LOOK_KEPT_ATTRIBUTES: THEME_LOOK_KEPT_ATTRIBUTES,
+	NEW_BLOCK_SCREEN_READER_CLASS: NEW_BLOCK_SCREEN_READER_CLASS,
 	THEME_LOOK_UNDECIDED_ATTRIBUTES: THEME_LOOK_UNDECIDED_ATTRIBUTES,
 	buildThemeLookAttributes: buildThemeLookAttributes,
 	isEmptyBlockContent: isEmptyBlockContent,

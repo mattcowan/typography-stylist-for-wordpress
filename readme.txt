@@ -275,11 +275,41 @@ Yes. See the Accessibility section in the description for the two-copy pattern a
 
 * **Disable Word Boundary Warning:** Turns off the notice about styles on part of a word.
 
-Each Typography Stylist block also has an Accessibility panel in its sidebar. There, choose the class that hides the plain heading: `visually-hidden`, `sr-only`, `screen-reader-text`, or your own class.
+Each Typography Stylist block also has an Accessibility panel in its sidebar. There, choose the class that hides the plain heading: `visually-hidden`, `sr-only`, `screen-reader-text`, or your own class. A new block uses `screen-reader-text`, which WordPress also hides.
 
 = Does the hidden heading cause a duplicate content problem for SEO? =
 
 No. Google’s spam policies name “text that’s only accessible to screen readers and is intended to improve the experience for those using screen readers” as hidden text that does not break their rules. The hidden heading and the styled copy contain the same text.
+
+= Will my text show two times if I deactivate the plugin? =
+
+Not for blocks that you add in version 2.4.1 or later. A new Typography Stylist block hides its plain heading with the class `screen-reader-text`. This is also true for a block that you make with “Convert to Typography Stylist Block” or with a block transform. WordPress hides this class, also when the plugin is not active.
+
+A block that you added before version 2.4.1 keeps its class, usually `visually-hidden`. Only the plugin hides `visually-hidden` and `sr-only`. When you deactivate the plugin, these blocks show their text two times. To prevent this, add this CSS to your site before you deactivate the plugin. In a block theme, use Appearance → Editor → Styles → Additional CSS. In a classic theme, use Appearance → Customize → Additional CSS.
+
+`
+.wp-block-typost {
+	position: relative;
+}
+.wp-block-typost .visually-hidden,
+.wp-block-typost .sr-only {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 100%;
+	height: 100%;
+	padding: 0;
+	margin: 0;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	clip-path: inset(50%);
+	white-space: nowrap;
+	border-width: 0;
+	pointer-events: none;
+}
+`
+
+If a block uses a custom class, make sure that your theme defines that class.
 
 = Should I style text in a heading block or use the Typography Stylist block? =
 
