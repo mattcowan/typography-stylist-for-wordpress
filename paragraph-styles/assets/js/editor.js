@@ -623,6 +623,14 @@
 		// Hooks run before the branch so their order never changes; the
 		// select never attaches the ref.
 		var wrapRef = useRef(null);
+		// One handler pair for the life of the picker: the capture and the
+		// bubble handler of one key event share its state
+		var escapeRef = useRef(null);
+		if (!escapeRef.current) {
+			escapeRef.current = utils.buildEscapeHandlers(function() {
+				return wrapRef.current;
+			});
+		}
 		useEffect(function() {
 			var stopWatching = utils.watchSuggestionsList(wrapRef.current);
 			var stopGuard = utils.guardEnterWithoutMatches(wrapRef.current);
@@ -634,9 +642,15 @@
 
 		if (wp.components.ComboboxControl) {
 			// The wrapper keeps core's suggestions list out of the Tab order
-			// (QA finding SR-5), and stops Enter from applying a style the
-			// list no longer shows
-			return el('div', { className: 'typost-ps-style-picker', ref: wrapRef },
+			// (QA finding SR-5), stops Enter from applying a style the
+			// list no longer shows, and lets Escape close a dialog while the
+			// list is closed (#585)
+			return el('div', {
+				className: 'typost-ps-style-picker',
+				ref: wrapRef,
+				onKeyDownCapture: escapeRef.current.onKeyDownCapture,
+				onKeyDown: escapeRef.current.onKeyDown,
+			},
 				el(wp.components.ComboboxControl, utils.buildStyleComboboxProps(props))
 			);
 		}
@@ -946,9 +960,9 @@
 				if (!panel || (active && active !== doc.body)) return;
 				var target = panel.querySelector('.typost-ps-save-form input') ||
 					panel.querySelector('.typost-ps-badge') ||
-					// Not the style combobox (#453): focus opens its list, and while
-					// a combobox has focus core swallows Escape, so Escape would no
-					// longer close the dialog
+					// Not the style combobox (#453): before WordPress 6.6 focus
+					// opens its list, and the first Escape then closes only the
+					// list, not the dialog (#585)
 					panel.querySelector('button:not([disabled]), select:not([disabled]), input:not([disabled]):not([role="combobox"])');
 				if (target) {
 					target.focus();

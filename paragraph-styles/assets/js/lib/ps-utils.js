@@ -3955,6 +3955,88 @@
 	}
 
 	/**
+	 * Selector of the frame of core's Modal (the same class from WordPress
+	 * 6.2 to 7.2).
+	 */
+	var MODAL_FRAME_SELECTOR = '.components-modal__frame';
+
+	/**
+	 * Whether a key event is an Escape in the picker's field while its list
+	 * is closed, outside an IME composition. Core's field is the
+	 * `role="combobox"` input with `aria-expanded`. ES5 twin of
+	 * isEscapeWithListClosed() in assets/js/font-picker.js.
+	 *
+	 * @param {Object} event Native key event
+	 * @return {boolean}
+	 */
+	function isEscapeWithListClosed(event) {
+		if (!event || (event.key !== 'Escape' && event.code !== 'Escape')) {
+			return false;
+		}
+		if (event.isComposing || event.keyCode === 229) {
+			return false;
+		}
+		var target = event.target;
+		if (!target || target.tagName !== 'INPUT' || !target.getAttribute) {
+			return false;
+		}
+		return target.getAttribute('aria-expanded') !== 'true';
+	}
+
+	/**
+	 * Key handlers for the picker's wrapper that let Escape close the modal
+	 * that holds the picker while the list is closed (#585). Core's
+	 * ComboboxControl prevents every Escape, also with its list closed, and
+	 * core's Modal does not close for a prevented Escape;
+	 * WordPress/gutenberg#87302 (Gutenberg 24.6, not in WordPress 7.2) fixes
+	 * this in core. When the list was closed, core prevented the key and the
+	 * picker is in a modal frame, `onKeyDown` stops the key and sends a new
+	 * Escape from the wrapper, past core's control, so the Modal closes
+	 * through its own path. An open list, an IME composition, a picker
+	 * outside a modal (the block sidebar) and a core with the fix are left
+	 * as before. ES5 twin of buildEscapeHandlers() in
+	 * assets/js/font-picker.js, which has the full reasoning (why these are
+	 * React handlers and not a native listener).
+	 *
+	 * @param {Function} getRoot Returns the wrapper element, or null
+	 * @return {{onKeyDownCapture: Function, onKeyDown: Function}} React props
+	 */
+	function buildEscapeHandlers(getRoot) {
+		var closedAtKeyDown = null;
+		return {
+			onKeyDownCapture: function (event) {
+				var nativeEvent = event && event.nativeEvent ? event.nativeEvent : event;
+				closedAtKeyDown = isEscapeWithListClosed(nativeEvent) ? nativeEvent : null;
+			},
+			onKeyDown: function (event) {
+				var nativeEvent = event && event.nativeEvent ? event.nativeEvent : event;
+				var wasClosed = closedAtKeyDown !== null && closedAtKeyDown === nativeEvent;
+				closedAtKeyDown = null;
+				if (!wasClosed || !event.defaultPrevented) {
+					return;
+				}
+				var root = getRoot ? getRoot() : null;
+				if (!root || !root.closest || !root.closest(MODAL_FRAME_SELECTOR)) {
+					return;
+				}
+				var view = root.ownerDocument && root.ownerDocument.defaultView;
+				var KeyEvent = view && view.KeyboardEvent;
+				if (typeof KeyEvent !== 'function') {
+					return;
+				}
+				event.stopPropagation();
+				root.dispatchEvent(new KeyEvent('keydown', {
+					key: 'Escape',
+					code: 'Escape',
+					keyCode: 27,
+					bubbles: true,
+					cancelable: true,
+				}));
+			},
+		};
+	}
+
+	/**
 	 * The text each browser row renders in its style: the author's selection,
 	 * so the preview shows the words about to be styled rather than the
 	 * style's name.
@@ -4963,6 +5045,8 @@
 		watchSuggestionsList: watchSuggestionsList,
 		hasNoHighlightedRow: hasNoHighlightedRow,
 		guardEnterWithoutMatches: guardEnterWithoutMatches,
+		isEscapeWithListClosed: isEscapeWithListClosed,
+		buildEscapeHandlers: buildEscapeHandlers,
 		buildBrowserSampleText: buildBrowserSampleText,
 		groupParagraphStyles: groupParagraphStyles,
 		paginateGroups: paginateGroups,

@@ -265,6 +265,114 @@ function guardEnterWithoutMatches(root) {
 }
 
 /**
+ * Selector of the frame of core's Modal. The class is the same from
+ * WordPress 6.2 to 7.2.
+ */
+var MODAL_FRAME_SELECTOR = '.components-modal__frame';
+
+/**
+ * Whether a key event is an Escape in the picker's field while its list is
+ * closed, outside an IME composition.
+ *
+ * Core's field is the `role="combobox"` input, with `aria-expanded` set
+ * from the control's `isExpanded` state (form-token-field/token-input,
+ * wp/6.2 and wp/7.2). The key is checked by `key` and by `code`, as core's
+ * Modal checks it in WordPress 7.2.
+ *
+ * @param {Object} event Native key event.
+ * @return {boolean}
+ */
+function isEscapeWithListClosed(event) {
+	if (!event || (event.key !== 'Escape' && event.code !== 'Escape')) {
+		return false;
+	}
+	if (event.isComposing || event.keyCode === 229) {
+		return false;
+	}
+	var target = event.target;
+	if (!target || target.tagName !== 'INPUT' || !target.getAttribute) {
+		return false;
+	}
+	return target.getAttribute('aria-expanded') !== 'true';
+}
+
+/**
+ * Key handlers for the picker's wrapper that let Escape close the modal
+ * that holds the picker while the list is closed (#585).
+ *
+ * Core's ComboboxControl prevents the default action of every Escape, also
+ * while its list is closed (wp/6.2 combobox-control/index.js and wp/7.2
+ * combobox-control/index.tsx, `onKeyDown`, `case 'Escape'`). Core's Modal
+ * closes only for an Escape whose default action is not prevented (its
+ * `handleEscapeKeyDown`, a React `onKeyDown` on the overlay, wp/6.2 and
+ * wp/7.2). So in a modal, Escape in the field did nothing. Core fixed this
+ * in WordPress/gutenberg#87302 (Gutenberg 24.6, not in WordPress 7.2): the
+ * control now prevents Escape, and stops it, only while it is expanded.
+ *
+ * Why React handlers and not a native listener like the Enter guard: React
+ * runs its handlers from one listener on the root container (or the portal
+ * container) after the native event has bubbled there (React 18 and 19,
+ * `listenToAllSupportedEvents()`). A native listener on this wrapper runs
+ * before that, so `event.defaultPrevented` is always false for it and
+ * cannot tell whether core consumed the key. A React `onKeyDown` on the
+ * wrapper runs after core's handler (inside the wrapper) and before the
+ * Modal's (outside it), and reads the `defaultPrevented` that core's
+ * `preventDefault()` set on the synthetic event.
+ *
+ * - `onKeyDownCapture` notes whether the list was closed when the key went
+ *   down, before core's handler changes the state.
+ * - `onKeyDown` acts only when the list was closed, core prevented the
+ *   key, and the picker is inside a modal frame. It stops the key and sends
+ *   a new Escape keydown from the wrapper. The new event bubbles past
+ *   core's control (which is inside the wrapper) to the Modal, which closes
+ *   through its own path, as for an Escape from any other control: the
+ *   consumer's `onRequestClose` (which applies a change that still waits
+ *   in a debounce, #554) and the Modal's focus return.
+ *
+ * Left as before: an open list (core closes only the list and shows the
+ * selected name again); an IME composition; a picker outside a modal (the
+ * block sidebar); and a core with WordPress/gutenberg#87302, where the key
+ * reaches the Modal unprevented and closes it once by itself.
+ *
+ * @param {Function} getRoot Returns the wrapper element, or null.
+ * @return {{onKeyDownCapture: Function, onKeyDown: Function}} React props.
+ */
+function buildEscapeHandlers(getRoot) {
+	var closedAtKeyDown = null;
+	return {
+		onKeyDownCapture: function (event) {
+			var nativeEvent = event && event.nativeEvent ? event.nativeEvent : event;
+			closedAtKeyDown = isEscapeWithListClosed(nativeEvent) ? nativeEvent : null;
+		},
+		onKeyDown: function (event) {
+			var nativeEvent = event && event.nativeEvent ? event.nativeEvent : event;
+			var wasClosed = closedAtKeyDown !== null && closedAtKeyDown === nativeEvent;
+			closedAtKeyDown = null;
+			if (!wasClosed || !event.defaultPrevented) {
+				return;
+			}
+			var root = getRoot ? getRoot() : null;
+			if (!root || !root.closest || !root.closest(MODAL_FRAME_SELECTOR)) {
+				return;
+			}
+			var view = root.ownerDocument && root.ownerDocument.defaultView;
+			var KeyEvent = view && view.KeyboardEvent;
+			if (typeof KeyEvent !== 'function') {
+				return;
+			}
+			event.stopPropagation();
+			root.dispatchEvent(new KeyEvent('keydown', {
+				key: 'Escape',
+				code: 'Escape',
+				keyCode: 27,
+				bubbles: true,
+				cancelable: true
+			}));
+		}
+	};
+}
+
+/**
  * The font family picker.
  *
  * @param {Object} props See buildComboboxProps().
@@ -280,6 +388,14 @@ function FontPicker(props) {
 	// fallback simply never attaches the ref. wp.element has shipped both
 	// hooks since WordPress 5.2, below this plugin's floor.
 	var ref = element.useRef(null);
+	// One handler pair for the life of the picker: the capture handler and
+	// the bubble handler of one key event share its state.
+	var escapeRef = element.useRef(null);
+	if (!escapeRef.current) {
+		escapeRef.current = buildEscapeHandlers(function () {
+			return ref.current;
+		});
+	}
 	element.useEffect(function () {
 		var stopWatching = watchSuggestionsList(ref.current);
 		var stopGuard = guardEnterWithoutMatches(ref.current);
@@ -290,10 +406,16 @@ function FontPicker(props) {
 	}, []);
 
 	if (components.ComboboxControl) {
-		// The wrapper exists for the suggestions-list fixes above.
+		// The wrapper exists for the suggestions-list fixes and the Escape
+		// handlers above.
 		return createElement(
 			'div',
-			{ className: 'typost-font-picker', ref: ref },
+			{
+				className: 'typost-font-picker',
+				ref: ref,
+				onKeyDownCapture: escapeRef.current.onKeyDownCapture,
+				onKeyDown: escapeRef.current.onKeyDown
+			},
 			createElement(components.ComboboxControl, buildComboboxProps(props))
 		);
 	}
@@ -309,5 +431,7 @@ module.exports = {
 	removeSuggestionsListFromTabOrder: removeSuggestionsListFromTabOrder,
 	watchSuggestionsList: watchSuggestionsList,
 	hasNoHighlightedRow: hasNoHighlightedRow,
-	guardEnterWithoutMatches: guardEnterWithoutMatches
+	guardEnterWithoutMatches: guardEnterWithoutMatches,
+	isEscapeWithListClosed: isEscapeWithListClosed,
+	buildEscapeHandlers: buildEscapeHandlers
 };

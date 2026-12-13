@@ -5,8 +5,10 @@
  * The component itself (StylePicker in editor.js) is an IIFE over wp.element
  * and wp.components, neither of which exists under Jest, so everything it
  * decides is decided here. The Tab-order helpers are an ES5 twin of the font
- * picker's (assets/js/font-picker.js); the last block runs both copies on the
- * same DOM.
+ * picker's (assets/js/font-picker.js); the "twin" block runs both copies on
+ * the same DOM. The Escape block (#585) cuts StylePicker out of editor.js
+ * (tests/js/twin-source.js) and runs it with React and the core models of
+ * tests/js/combobox-escape-harness.js, next to the font picker.
  */
 
 const {
@@ -428,6 +430,126 @@ describe('twin: the font picker\'s Tab-order helpers (assets/js/font-picker.js)'
 		[['', ''], [null, ''], [undefined, ''], [false, ''], ['12', '12'], [12, '12'], [0, '0']].forEach(([input, out]) => {
 			expect(normalizeStylePickerValue(input)).toBe(out);
 			expect(fontPicker.normalizeFontPickerValue(input)).toBe(out);
+		});
+	});
+});
+
+describe('#585: Escape in the Paragraph Style field closes the dialog while the list is closed', () => {
+	const React = require('react');
+	// Required here, not at the top: testing-library registers Jest hooks on load
+	const { mountPicker } = require('../../tests/js/combobox-escape-harness.js');
+	const { extractFunction } = require('../../tests/js/twin-source.js');
+	const psUtils = require('../assets/js/lib/ps-utils.js');
+
+	// The real StylePicker of editor.js, run with React and the core model
+	const wpStub = { components: {} };
+	const StylePicker = new Function(
+		'useRef', 'useEffect', 'el', 'utils', 'wp', 'SelectControl',
+		extractFunction('paragraph-styles/assets/js/editor.js', 'StylePicker') + '\nreturn StylePicker;'
+	)(React.useRef, React.useEffect, React.createElement, psUtils, wpStub, () => null);
+
+	const SELECTED_LABEL = 'Pull quote — Fraunces (600)';
+	const renderStylePicker = ({ ComboboxControl, value, onChange }) => {
+		wpStub.components.ComboboxControl = ComboboxControl;
+		return React.createElement(StylePicker, config({ value, onChange }));
+	};
+	const renderFontPicker = ({ ComboboxControl, value, onChange }) => {
+		window.wp = {
+			element: { createElement: React.createElement, useRef: React.useRef, useEffect: React.useEffect },
+			components: { ComboboxControl },
+		};
+		return React.createElement(fontPicker.FontPicker, config({ value, onChange }));
+	};
+
+	let previous;
+	let mounted = [];
+	beforeEach(() => {
+		previous = window.wp;
+	});
+	afterEach(() => {
+		mounted.forEach((picker) => picker.unmount());
+		mounted = [];
+		window.wp = previous;
+		document.body.innerHTML = '';
+	});
+	const mount = (renderPicker, core, modal, extra) => {
+		const picker = mountPicker(Object.assign({ core, modal, options: OPTIONS, renderPicker }, extra));
+		mounted.push(picker);
+		return picker;
+	};
+
+	test('list closed, core before WordPress/gutenberg#87302: one Escape closes the dialog once', () => {
+		['6.2', '7.2'].forEach((modal) => {
+			const picker = mount(renderStylePicker, 'old', modal);
+			picker.press('Escape');
+			expect(picker.state.closes).toBe(1);
+			picker.unmount();
+			mounted = [];
+		});
+	});
+
+	test('in the panel\'s own root inside the dialog (the hook container) one Escape closes it', () => {
+		const picker = mount(renderStylePicker, 'old', '7.2', { nestedRoot: true });
+		expect(picker.input()).not.toBeNull();
+		picker.press('Escape');
+		expect(picker.state.closes).toBe(1);
+	});
+
+	test('list open: the first Escape closes only the list and shows the selected style, the second closes the dialog', () => {
+		const picker = mount(renderStylePicker, 'old', '7.2');
+		picker.openList();
+		picker.press('Escape');
+		expect(picker.state.closes).toBe(0);
+		expect(picker.input().value).toBe(SELECTED_LABEL);
+		picker.press('Escape');
+		expect(picker.state.closes).toBe(1);
+	});
+
+	test('twin: both pickers answer every case alike (core old and fixed, Modal 6.2 and 7.2, sidebar, open list, search, IME)', () => {
+		const scenarios = [];
+		['old', 'fixed'].forEach((core) => {
+			[null, '6.2', '7.2'].forEach((modal) => {
+				[
+					['closed', (p) => p.press('Escape')],
+					['open', (p) => {
+						p.openList();
+						p.press('Escape');
+					}],
+					['open twice', (p) => {
+						p.openList();
+						p.press('Escape');
+						p.press('Escape');
+					}],
+					['search', (p) => {
+						p.type('zzz');
+						p.press('Escape');
+					}],
+					['ime', (p) => p.press('Escape', { isComposing: true })],
+					['other key', (p) => p.press('ArrowLeft')],
+				].forEach(([name, run]) => scenarios.push({ core, modal, name, run }));
+			});
+		});
+		const outcome = (renderPicker, scenario, selectedLabel) => {
+			const picker = mount(renderPicker, scenario.core, scenario.modal);
+			scenario.run(picker);
+			const result = {
+				closes: picker.state.closes,
+				keys: picker.state.documentKeys,
+				shown: picker.isOpen() || !scenario.modal ? picker.input().value === selectedLabel : null,
+			};
+			picker.unmount();
+			mounted = [];
+			return result;
+		};
+		const styleResults = scenarios.map((s) => outcome(renderStylePicker, s, SELECTED_LABEL));
+		const fontResults = scenarios.map((s) => outcome(renderFontPicker, s, SELECTED_LABEL));
+		expect(styleResults).toEqual(fontResults);
+		// control: the matrix holds closes and cases that keep the dialog open
+		expect(styleResults.filter((r) => r.closes === 1).length).toBeGreaterThan(0);
+		expect(styleResults.filter((r) => r.closes === 0).length).toBeGreaterThan(0);
+		expect(styleResults.some((r) => r.closes > 1)).toBe(false);
+		[[{ key: 'Escape', target: null }], [null]].forEach(([event]) => {
+			expect(psUtils.isEscapeWithListClosed(event)).toBe(fontPicker.isEscapeWithListClosed(event));
 		});
 	});
 });
