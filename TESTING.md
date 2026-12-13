@@ -108,7 +108,7 @@ A run takes control of the keyboard. Guidepup sends key presses to the window in
 - **A file that a bundle no longer imports:** remove its `Source:` line. When a glob matches the file, move the file or replace the glob with paths.
 - **A new `build:*` script that writes a file:** add an entry with an `Output:` line for each file, a `Command:` line (`npm run <script>`) and a `Source:` line for each source file. Make `npm run build` run the script.
 - **An import that the test cannot read:** the test fails and names the file and the line. Use `import` or `require()` with a literal relative path. Do not use `import()` or a `require()` with a variable.
-- **A new build tool:** add it to `TOOLS` in the test file, and say if it is a bundler.
+- **A new build tool or a new option of a tool:** add it to `TOOLS` in the test file. Say if a tool is a bundler, and what each option takes. An option that writes another file, such as terser's `--source-map`, also needs an `Output:` line for that file.
 
 ## Resources
 

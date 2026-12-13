@@ -21,8 +21,8 @@
  *   that "npm run build" does not run. When the lines under `Command:`
  *   give a copy of the script in parentheses, the copy must start with
  *   the script text.
- * - A `build:*` script writes a file that no entry names as an `Output:`.
- *   The output forms are `-o <file>`, `--output <file>` (or `=`) and, for
+ * - A `build:*` script, or a script that "npm run build" runs, writes a
+ *   file that no entry names as an `Output:`. The output forms are `-o <file>`, `--output <file>` (or `=`) and, for
  *   `wp-scripts build`, `--output-path <dir>` (or `=`): wp-scripts writes
  *   `<name>.js` and `<name>.asset.php` there, one pair for each entry file.
  * - The `Output:` lines of an entry are not the files its command writes.
@@ -32,17 +32,23 @@
  *   `require()`, followed through each file. A path without an extension
  *   resolves to `<path>`, `<path>.js`, `<path>.jsx` or `<path>/index.js`,
  *   like webpack and browserify. Package imports (`@wordpress/*`) are
- *   external and are not followed. For another tool (terser, cleancss) the
- *   source files are its input files. Both directions fail: a source file
- *   that the entry does not list, and a listed file that is not a source.
+ *   external and are not followed. An imported `.css`, `.scss` or `.json`
+ *   file counts as a source, but the test does not read its own imports
+ *   (a Sass `@import`, for example). For another tool (terser, cleancss)
+ *   the source files are its input files. Both directions fail: a source
+ *   file that the entry does not list, and a listed file that is not a
+ *   source.
  *
  * The test fails when it cannot read a part of the build, so that it never
  * passes on a part it did not see: a `require()` whose argument is not a
- * literal string, an `import()`, `require` used as a value, an import that
- * resolves to no file or to a compiled file, a file Babel cannot parse, a
- * build script with other shell syntax than `&&` (`;`, `|`, `<`, `>`, a
- * single `&`, quotes, `$`), a tool the test does not know (add it to
- * TOOLS), and an entry line that is not one of the fields.
+ * literal string, an `import()`, `require` used other than in a call (a
+ * `typeof require` check too), an import that resolves to no file or to a
+ * compiled file, an import of a folder with a package.json (its "main" can
+ * name another file than index.js), a file Babel cannot parse, a build
+ * script with other shell syntax than `&&` (`;`, `|`, `<`, `>`, a single
+ * `&`, quotes, `$`), a tool or a tool option the test does not know (add it
+ * to TOOLS: an option such as terser's `--source-map` can write another
+ * file), and an entry line that is not one of the fields.
  *
  * The test needs no build and no network. It never reads `build/`,
  * `node_modules/`, `vendor/` or a `*.min.js` / `*.min.css` file: a compiled
@@ -62,12 +68,17 @@ const FIELDS = [ 'Output', 'Command', 'Purpose', 'Source' ];
 /**
  * The build tools the test can read. A bundler joins its entry file and
  * every file the entry imports; another tool reads only its input files.
+ *
+ * `options` lists each option the test reads, by what it takes: 'output'
+ * (the file it writes), 'output-path' (wp-scripts' folder), 'value' (a
+ * value the test skips; `[ … ]` counts as one value) or 'flag' (no value).
+ * Any other option fails, because it can change what the tool writes.
  */
 const TOOLS = {
-	browserify: { bundler: true },
-	'wp-scripts': { bundler: true, subcommand: 'build' },
-	terser: { bundler: false },
-	cleancss: { bundler: false },
+	browserify: { bundler: true, options: { '-o': 'output', '-t': 'value' } },
+	'wp-scripts': { bundler: true, subcommand: 'build', options: { '--output-path': 'output-path' } },
+	terser: { bundler: false, options: { '--output': 'output', '--compress': 'flag', '--mangle': 'flag' } },
+	cleancss: { bundler: false, options: { '-o': 'output' } },
 };
 
 // Folders and files the test never opens: compiled output and packages.
@@ -76,7 +87,11 @@ const COMPILED_FILE = /\.min\.(js|css)$/;
 
 const JS_FILE = /\.(js|jsx|mjs|cjs)$/;
 const INPUT_FILE = /\.(js|jsx|mjs|cjs|css|scss)$/;
-const RESOLVE_SUFFIXES = [ '', '.js', '.jsx', '/index.js' ];
+// A path resolves to a file first, then to the index.js of a folder.
+const FILE_SUFFIXES = [ '', '.js', '.jsx' ];
+
+// The imports of each file text, parsed once (see fileImports()).
+const IMPORT_CACHE = new Map();
 
 /**
  * True when a relative path is compiled output or inside a skipped folder.
@@ -329,23 +344,42 @@ function parseCommand( part ) {
 	let outputPath = null;
 	for ( let i = 0; i < args.length; i++ ) {
 		const arg = args[ i ];
-		const joined = /^(--output|--output-path)=(.+)$/.exec( arg );
-		const flag = joined ? joined[ 1 ] : arg;
-		if ( flag === '-o' || flag === '--output' || flag === '--output-path' ) {
-			const value = joined ? joined[ 2 ] : args[ ++i ];
-			if ( ! value ) {
-				return { problem: `"${ part.trim() }" has ${ flag } without a value` };
+		if ( arg.charAt( 0 ) !== '-' ) {
+			if ( INPUT_FILE.test( arg ) ) {
+				inputs.push( arg );
 			}
-			if ( flag === '--output-path' ) {
-				if ( tokens[ 0 ] !== 'wp-scripts' ) {
-					return { problem: `"${ part.trim() }": the test reads --output-path only for wp-scripts build` };
+			continue;
+		}
+		const joined = /^(--[^=]+)=(.*)$/.exec( arg );
+		const option = joined ? joined[ 1 ] : arg;
+		const kind = Object.prototype.hasOwnProperty.call( tool.options, option ) ? tool.options[ option ] : null;
+		if ( ! kind ) {
+			return { problem: `"${ part.trim() }" has the option ${ option }, which the test does not read (add it to TOOLS in __tests__/build-txt.test.js)` };
+		}
+		if ( kind === 'flag' ) {
+			if ( joined ) {
+				return { problem: `"${ part.trim() }" gives ${ option } a value, which the test does not read` };
+			}
+			continue;
+		}
+		const value = joined ? joined[ 2 ] : args[ ++i ];
+		if ( ! value ) {
+			return { problem: `"${ part.trim() }" has ${ option } without a value` };
+		}
+		if ( kind === 'value' ) {
+			if ( value === '[' ) {
+				// A subarg list, such as browserify's -t [ babelify ]
+				while ( i < args.length && args[ i ] !== ']' ) {
+					i++;
 				}
-				outputPath = value.replace( /\/+$/, '' );
-			} else {
-				outputs.push( value );
+				if ( i >= args.length ) {
+					return { problem: `"${ part.trim() }" has a "[" without "]"` };
+				}
 			}
-		} else if ( INPUT_FILE.test( arg ) ) {
-			inputs.push( arg );
+		} else if ( kind === 'output-path' ) {
+			outputPath = value.replace( /\/+$/, '' );
+		} else {
+			outputs.push( value );
 		}
 	}
 	if ( tokens[ 0 ] === 'wp-scripts' ) {
@@ -438,7 +472,6 @@ function fileImports( rel, source ) {
 	}
 	return IMPORT_CACHE.get( key );
 }
-const IMPORT_CACHE = new Map();
 
 /**
  * Parses one file for fileImports().
@@ -495,7 +528,7 @@ function scanImports( rel, source ) {
 				return;
 			}
 			if ( parent.type !== 'CallExpression' || parent.callee !== node ) {
-				problems.push( `${ at( node ) }: require is used as a value; the test cannot follow what it loads` );
+				problems.push( `${ at( node ) }: require is used other than in a call (a typeof check or an alias); the test cannot follow what it loads` );
 				return;
 			}
 			const value = parent.arguments.length === 1 ? literal( parent.arguments[ 0 ] ) : null;
@@ -543,7 +576,13 @@ function importClosure( entry, files ) {
 				problems.push( `${ rel }: "${ specifier }" is outside the plugin` );
 				return;
 			}
-			const target = RESOLVE_SUFFIXES.map( ( suffix ) => base + suffix ).find( ( candidate ) => files.isFile( candidate ) );
+			const asFile = FILE_SUFFIXES.map( ( suffix ) => base + suffix ).find( ( candidate ) => files.isFile( candidate ) );
+			if ( ! asFile && files.isFile( `${ base }/package.json` ) ) {
+				// Browserify and webpack load the folder's "main" before index.js
+				problems.push( `${ rel }: "${ specifier }" is a folder with a package.json, whose "main" the test does not read` );
+				return;
+			}
+			const target = asFile || ( files.isFile( `${ base }/index.js` ) ? `${ base }/index.js` : undefined );
 			if ( ! target ) {
 				const why = isOffLimits( base ) ? 'is a compiled file or a package folder' : 'resolves to no file';
 				problems.push( `${ rel }: "${ specifier }" ${ why }` );
@@ -575,23 +614,22 @@ function checkBuildTxt( buildTxt, packageJson, files ) {
 	const allOutputs = new Set();
 	entries.forEach( ( entry ) => entry.outputs.forEach( ( output ) => allOutputs.add( output ) ) );
 
-	// Every file a build:* script writes is an Output: of some entry.
-	Object.keys( scripts )
-		.filter( ( name ) => /^build(:|$)/.test( name ) )
-		.forEach( ( name ) => {
-			scripts[ name ].split( '&&' ).forEach( ( part ) => {
-				const command = parseCommand( part );
-				if ( command.problem ) {
-					problems.push( `package.json "${ name }": ${ command.problem }` );
-					return;
+	// Every file that a build:* script, or a script that "npm run build"
+	// runs, writes is an Output: of some entry. scriptCommands() follows
+	// each `npm run`, so a helper without a build: name is read too.
+	const scanned = new Set( Object.keys( scripts ).filter( ( name ) => /^build(:|$)/.test( name ) ) );
+	runByBuild.forEach( ( name ) => scanned.add( name ) );
+	scanned.forEach( ( name ) => {
+		const { commands, problems: scriptProblems } = scriptCommands( name, scripts );
+		problems.push( ...scriptProblems );
+		commands.forEach( ( command ) => {
+			command.outputs.forEach( ( output ) => {
+				if ( ! allOutputs.has( output ) ) {
+					problems.push( `package.json "${ command.script }" writes ${ output }, which is not an Output: in BUILD.txt` );
 				}
-				( command.outputs || [] ).forEach( ( output ) => {
-					if ( ! allOutputs.has( output ) ) {
-						problems.push( `package.json "${ name }" writes ${ output }, which is not an Output: in BUILD.txt` );
-					}
-				} );
 			} );
 		} );
+	} );
 
 	entries.forEach( ( entry ) => {
 		const label = `BUILD.txt entry for ${ entry.outputs.join( ', ' ) || `line ${ entry.line }` }`;
@@ -858,7 +896,7 @@ describe( 'BUILD.txt names the real source files of each compiled file (#442)', 
 			expect( problems ).toEqual( [
 				'blocks/typography-stylist/qft-state.js:N: require() without one literal string; the test cannot follow what it loads',
 				'blocks/typography-stylist/qft-state.js:N: import() loads a module the test cannot follow',
-				'blocks/typography-stylist/qft-state.js:N: require is used as a value; the test cannot follow what it loads',
+				'blocks/typography-stylist/qft-state.js:N: require is used other than in a call (a typeof check or an alias); the test cannot follow what it loads',
 				'blocks/typography-stylist/qft-state.js: "./build/index.js" is a compiled file or a package folder',
 				'blocks/typography-stylist/qft-state.js: "./no-such-module" resolves to no file',
 			] );
@@ -872,6 +910,38 @@ describe( 'BUILD.txt names the real source files of each compiled file (#442)', 
 			expect( problems.filter( ( problem ) => /^the BUILD\.txt entry at line \d+ has no Source: line$/.test( problem ) ) ).toHaveLength( 1 );
 			expect( problems ).toContain( 'BUILD.txt entry for assets/css/admin-page.min.css: no Source: line lists assets/css/admin-page.css (an input of cleancss)' );
 			expect( problems.some( ( problem ) => /^assets\/js\/text-case\.js: Babel cannot parse it/.test( problem ) ) ).toBe( true );
+		} );
+
+		it( 'an option that the test does not read, such as one that writes another file', () => {
+			// terser --source-map also writes <output>.map, which no Output: lists
+			const pkg = JSON.parse( JSON.stringify( packageJson ) );
+			pkg.scripts[ 'build:js:admin' ] += ' --source-map';
+			expect( check( buildTxt, pkg ) ).toContain(
+				`package.json "build:js:admin": "${ pkg.scripts[ 'build:js:admin' ] }" has the option --source-map, which the test does not read (add it to TOOLS in __tests__/build-txt.test.js)`
+			);
+		} );
+
+		it( 'an import of a folder whose package.json can name another main file', () => {
+			// Browserify and webpack load the folder's "main", not index.js
+			const editorEntry = files.read( 'assets/js/block-editor.js' );
+			const tree = project( {
+				'assets/js/block-editor.js': `${ editorEntry }\nrequire( './new-folder' );\n`,
+				'assets/js/new-folder/package.json': '{ "main": "custom.js" }\n',
+				'assets/js/new-folder/custom.js': 'module.exports = 1;\n',
+				'assets/js/new-folder/index.js': 'module.exports = 2;\n',
+			} );
+			expect( check( buildTxt, packageJson, tree ) ).toContain(
+				'assets/js/block-editor.js: "./new-folder" is a folder with a package.json, whose "main" the test does not read'
+			);
+		} );
+
+		it( 'a file written by a script that "npm run build" reaches without a build: name', () => {
+			const pkg = JSON.parse( JSON.stringify( packageJson ) );
+			pkg.scripts[ 'build:css' ] += ' && npm run css-print';
+			pkg.scripts[ 'css-print' ] = 'cleancss -o assets/css/print.min.css assets/css/frontend.css';
+			expect( check( buildTxt, pkg ) ).toEqual( [
+				'package.json "css-print" writes assets/css/print.min.css, which is not an Output: in BUILD.txt',
+			] );
 		} );
 	} );
 } );
