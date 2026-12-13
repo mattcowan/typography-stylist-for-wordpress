@@ -406,8 +406,7 @@ function PresetsPanel({ presets, activePreset, onApply }) {
                     return (
                         <Button
                             key={preset.id}
-                            isSecondary={!isActive}
-                            isPrimary={isActive}
+                            variant={isActive ? 'primary' : 'secondary'}
                             onClick={() => onApply(preset)}
                             className="typost-preset-button"
                         >
@@ -503,7 +502,7 @@ function ConvertSection({ wordBoundaryWarning, canConvert, blockedMessage, onCon
  * Clear Confirmation - Inline
  */
 function ClearConfirmation({ show, dontShowAgain, onDontShowAgainChange, onConfirm, onCancel }) {
-    const { Button, ButtonGroup, CheckboxControl, Notice } = wp.components;
+    const { Button, CheckboxControl, Notice } = wp.components;
     const { __ } = wp.i18n;
     if (!show) {
         return null;
@@ -526,13 +525,13 @@ function ClearConfirmation({ show, dontShowAgain, onDontShowAgainChange, onConfi
                     checked: dontShowAgain,
                     onChange: onDontShowAgainChange
                 }),
-                wp.element.createElement(ButtonGroup, { style: { marginTop: '12px' } },
+                wp.element.createElement('div', { className: 'typost-button-row', style: { marginTop: '12px' } },
                     wp.element.createElement(Button, {
-                        isPrimary: true,
+                        variant: 'primary',
                         onClick: onConfirm
                     }, __('Clear All Settings', 'typography-stylist')),
                     wp.element.createElement(Button, {
-                        isSecondary: true,
+                        variant: 'secondary',
                         onClick: onCancel
                     }, __('Cancel', 'typography-stylist'))
                 )
@@ -545,27 +544,28 @@ function ClearConfirmation({ show, dontShowAgain, onDontShowAgainChange, onConfi
  * Action Buttons (v2.0.0 - live preview, no Apply button)
  */
 function ModalActions({ hidden, onClear, onClose }) {
-    const { Button, ButtonGroup } = wp.components;
+    const { Button } = wp.components;
     const { __ } = wp.i18n;
     if (hidden) {
         return null;
     }
+    // A plain row, not ButtonGroup: WordPress 6.8 deprecated ButtonGroup.
     return (
         <div className="typost-popover-actions">
-            <ButtonGroup>
+            <div className="typost-button-row">
                 <Button
-                    isSecondary
+                    variant="secondary"
                     onClick={onClear}
                 >
                     {__('Clear', 'typography-stylist')}
                 </Button>
                 <Button
-                    isTertiary
+                    variant="tertiary"
                     onClick={onClose}
                 >
                     {__('Close', 'typography-stylist')}
                 </Button>
-            </ButtonGroup>
+            </div>
         </div>
     );
 }
