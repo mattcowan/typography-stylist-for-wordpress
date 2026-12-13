@@ -491,7 +491,8 @@ A block that you added before version 2.4.1 keeps its class, usually `visually-h
 	position: relative;
 }
 .wp-block-typost .visually-hidden,
-.wp-block-typost .sr-only {
+.wp-block-typost .sr-only,
+.wp-block-typost > .custom {
 	position: absolute;
 	top: 0;
 	left: 0;
