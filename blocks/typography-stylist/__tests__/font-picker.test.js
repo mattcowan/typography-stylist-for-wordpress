@@ -241,3 +241,133 @@ describe('SR-5: the suggestions list is not a Tab stop', () => {
 		}
 	});
 });
+
+describe('#585: Escape in the font field closes the modal while the list is closed', () => {
+	const { FontPicker, isEscapeWithListClosed } = require('../../../assets/js/font-picker.js');
+	const { mountPicker } = require('../../../tests/js/combobox-escape-harness.js');
+
+	let previous;
+	let mounted;
+	beforeEach(() => {
+		previous = window.wp;
+	});
+	afterEach(() => {
+		if (mounted) {
+			mounted.unmount();
+			mounted = null;
+		}
+		window.wp = previous;
+		document.body.innerHTML = '';
+	});
+
+	const mount = (core, modal, extra) => {
+		mounted = mountPicker(Object.assign({
+			core,
+			modal,
+			options: OPTIONS,
+			renderPicker: ({ ComboboxControl, value, onChange }) => {
+				window.wp = {
+					element: { createElement: React.createElement, useRef: React.useRef, useEffect: React.useEffect },
+					components: { ComboboxControl },
+				};
+				return React.createElement(FontPicker, { label: 'Font Family', placeholder: '(Default)', value, options: OPTIONS, onChange });
+			},
+		}, extra));
+		return mounted;
+	};
+
+	describe.each([['6.2'], ['7.2']])('core before WordPress/gutenberg#87302, Modal of WordPress %s', (modal) => {
+		test('list closed: one Escape closes the modal once', () => {
+			const picker = mount('old', modal);
+			expect(picker.listOpen()).toBe(false);
+			picker.press('Escape');
+			expect(picker.state.closes).toBe(1);
+			expect(picker.isOpen()).toBe(false);
+		});
+
+		test('list open: the first Escape closes only the list and shows the selected name, the second closes the modal', () => {
+			const picker = mount('old', modal);
+			picker.openList();
+			expect(picker.listOpen()).toBe(true);
+			picker.press('Escape');
+			expect(picker.state.closes).toBe(0);
+			expect(picker.listOpen()).toBe(false);
+			expect(picker.input().value).toBe('📁 Fraunces');
+			picker.press('Escape');
+			expect(picker.state.closes).toBe(1);
+		});
+
+		test('an Escape that ends a search shows the selected name again and keeps the modal open', () => {
+			const picker = mount('old', modal);
+			picker.type('zzz');
+			expect(picker.input().value).toBe('zzz');
+			picker.press('Escape');
+			expect(picker.state.closes).toBe(0);
+			expect(picker.input().value).toBe('📁 Fraunces');
+		});
+
+		test('the picker in a root of its own inside the modal (as an extension panel) closes it too', () => {
+			const picker = mount('old', modal, { nestedRoot: true });
+			expect(picker.input()).not.toBeNull();
+			picker.press('Escape');
+			expect(picker.state.closes).toBe(1);
+		});
+
+		test('an Escape that ends an IME composition is left alone', () => {
+			const picker = mount('old', modal);
+			picker.press('Escape', { isComposing: true });
+			expect(picker.state.closes).toBe(0);
+			expect(picker.isOpen()).toBe(true);
+		});
+	});
+
+	describe.each([['6.2'], ['7.2']])('core with WordPress/gutenberg#87302, Modal of WordPress %s', (modal) => {
+		test('list closed: one Escape closes the modal once, with no second close', () => {
+			const picker = mount('fixed', modal);
+			picker.press('Escape');
+			expect(picker.state.closes).toBe(1);
+		});
+
+		test('list open: the first Escape closes only the list, the second closes the modal once', () => {
+			const picker = mount('fixed', modal);
+			picker.openList();
+			picker.press('Escape');
+			expect(picker.state.closes).toBe(0);
+			expect(picker.input().value).toBe('📁 Fraunces');
+			picker.press('Escape');
+			expect(picker.state.closes).toBe(1);
+		});
+	});
+
+	test('outside a modal (the block sidebar) Escape is the same key event as before: one, prevented by core, from the field', () => {
+		const picker = mount('old', null);
+		picker.press('Escape');
+		expect(picker.state.documentKeys).toEqual([{ key: 'Escape', prevented: true, fromInput: true }]);
+	});
+
+	test('a native listener on the wrapper runs before React\'s handlers, so it cannot see that core prevented the key', () => {
+		// Why the handlers are React props (see buildEscapeHandlers())
+		const picker = mount('old', null);
+		const seen = [];
+		document.querySelector('.typost-font-picker').addEventListener('keydown', (event) => seen.push(event.defaultPrevented));
+		picker.press('Escape');
+		expect(seen).toEqual([false]);
+		expect(picker.state.documentKeys[0].prevented).toBe(true);
+	});
+
+	test('isEscapeWithListClosed reads the field and the key', () => {
+		const input = document.createElement('input');
+		const event = (key, expanded, extra) => {
+			input.setAttribute('aria-expanded', expanded);
+			return Object.assign({ key, code: key, target: input }, extra);
+		};
+		expect(isEscapeWithListClosed(event('Escape', 'false'))).toBe(true);
+		// control: an open list, another key, a composition, a target that is not the field
+		expect(isEscapeWithListClosed(event('Escape', 'true'))).toBe(false);
+		expect(isEscapeWithListClosed(event('Enter', 'false'))).toBe(false);
+		expect(isEscapeWithListClosed(event('Escape', 'false', { isComposing: true }))).toBe(false);
+		expect(isEscapeWithListClosed(event('Escape', 'false', { keyCode: 229 }))).toBe(false);
+		expect(isEscapeWithListClosed({ key: 'Escape', target: document.createElement('div') })).toBe(false);
+		expect(isEscapeWithListClosed(null)).toBe(false);
+	});
+});
