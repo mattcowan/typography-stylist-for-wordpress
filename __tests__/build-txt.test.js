@@ -22,7 +22,8 @@
  *   give a copy of the script in parentheses, the copy must start with
  *   the script text.
  * - A `build:*` script, or a script that "npm run build" runs, writes a
- *   file that no entry names as an `Output:`. The output forms are `-o <file>`, `--output <file>` (or `=`) and, for
+ *   file that no entry names as an `Output:`, or more than one script
+ *   writes the same file. The output forms are `-o <file>`, `--output <file>` (or `=`) and, for
  *   `wp-scripts build`, `--output-path <dir>` (or `=`): wp-scripts writes
  *   `<name>.js` and `<name>.asset.php` there, one pair for each entry file.
  * - The `Output:` lines of an entry are not the files its command writes.
@@ -30,8 +31,9 @@
  *   bundler (browserify, `wp-scripts build`) the source files are the entry
  *   file and every file it imports: relative `import`, `export … from` and
  *   `require()`, followed through each file. A path without an extension
- *   resolves to `<path>`, `<path>.js`, `<path>.jsx` or `<path>/index.js`,
- *   like webpack and browserify. Package imports (`@wordpress/*`) are
+ *   resolves to `<path>`, `<path>.js`, `<path>.jsx`, `<path>.json` or
+ *   `<path>/index.js`. When more than one of these exists, the import fails:
+ *   browserify and webpack try them in different orders. Package imports (`@wordpress/*`) are
  *   external and are not followed. An imported `.css`, `.scss` or `.json`
  *   file counts as a source, but the test does not read its own imports
  *   (a Sass `@import`, for example). For another tool (terser, cleancss)
@@ -88,8 +90,9 @@ const COMPILED_FILE = /\.min\.(js|css)$/;
 
 const JS_FILE = /\.(js|jsx|mjs|cjs)$/;
 const INPUT_FILE = /\.(js|jsx|mjs|cjs|css|scss)$/;
-// A path resolves to a file first, then to the index.js of a folder.
-const FILE_SUFFIXES = [ '', '.js', '.jsx' ];
+// A path resolves to one of these files, or to the index.js of a folder.
+// When more than one exists, the import fails as ambiguous.
+const FILE_SUFFIXES = [ '', '.js', '.jsx', '.json' ];
 
 // The imports of each file text, parsed once (see fileImports()).
 const IMPORT_CACHE = new Map();
@@ -578,13 +581,22 @@ function importClosure( entry, files ) {
 				problems.push( `${ rel }: "${ specifier }" is outside the plugin` );
 				return;
 			}
-			const asFile = FILE_SUFFIXES.map( ( suffix ) => base + suffix ).find( ( candidate ) => files.isFile( candidate ) );
-			if ( ! asFile && files.isFile( `${ base }/package.json` ) ) {
+			const matches = FILE_SUFFIXES.map( ( suffix ) => base + suffix ).filter( ( candidate ) => files.isFile( candidate ) );
+			if ( matches.length === 0 && files.isFile( `${ base }/package.json` ) ) {
 				// Browserify and webpack load the folder's "main" before index.js
 				problems.push( `${ rel }: "${ specifier }" is a folder with a package.json, whose "main" the test does not read` );
 				return;
 			}
-			const target = asFile || ( files.isFile( `${ base }/index.js` ) ? `${ base }/index.js` : undefined );
+			if ( files.isFile( `${ base }/index.js` ) ) {
+				matches.push( `${ base }/index.js` );
+			}
+			if ( matches.length > 1 ) {
+				// Browserify and webpack try the extensions in different orders,
+				// so the test does not choose one
+				problems.push( `${ rel }: "${ specifier }" matches more than one file (${ matches.join( ', ' ) }), and the bundlers do not resolve it in the same order` );
+				return;
+			}
+			const target = matches[ 0 ];
 			if ( ! target ) {
 				const why = isOffLimits( base ) ? 'is a compiled file or a package folder' : 'resolves to no file';
 				problems.push( `${ rel }: "${ specifier }" ${ why }` );
@@ -621,6 +633,9 @@ function checkBuildTxt( buildTxt, packageJson, files ) {
 	// each `npm run`, so a helper without a build: name is read too.
 	const scanned = new Set( Object.keys( scripts ).filter( ( name ) => /^build(:|$)/.test( name ) ) );
 	runByBuild.forEach( ( name ) => scanned.add( name ) );
+	// Each output has one writer: a second script that writes a listed
+	// output would replace the file that its entry documents.
+	const writers = new Map();
 	scanned.forEach( ( name ) => {
 		const { commands, problems: scriptProblems } = scriptCommands( name, scripts );
 		problems.push( ...scriptProblems );
@@ -629,8 +644,18 @@ function checkBuildTxt( buildTxt, packageJson, files ) {
 				if ( ! allOutputs.has( output ) ) {
 					problems.push( `package.json "${ command.script }" writes ${ output }, which is not an Output: in BUILD.txt` );
 				}
+				if ( ! writers.has( output ) ) {
+					writers.set( output, new Set() );
+				}
+				writers.get( output ).add( command.script );
 			} );
 		} );
+	} );
+	writers.forEach( ( names, output ) => {
+		if ( names.size > 1 ) {
+			const list = Array.from( names ).sort().map( ( name ) => `"${ name }"` ).join( ', ' );
+			problems.push( `package.json: more than one script writes ${ output } (${ list })` );
+		}
 	} );
 
 	entries.forEach( ( entry ) => {
@@ -930,6 +955,29 @@ describe( 'BUILD.txt names the real source files of each compiled file (#442)', 
 			expect( check( buildTxt, pkg ) ).toContain(
 				`package.json "build:js:admin": "${ pkg.scripts[ 'build:js:admin' ] }" has the argument assets/js/admin-page.ts, which the test does not read as an input file`
 			);
+		} );
+
+		it( 'an import that more than one file can satisfy', () => {
+			// Browserify takes new-data.json before new-data/index.js; webpack's
+			// order differs, so the test reads neither as the source
+			const editorEntry = files.read( 'assets/js/block-editor.js' );
+			const tree = project( {
+				'assets/js/block-editor.js': `${ editorEntry }\nrequire( './new-data' );\n`,
+				'assets/js/new-data.json': '{}\n',
+				'assets/js/new-data/index.js': 'module.exports = 1;\n',
+			} );
+			expect( check( buildTxt, packageJson, tree ) ).toContain(
+				'assets/js/block-editor.js: "./new-data" matches more than one file (assets/js/new-data.json, assets/js/new-data/index.js), and the bundlers do not resolve it in the same order'
+			);
+		} );
+
+		it( 'an output that a second script writes again', () => {
+			const pkg = JSON.parse( JSON.stringify( packageJson ) );
+			pkg.scripts[ 'build:css' ] += ' && npm run css-override';
+			pkg.scripts[ 'css-override' ] = 'cleancss -o assets/css/admin-page.min.css assets/css/frontend.css';
+			expect( check( buildTxt, pkg ) ).toEqual( [
+				'package.json: more than one script writes assets/css/admin-page.min.css ("build:css:admin", "css-override")',
+			] );
 		} );
 
 		it( 'an import of a folder whose package.json can name another main file', () => {
