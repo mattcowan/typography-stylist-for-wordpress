@@ -21,7 +21,7 @@ Jest tests the pure functions of the editors, the block's `save()` output, and t
 
 Jest runs every file in a `__tests__/` folder:
 
-- `__tests__/` (plugin root): tests that read the documentation and the translation catalogs, for example `hooks-doc.test.js` and `po-placeholders.test.js`.
+- `__tests__/` (plugin root): tests that read the documentation and the translation catalogs, for example `hooks-doc.test.js`, `build-txt.test.js` and `po-placeholders.test.js`.
 - `assets/js/__tests__/`: the inline editor modules, the shared modules and the settings page scripts.
 - `blocks/typography-stylist/__tests__/`: the Typography Stylist block.
 - `glyphs-panel/__tests__/`, `variable-fonts/__tests__/`, `paragraph-styles/__tests__/`: the bundled modules.
@@ -99,6 +99,16 @@ A run takes control of the keyboard. Guidepup sends key presses to the window in
 - **A name built at run time:** write the changing part as a placeholder, for example `typost_admin_tab_content_{tab_id}`.
 - **A hook name the test cannot read:** the test fails and names the file and the line. Write the name as a literal string, and call `window.typostHooks.doAction()` or `window.typostHooks.applyFilters()` directly.
 - **A new component that fires a hook named by a prop:** add it to `JS_HOOK_WRAPPERS` in the test file. `HookPoint` is the only such component today. Give the component name, the prop, the kind (action or filter) and the file. Do not import the component under another name.
+
+## When You Change a Build Script or a Bundle
+
+`__tests__/build-txt.test.js` compares section 3 of `BUILD.txt` with the `build:*` scripts in `package.json` and with the files that each bundle imports. It needs no build. The comment at the top of the test file gives the full rules.
+
+- **A new module in a bundle:** when `assets/js/block-editor.js` or `blocks/typography-stylist/index.js` imports a new file (directly or through another file), add a `Source:` line for it to the entry of that bundle, unless a glob of the entry already matches it.
+- **A file that a bundle no longer imports:** remove its `Source:` line. When a glob matches the file, move the file or replace the glob with paths.
+- **A new `build:*` script that writes a file:** add an entry with an `Output:` line for each file, a `Command:` line (`npm run <script>`) and a `Source:` line for each source file. Make `npm run build` run the script.
+- **An import that the test cannot read:** the test fails and names the file and the line. Use `import` or `require()` with a literal relative path. Do not use `import()` or a `require()` with a variable.
+- **A new build tool or a new option of a tool:** add it to `TOOLS` in the test file. Say if a tool is a bundler, and what each option takes. An option that writes another file, such as terser's `--source-map`, also needs an `Output:` line for that file.
 
 ## Resources
 
