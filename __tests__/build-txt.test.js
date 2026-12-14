@@ -48,7 +48,8 @@
  * script with other shell syntax than `&&` (`;`, `|`, `<`, `>`, a single
  * `&`, quotes, `$`), a tool or a tool option the test does not know (add it
  * to TOOLS: an option such as terser's `--source-map` can write another
- * file), and an entry line that is not one of the fields.
+ * file), a tool argument that is neither an option nor an input file the
+ * test reads, and an entry line that is not one of the fields.
  *
  * The test needs no build and no network. It never reads `build/`,
  * `node_modules/`, `vendor/` or a `*.min.js` / `*.min.css` file: a compiled
@@ -345,9 +346,10 @@ function parseCommand( part ) {
 	for ( let i = 0; i < args.length; i++ ) {
 		const arg = args[ i ];
 		if ( arg.charAt( 0 ) !== '-' ) {
-			if ( INPUT_FILE.test( arg ) ) {
-				inputs.push( arg );
+			if ( ! INPUT_FILE.test( arg ) ) {
+				return { problem: `"${ part.trim() }" has the argument ${ arg }, which the test does not read as an input file` };
 			}
+			inputs.push( arg );
 			continue;
 		}
 		const joined = /^(--[^=]+)=(.*)$/.exec( arg );
@@ -918,6 +920,15 @@ describe( 'BUILD.txt names the real source files of each compiled file (#442)', 
 			pkg.scripts[ 'build:js:admin' ] += ' --source-map';
 			expect( check( buildTxt, pkg ) ).toContain(
 				`package.json "build:js:admin": "${ pkg.scripts[ 'build:js:admin' ] }" has the option --source-map, which the test does not read (add it to TOOLS in __tests__/build-txt.test.js)`
+			);
+		} );
+
+		it( 'an argument that is not an option and not an input file the test reads', () => {
+			// An input with another extension would be dropped from the sources
+			const pkg = JSON.parse( JSON.stringify( packageJson ) );
+			pkg.scripts[ 'build:js:admin' ] = pkg.scripts[ 'build:js:admin' ].replace( 'assets/js/admin-page.js', 'assets/js/admin-page.ts' );
+			expect( check( buildTxt, pkg ) ).toContain(
+				`package.json "build:js:admin": "${ pkg.scripts[ 'build:js:admin' ] }" has the argument assets/js/admin-page.ts, which the test does not read as an input file`
 			);
 		} );
 
