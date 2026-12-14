@@ -23,18 +23,20 @@
  *   the script text.
  * - A `build:*` script, or a script that "npm run build" runs, writes a
  *   file that no entry names as an `Output:`, or more than one script
- *   writes the same file. The output forms are `-o <file>`, `--output <file>` (or `=`) and, for
- *   `wp-scripts build`, `--output-path <dir>` (or `=`): wp-scripts writes
- *   `<name>.js` and `<name>.asset.php` there, one pair for each entry file.
+ *   writes the same file. The output forms are `-o <file>`,
+ *   `--output <file>` (or `=`) and, for `wp-scripts build`,
+ *   `--output-path <dir>` (or `=`): wp-scripts writes `<name>.js` and
+ *   `<name>.asset.php` there, one pair for each entry file.
  * - The `Output:` lines of an entry are not the files its command writes.
  * - The `Source:` lines of an entry are not its real source files. For a
  *   bundler (browserify, `wp-scripts build`) the source files are the entry
  *   file and every file it imports: relative `import`, `export … from` and
  *   `require()`, followed through each file. A path without an extension
  *   resolves to `<path>`, `<path>.js`, `<path>.jsx`, `<path>.json` or
- *   `<path>/index.js`. When more than one of these exists, the import fails:
- *   browserify and webpack try them in different orders. Package imports (`@wordpress/*`) are
- *   external and are not followed. An imported `.css`, `.scss` or `.json`
+ *   `<path>/index.js`. When more than one of these exists, the import
+ *   fails: browserify and webpack try them in different orders. Package
+ *   imports (`@wordpress/*`) are external and are not followed. An
+ *   imported `.css`, `.scss` or `.json`
  *   file counts as a source, but the test does not read its own imports
  *   (a Sass `@import`, for example). For another tool (terser, cleancss)
  *   the source files are its input files. Both directions fail: a source
