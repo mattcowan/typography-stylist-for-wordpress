@@ -192,6 +192,6 @@ describe('save() for a block made from an empty source', () => {
 	it('writes the tag with no style', () => {
 		const attrs = { ...defaults(), ...require('../../../assets/js/theme-look.js').buildEmptySourceBlockAttributes('h2', 'rem') };
 		const html = renderToStaticMarkup(save({ attributes: attrs }));
-		expect(html).toBe('<div class="wp-block-typost"><h2 class="visually-hidden"></h2><h2 class="typost-styled" aria-hidden="true"></h2></div>');
+		expect(html).toBe('<div class="wp-block-typost"><h2 class="screen-reader-text"></h2><h2 class="typost-styled" aria-hidden="true"></h2></div>');
 	});
 });

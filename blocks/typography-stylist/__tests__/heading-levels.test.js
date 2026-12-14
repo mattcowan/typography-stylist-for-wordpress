@@ -216,7 +216,7 @@ describe('buildHeadingLevelControls', () => {
 			}
 		};
 		buildHeadingLevelControls('h2', () => {})[4].onClick();
-		expect(registered.map((v) => v.attributes)).toEqual([{ fontWeight: '', tagName: 'h5' }]);
+		expect(registered.map((v) => v.attributes)).toEqual([{ fontWeight: '', screenReaderClass: 'screen-reader-text', tagName: 'h5' }]);
 	});
 
 	test('storage that throws: the tag is still written to the block', () => {

@@ -25,6 +25,7 @@
 var normalizeTextCase = require('./text-case.js').normalizeTextCase;
 var isSmallCapsCase = require('./text-case.js').isSmallCapsCase;
 var buildEmptySourceBlockAttributes = require('./theme-look.js').buildEmptySourceBlockAttributes;
+var NEW_BLOCK_SCREEN_READER_CLASS = require('./theme-look.js').NEW_BLOCK_SCREEN_READER_CLASS;
 
 /**
  * Whether three responsive sizes are in order (min ≤ preferred ≤ max).
@@ -124,7 +125,9 @@ function resolveApplyWeightChoice(detail) {
  * responsive or fit size (#421): otherwise a new block keeps the block's
  * defaults and an existing block its own values. Updating an existing
  * Typography Stylist block from a partial selection changes its content
- * only.
+ * only. A new block stores the screen reader class that WordPress hides
+ * (NEW_BLOCK_SCREEN_READER_CLASS in theme-look.js, #583); an existing block
+ * keeps its own.
  *
  * @param {object}  args                  Inputs.
  * @param {boolean} args.partialSelection True when a range of text is selected.
@@ -150,7 +153,8 @@ function resolveApplyWeightChoice(detail) {
  * @param {boolean} args.emptySource      True when the block being converted has
  *                                        no text (isEmptyBlockContent() in
  *                                        theme-look.js). A new block then gets
- *                                        its tag, the size unit and the theme's
+ *                                        its tag, the size unit, the screen
+ *                                        reader class (#583) and the theme's
  *                                        look, and nothing from the modal or the
  *                                        source (#412), with or without a
  *                                        selection. Ignored for an existing block.
@@ -170,6 +174,7 @@ function buildConvertBlockAttributes(args) {
 		if (a.isNewBlock) {
 			attrs.tagName = a.tagName;
 			setNewBlockFontSizeUnit(attrs, a.fontSizeUnit);
+			attrs.screenReaderClass = NEW_BLOCK_SCREEN_READER_CLASS;
 			attrs.features = [];
 			attrs.fontFamily = '';
 			attrs.fontSize = 'inherit';
@@ -217,6 +222,7 @@ function buildConvertBlockAttributes(args) {
 	if (a.isNewBlock) {
 		attrs.tagName = a.tagName;
 		setNewBlockFontSizeUnit(attrs, a.fontSizeUnit);
+		attrs.screenReaderClass = NEW_BLOCK_SCREEN_READER_CLASS;
 	}
 	return attrs;
 }

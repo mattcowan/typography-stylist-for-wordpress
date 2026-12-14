@@ -11,7 +11,7 @@ import Edit from './edit';
 import save from './save';
 import deprecated from './deprecated';
 import { analyzeInlineFeatures, stripInlineFeatures, detectBlockComputedWeight, getNewFontSizeUnit } from './utils';
-import { isEmptyBlockContent, buildEmptySourceBlockAttributes } from '../../assets/js/theme-look.js';
+import { isEmptyBlockContent, buildEmptySourceBlockAttributes, NEW_BLOCK_SCREEN_READER_CLASS } from '../../assets/js/theme-look.js';
 import { resetEmptySourceBlock } from './strip-styles/empty-source';
 import { dropCopiedFontSize } from './transforms/drop-copied-font-size';
 
@@ -86,7 +86,10 @@ registerBlockType('typost/block', {
 	// A block made by a transform is a new block, so it stores the site's
 	// new-content size unit (#248): block.json's 'rem' default cannot follow
 	// the setting without breaking how saved blocks parse. Read at transform
-	// time, when the editor data is loaded.
+	// time, when the editor data is loaded. It also stores the screen reader
+	// class that WordPress hides (#583), so the block shows its text once
+	// when the plugin is deactivated; block.json's 'visually-hidden' default
+	// stays for blocks saved before.
 	// A source with no text (only spaces, line breaks or empty elements)
 	// gives a block with its tag, the size unit and the theme's look, and
 	// nothing else (#412): no weight read from the source.
@@ -113,6 +116,7 @@ registerBlockType('typost/block', {
 							tagName: 'p',
 							features: analysis.commonFeatures,
 							fontSizeUnit: getNewFontSizeUnit(),
+							screenReaderClass: NEW_BLOCK_SCREEN_READER_CLASS,
 							...inherited
 						});
 					}
@@ -123,6 +127,7 @@ registerBlockType('typost/block', {
 						tagName: 'p',
 						features: [],
 						fontSizeUnit: getNewFontSizeUnit(),
+						screenReaderClass: NEW_BLOCK_SCREEN_READER_CLASS,
 						...inherited
 					});
 				},
@@ -150,6 +155,7 @@ registerBlockType('typost/block', {
 							tagName: 'h' + attributes.level,
 							features: analysis.commonFeatures,
 							fontSizeUnit: getNewFontSizeUnit(),
+							screenReaderClass: NEW_BLOCK_SCREEN_READER_CLASS,
 							...inherited
 						});
 					}
@@ -160,6 +166,7 @@ registerBlockType('typost/block', {
 						tagName: 'h' + attributes.level,
 						features: [],
 						fontSizeUnit: getNewFontSizeUnit(),
+						screenReaderClass: NEW_BLOCK_SCREEN_READER_CLASS,
 						...inherited
 					});
 				},

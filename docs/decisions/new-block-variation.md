@@ -1,6 +1,6 @@
 # Heading level button, remembered tag and the new-block variation
 
-- **Topic:** the block toolbar's "Change heading level" button and menu, the tag a new Typography Stylist block from the inserter starts with, and the one default inserter variation (`typost-new-block`) that carries that tag, the #248 size unit and `fontWeight: ''` (#417), including how core counts the block's "Most used" uses through it.
+- **Topic:** the block toolbar's "Change heading level" button and menu, the tag a new Typography Stylist block from the inserter starts with, and the one default inserter variation (`typost-new-block`) that carries that tag, the #248 size unit, `fontWeight: ''` (#417) and `screenReaderClass: 'screen-reader-text'` (#583, which every other new-block path also stores), including how core counts the block's "Most used" uses through it.
 - **Issues:** #409, #410 (and #248, whose variation this one replaced)
 - **Code:** `assets/js/new-block-tag.js`, `blocks/typography-stylist/heading-levels.js`, `blocks/typography-stylist/components/heading-level-toolbar.js`, `assets/js/block-editor.js` (the `installNewBlockVariation()` call at its end), `assets/js/font-size-units.js` (`buildNewBlockUnitVariation()`); tests `blocks/typography-stylist/__tests__/new-block-tag.test.js`, `blocks/typography-stylist/__tests__/heading-levels.test.js`, `tests/e2e/heading-level.spec.js`
 
@@ -69,8 +69,19 @@ Measured with an extension variation `isActive: ['className']` (title "Pull Quot
 
 **Known gap:** a malformed extension variation can make ours yield on WordPress 6.6+ where core then finds no match, for example `isActive: ['className']` whose `attributes` leave out `className`, on blocks with no `className` (the 5.8 rule matches undefined to undefined; the 6.6 rule needs the value defined). Those blocks then count under `typost/block`, as before 2.4.0, instead of under ours.
 
+## The screen reader class of a new block (#583)
+
+Every path that makes a new block stores `screenReaderClass: 'screen-reader-text'` (`NEW_BLOCK_SCREEN_READER_CLASS` in `assets/js/theme-look.js`, which all of them already load): the variation (`buildNewBlockVariation()`), Convert to block (all three branches of `buildConvertBlockAttributes()`: whole block, partial selection, empty source), the four transforms from a core Paragraph or Heading with text (`index.js`), and the two from an empty one (`buildEmptySourceBlockAttributes()`). Paths that copy a block (duplicate, copy and paste, patterns) keep the stored class; the block has no transform to itself. "Remove all styling" and "Reset Entire Block" keep the class (`THEME_LOOK_KEPT_ATTRIBUTES`). Searched for other creators in `assets/`, `blocks/`, the three bundled modules and the PHP (no patterns or templates make the block): none.
+
+Why: the plugin's `style.css` is the only CSS that hides `visually-hidden` and `sr-only`, so with the plugin deactivated a block shows its text twice. WordPress hides `.screen-reader-text` in the block library's `common.css` (also in the combined `style.css`; in `common.scss` since at least `wp/6.2`). `wp_common_block_scripts_and_styles()` enqueues the `wp-block-library` handle on every front-end page whatever blocks the page has; it points at `common.css` when separate core block assets load (block themes always; classic themes since 6.9 through `wp_load_classic_theme_block_styles_on_demand()`), else at the combined `style.css`. Read in WordPress 7.2-RC5 `script-loader.php`. A site that dequeues `wp-block-library` relies on its theme's own `.screen-reader-text`, which classic themes usually define.
+
+block.json keeps the `'visually-hidden'` default: an attribute equal to its default is not stored, so blocks saved before #583 parse with the default; a changed default would give them another class and fail validation. `'screen-reader-text'` differs from it, so the serializer stores it: a block from the inserter on a rem site with no remembered tag is `{"fontWeight":"","screenReaderClass":"screen-reader-text"}`. `isActive` does not read the class, so the inserter count key is unchanged. A registered variation without the class (an older copy of the module) has other attributes, so `syncNewBlockVariation()` replaces it.
+
+The readme gives site owners the plugin's own rule for `visually-hidden` and `sr-only`, with `.wp-block-typost { position: relative; }`, for blocks saved before 2.4.1. The saved-markup fixtures do not change: `partial-convert.html` was made by Convert to block before #583, and now pins how such a block loads (see the fixtures README).
+
 ## Traps
 
+- Do not change block.json's `screenReaderClass` default to `screen-reader-text`: blocks saved with no stored class would parse with the new default and fail validation (#583). New blocks store the class instead.
 - Code that reads the active variation of a Typography Stylist block now gets `typost-new-block` (before 2.4.0: null, or an extension's variation). Treat it as "no variation", as the plugin does by showing nothing of it.
 - Do not give the variation a title, icon or description: every place that shows the active variation would show it.
 - Do not make the variation's name follow the unit or the tag: each name is a separate count key (design A).

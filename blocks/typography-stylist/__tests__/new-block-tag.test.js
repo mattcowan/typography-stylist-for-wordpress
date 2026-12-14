@@ -46,8 +46,9 @@ const expected = (attributes) => ({
 	attributes
 });
 const registeredAttributes = (blocks) => blocks.variations.map((v) => [v.name, v.attributes]);
-// Every variation also carries the theme's weight: no weight of its own (#417)
-const w = (attributes) => Object.assign({ fontWeight: '' }, attributes);
+// Every variation also carries the theme's weight: no weight of its own
+// (#417), and the screen reader class WordPress hides (#583)
+const w = (attributes) => Object.assign({ fontWeight: '', screenReaderClass: 'screen-reader-text' }, attributes);
 
 /** A Storage double backed by a plain object. */
 function memoryStorage(initial) {

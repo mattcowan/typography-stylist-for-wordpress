@@ -452,7 +452,7 @@ The plugin has these accessibility features:
 
 - Screen readers get a plain copy of the text, and the screen shows a styled copy.
 - The styled copy has `aria-hidden="true"`.
-- You can choose the screen reader class (`visually-hidden`, `sr-only`, `screen-reader-text`, or your own class).
+- You can choose the screen reader class (`visually-hidden`, `sr-only`, `screen-reader-text`, or your own class). A new block uses `screen-reader-text`, which WordPress also hides.
 - You can choose the HTML element (H1–H6, P, or DIV).
 
 **Recommended use:**
@@ -469,7 +469,7 @@ The block writes two copies of your content:
 ```html
 <div class="wp-block-typost">
   <!-- For screen readers: keeps the semantic heading structure -->
-  <h2 class="visually-hidden">Beautiful Typography</h2>
+  <h2 class="screen-reader-text">Beautiful Typography</h2>
 
   <!-- For the screen -->
   <h2 class="typost-styled" aria-hidden="true">
@@ -479,6 +479,37 @@ The block writes two copies of your content:
 ```
 
 Screen readers read the plain text in a semantic heading. Thus the document outline and heading navigation stay correct. Sighted readers see the styled copy.
+
+### Will my text show two times if I deactivate the plugin?
+
+Not for blocks that you add in version 2.4.1 or later. A new Typography Stylist block hides its plain heading with the class `screen-reader-text`. This is also true for a block that you make with “Convert to Typography Stylist Block” or with a block transform. WordPress hides this class, also when the plugin is not active.
+
+A block that you added before version 2.4.1 keeps its class, usually `visually-hidden`. Only the plugin hides `visually-hidden` and `sr-only`. When you deactivate the plugin, these blocks show their text two times. To prevent this, add this CSS to your site before you deactivate the plugin. In a block theme, use Appearance → Editor → Styles → Additional CSS. In a classic theme, use Appearance → Customize → Additional CSS.
+
+```css
+.wp-block-typost {
+	position: relative;
+}
+.wp-block-typost .visually-hidden,
+.wp-block-typost .sr-only,
+.wp-block-typost > .custom {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 100%;
+	height: 100%;
+	padding: 0;
+	margin: 0;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	clip-path: inset(50%);
+	white-space: nowrap;
+	border-width: 0;
+	pointer-events: none;
+}
+```
+
+If a block uses a custom class, make sure that your theme defines that class.
 
 ### How do I know if a font supports OpenType features?
 
