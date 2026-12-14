@@ -388,7 +388,10 @@ function parseCommand( part ) {
 			// ./a.css and a/../a.css name a.css
 			const written = kind === 'output-path' ? value.replace( /\/+$/, '' ) : value;
 			const canonical = path.posix.normalize( written );
-			if ( written !== canonical || canonical.indexOf( '../' ) === 0 || path.posix.isAbsolute( canonical ) ) {
+			if ( canonical === '..' || canonical.indexOf( '../' ) === 0 || path.posix.isAbsolute( canonical ) ) {
+				return { problem: `"${ part.trim() }" writes ${ written }, which is outside the plugin folder` };
+			}
+			if ( written !== canonical ) {
 				return { problem: `"${ part.trim() }" writes ${ written }; write the path as ${ canonical }` };
 			}
 			if ( kind === 'output-path' ) {
@@ -998,6 +1001,14 @@ describe( 'BUILD.txt names the real source files of each compiled file (#442)', 
 			pkg.scripts[ 'css-override' ] = 'cleancss -o ./assets/css/admin-page.min.css assets/css/frontend.css';
 			expect( check( buildTxt, pkg ) ).toContain(
 				'package.json "css-override": "cleancss -o ./assets/css/admin-page.min.css assets/css/frontend.css" writes ./assets/css/admin-page.min.css; write the path as assets/css/admin-page.min.css'
+			);
+		} );
+
+		it( 'an output path outside the plugin folder', () => {
+			const pkg = JSON.parse( JSON.stringify( packageJson ) );
+			pkg.scripts[ 'build:block' ] = pkg.scripts[ 'build:block' ].replace( '--output-path=blocks/typography-stylist/build', '--output-path=..' );
+			expect( check( buildTxt, pkg ) ).toContain(
+				`package.json "build:block": "${ pkg.scripts[ 'build:block' ] }" writes .., which is outside the plugin folder`
 			);
 		} );
 
