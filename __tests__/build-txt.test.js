@@ -383,10 +383,19 @@ function parseCommand( part ) {
 					return { problem: `"${ part.trim() }" has a "[" without "]"` };
 				}
 			}
-		} else if ( kind === 'output-path' ) {
-			outputPath = value.replace( /\/+$/, '' );
 		} else {
-			outputs.push( value );
+			// One spelling per file, so that two writers of one file match:
+			// ./a.css and a/../a.css name a.css
+			const written = kind === 'output-path' ? value.replace( /\/+$/, '' ) : value;
+			const canonical = path.posix.normalize( written );
+			if ( written !== canonical || canonical.indexOf( '../' ) === 0 || path.posix.isAbsolute( canonical ) ) {
+				return { problem: `"${ part.trim() }" writes ${ written }; write the path as ${ canonical }` };
+			}
+			if ( kind === 'output-path' ) {
+				outputPath = written;
+			} else {
+				outputs.push( written );
+			}
 		}
 	}
 	if ( tokens[ 0 ] === 'wp-scripts' ) {
@@ -980,6 +989,16 @@ describe( 'BUILD.txt names the real source files of each compiled file (#442)', 
 			expect( check( buildTxt, pkg ) ).toEqual( [
 				'package.json: more than one script writes assets/css/admin-page.min.css ("build:css:admin", "css-override")',
 			] );
+		} );
+
+		it( 'an output path that is not in canonical form', () => {
+			// ./a.css and a.css are one file; only the canonical form is read
+			const pkg = JSON.parse( JSON.stringify( packageJson ) );
+			pkg.scripts[ 'build:css' ] += ' && npm run css-override';
+			pkg.scripts[ 'css-override' ] = 'cleancss -o ./assets/css/admin-page.min.css assets/css/frontend.css';
+			expect( check( buildTxt, pkg ) ).toContain(
+				'package.json "css-override": "cleancss -o ./assets/css/admin-page.min.css assets/css/frontend.css" writes ./assets/css/admin-page.min.css; write the path as assets/css/admin-page.min.css'
+			);
 		} );
 
 		it( 'an import of a folder whose package.json can name another main file', () => {
