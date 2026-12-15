@@ -3,7 +3,7 @@ Contributors: matthewneilcowan
 Tags: typography, opentype, variable fonts, ligatures, glyphs
 Requires at least: 6.2
 Tested up to: 7.2
-Stable tag: 2.4.0
+Stable tag: 2.4.1
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -382,6 +382,15 @@ Beta builds are pre-releases on the [GitHub Releases page](https://github.com/ma
 
 == Changelog ==
 
+= 2.4.1 =
+* **Fixed: a new Typography Stylist block shows its text one time when the plugin is deactivated.** A new block hides its copy for screen readers with the class `screen-reader-text`, which WordPress hides. Blocks that you added before keep their class. The FAQ gives the CSS that keeps them correct when you deactivate the plugin.
+* **Fixed: Escape closes the inline editor and the Quick Feature Toggles** when focus is in the Font Family field or the Paragraph Style field. When the list of the field is open, the first Escape closes only the list.
+* **Fixed: the inline editor no longer shows a deprecation warning in the browser console.**
+* **Fixed: a font kit upload makes sure that the fonts folder has its .htaccess file**, and leaves out a file whose name has a server page extension, such as .php, before the font extension.
+* **Fixed: search results, feeds and lists in random order no longer store a font detection answer.** The pages still load their fonts.
+* **Changed for extension code:** the REST routes that add, change or delete a font replacement need the Manage options capability. The editor state that extensions read reports only valid font weights.
+* Full details are in changelog.txt.
+
 = 2.4.0 =
 * **New: Boldguard.** On by default. Text that Typography Stylist styles shows the nearest real face of the font, not a fake bold or a fake italic. The weight controls tell you when a font has no face for the weight that you choose.
 * **New in paragraph styles:** GREP styles and nested styles (WordPress 6.9 or later), hyphenation, indents and paragraph spacing, text color and outline, and a search field that finds a style while you type.
@@ -515,6 +524,9 @@ Beta builds are pre-releases on the [GitHub Releases page](https://github.com/ma
 Older releases are documented in changelog.txt (bundled with the plugin) and on the [GitHub Releases page](https://github.com/mattcowan/typography-stylist-for-wordpress/releases).
 
 == Upgrade Notice ==
+
+= 2.4.1 =
+Fixes Escape in the Font Family and Paragraph Style fields, and makes new blocks show their text one time when the plugin is deactivated. Font kit uploads make sure that the fonts folder has its .htaccess file.
 
 = 2.4.0 =
 Adds GREP styles, nested styles and more paragraph style settings, Boldguard, "Remove all styling" and font preloading. Needs WordPress 6.2 or later. "Reset Entire Block" now removes more, and the block's "Most used" count starts again one time.

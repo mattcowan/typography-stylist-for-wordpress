@@ -549,6 +549,16 @@ A page preloads the font files that it uses first (at most 3), and connects earl
 
 ## Changelog
 
+### Version 2.4.1
+
+- **Fixed: a new Typography Stylist block shows its text one time when the plugin is deactivated.** A new block hides its copy for screen readers with the class `screen-reader-text`, which WordPress hides. Blocks that you added before keep their class. The FAQ gives the CSS that keeps them correct when you deactivate the plugin.
+- **Fixed: Escape closes the inline editor and the Quick Feature Toggles** when focus is in the Font Family field or the Paragraph Style field. When the list of the field is open, the first Escape closes only the list.
+- **Fixed: the inline editor no longer shows a deprecation warning in the browser console.**
+- **Fixed: a font kit upload makes sure that the fonts folder has its .htaccess file**, and leaves out a file whose name has a server page extension, such as .php, before the font extension.
+- **Fixed: search results, feeds and lists in random order no longer store a font detection answer.** The pages still load their fonts.
+- **Changed for extension code:** the REST routes that add, change or delete a font replacement need the Manage options capability. The editor state that extensions read reports only valid font weights.
+- Full details are in [changelog.txt](changelog.txt).
+
 ### Version 2.4.0
 
 - **New: Boldguard.** On by default. Text that Typography Stylist styles shows the nearest real face of the font, not a fake bold or a fake italic. The weight controls tell you when a font has no face for the weight that you choose.
