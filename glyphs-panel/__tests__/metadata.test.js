@@ -9,8 +9,9 @@ const { buildFontMetadata, coverageToGlyphs, buildReverseCmap, METADATA_SCHEMA }
  * Mock font factory. glyphIndexMap maps codepoint(string) → glyphId.
  * names maps glyphId → name.
  */
-function mockFont({ glyphIndexMap, gsub, names = {}, postVersion = 2 }) {
+function mockFont({ glyphIndexMap, gsub, names = {}, postVersion = 2, isCIDFont }) {
 	return {
+		isCIDFont,
 		tables: {
 			cmap: { glyphIndexMap },
 			post: { version: postVersion },
@@ -106,6 +107,37 @@ describe('buildFontMetadata — glyph names', () => {
 		const meta = buildFontMetadata(font, INFO);
 		expect(meta.hasGlyphNames).toBe(false);
 		expect(meta.names).toBeNull();
+	});
+
+	test('gives a CID-keyed CFF font no glyph names', () => {
+		// opentype.js 2.x names these glyphs cid00001 and so on, made up
+		// from the CID.
+		const font = mockFont({
+			isCIDFont: true,
+			glyphIndexMap: { '65': 1, '97': 2, '20013': 3 },
+			names: { 1: 'cid00001', 2: 'cid00002', 3: 'cid00003' }
+		});
+		const meta = buildFontMetadata(font, INFO);
+		expect(meta.hasGlyphNames).toBe(false);
+		expect(meta.names).toBeNull();
+	});
+
+	test('keeps real cid-numbered names in a font that is not CID-keyed', () => {
+		const font = mockFont({
+			glyphIndexMap: { '65': 1, '97': 2 },
+			names: { 1: 'cid00001', 2: 'cid00002' }
+		});
+		const meta = buildFontMetadata(font, INFO);
+		expect(meta.names).toEqual({ '65': 'cid00001', '97': 'cid00002' });
+	});
+
+	test('keeps a real glyph name that starts with "cid"', () => {
+		const font = mockFont({
+			glyphIndexMap: { '65': 1, '97': 2 },
+			names: { 1: 'cidilla', 2: 'a' }
+		});
+		const meta = buildFontMetadata(font, INFO);
+		expect(meta.names).toEqual({ '65': 'cidilla', '97': 'a' });
 	});
 });
 

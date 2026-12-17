@@ -1041,7 +1041,7 @@ GPL v2 or later. See [the GNU General Public License v2](https://www.gnu.org/lic
 
 **Bundled third-party libraries** (Glyphs Panel, `glyphs-panel/assets/js/vendor/`). They load only when you open the Glyphs Panel, and they run only in the browser.
 
-- [opentype.js](https://github.com/opentypejs/opentype.js) v1.3.4: TTF, OTF, and WOFF font parsing (MIT License)
+- [opentype.js](https://github.com/opentypejs/opentype.js) v2.0.2: TTF, OTF, and WOFF font parsing (MIT License)
 - [wawoff2](https://github.com/fontello/wawoff2): WOFF2 decompression, a WebAssembly build of Google’s woff2 (MIT License)
 
 **Special thanks:**

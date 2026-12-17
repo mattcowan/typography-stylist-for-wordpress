@@ -187,13 +187,20 @@ final class Typost_Glyphs_Panel {
 	 * @return array
 	 */
 	private function get_glyphs_panel_data() {
+		// These files load through a script tag, new Worker() or
+		// importScripts(), not wp_enqueue_script(), so WordPress adds no
+		// version to their URLs. Add it here: without it, a browser can keep
+		// a cached copy of the old file after an update.
+		$versioned = function ( $relative_path ) {
+			return add_query_arg( 'ver', TYPOST_GP_VERSION, TYPOST_GP_PLUGIN_URL . $relative_path );
+		};
 		return array(
 			'vendorUrls'    => array(
-				'opentype' => TYPOST_GP_PLUGIN_URL . 'assets/js/vendor/opentype.min.js',
-				'wawoff2'  => TYPOST_GP_PLUGIN_URL . 'assets/js/vendor/wawoff2/decompress_binding.js',
+				'opentype' => $versioned( 'assets/js/vendor/opentype.min.js' ),
+				'wawoff2'  => $versioned( 'assets/js/vendor/wawoff2/decompress_binding.js' ),
 			),
-			'workerUrl'     => TYPOST_GP_PLUGIN_URL . 'assets/js/lib/parse-worker.js',
-			'metadataUrl'   => TYPOST_GP_PLUGIN_URL . 'assets/js/lib/metadata.js',
+			'workerUrl'     => $versioned( 'assets/js/lib/parse-worker.js' ),
+			'metadataUrl'   => $versioned( 'assets/js/lib/metadata.js' ),
 			'wpFontFiles'   => typost_gp_get_wp_font_files(),
 			'vendorMissing' => $this->get_missing_vendor_files(),
 			'toolbarButton' => $this->toolbar_button_enabled(),

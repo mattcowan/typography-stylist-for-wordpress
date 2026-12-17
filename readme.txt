@@ -163,7 +163,7 @@ To see which features a font has, read its specimen or open the font in the Glyp
 
 The Glyphs Panel reads font files in the browser with two open-source libraries. They are bundled unmodified in `glyphs-panel/assets/js/vendor/`. They load only when you open the Glyphs Panel, and they run in the browser. No font data goes to a server.
 
-* **opentype.js** v1.3.4: reads TTF, OTF, and WOFF font files. MIT License. Source: https://github.com/opentypejs/opentype.js
+* **opentype.js** v2.0.2: reads TTF, OTF, and WOFF font files. MIT License. Source: https://github.com/opentypejs/opentype.js
 * **wawoff2:** decompresses WOFF2 font files (a WebAssembly build of Google’s woff2). MIT License. Source: https://github.com/fontello/wawoff2
 
 See BUILD.txt for build and source details.
