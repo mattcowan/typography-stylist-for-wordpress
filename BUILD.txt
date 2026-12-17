@@ -221,11 +221,13 @@ The Glyphs Panel reads font files in the browser with two open-source
 libraries. They are the upstream distribution files, not changed and not
 built by this plugin.
 
-opentype.js v1.3.4 (MIT License): reads TTF, OTF and WOFF font files.
-   File:   glyphs-panel/assets/js/vendor/opentype.min.js
+opentype.js v2.0.2 (MIT License): reads TTF, OTF and WOFF font files.
+   File:   glyphs-panel/assets/js/vendor/opentype.min.js (dist/opentype.min.js
+           of the npm package opentype.js@2.0.2)
    Source: https://github.com/opentypejs/opentype.js
-           (tag 1.3.4; the repository at that tag has the unminified
-           dist/opentype.js)
+           (tag 2.0.2; the source is in src/. The npm package
+           opentype.js@2.0.2 also has the unminified dist/opentype.js:
+           https://www.npmjs.com/package/opentype.js)
 
 wawoff2 2.0.1 (MIT License): decompresses WOFF2 font files. It is a WebAssembly
 build of Google's woff2, in one file with the WebAssembly code embedded.

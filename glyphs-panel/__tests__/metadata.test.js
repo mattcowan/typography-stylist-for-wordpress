@@ -107,6 +107,25 @@ describe('buildFontMetadata — glyph names', () => {
 		expect(meta.hasGlyphNames).toBe(false);
 		expect(meta.names).toBeNull();
 	});
+
+	test('rejects the cid names that opentype.js 2.x gives a CID-keyed CFF font', () => {
+		const font = mockFont({
+			glyphIndexMap: { '65': 1, '97': 2, '20013': 3 },
+			names: { 1: 'cid00001', 2: 'cid00002', 3: 'CID00003' }
+		});
+		const meta = buildFontMetadata(font, INFO);
+		expect(meta.hasGlyphNames).toBe(false);
+		expect(meta.names).toBeNull();
+	});
+
+	test('keeps a real glyph name that starts with "cid"', () => {
+		const font = mockFont({
+			glyphIndexMap: { '65': 1, '97': 2 },
+			names: { 1: 'cidilla', 2: 'a' }
+		});
+		const meta = buildFontMetadata(font, INFO);
+		expect(meta.names).toEqual({ '65': 'cidilla', '97': 'a' });
+	});
 });
 
 describe('buildFontMetadata — GSUB lookup type 1 (single substitution)', () => {

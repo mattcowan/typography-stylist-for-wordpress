@@ -64,7 +64,9 @@
 	/**
 	 * Collect glyph names for encoded codepoints when the font provides
 	 * meaningful names (post table v2 or CFF). Generic generated names
-	 * (gid123, glyph123) don't count.
+	 * (gid123, glyph123) don't count, and neither do the cid00123 names
+	 * that opentype.js 2.x gives the glyphs of a CID-keyed CFF font, which
+	 * has no glyph names.
 	 *
 	 * @param {Object} font          Parsed opentype.js font
 	 * @param {Object} glyphIndexMap codepoint → glyphId
@@ -87,7 +89,7 @@
 			}
 			var name = glyph && glyph.name;
 			total++;
-			if (name && typeof name === 'string' && !/^(gid|glyph)\d+$/i.test(name)) {
+			if (name && typeof name === 'string' && !/^(gid|glyph|cid)\d+$/i.test(name)) {
 				names[cpKey] = name;
 				meaningful++;
 			}
