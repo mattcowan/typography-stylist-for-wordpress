@@ -103,6 +103,18 @@ jobs:
           # $GITHUB_ACTION_PATH/scripts/git-push.sh, which "git push" does not
           # match, so the wrapper gets its own rule; "*" may appear anywhere in
           # a Bash rule, and deny rules win over the action's allow list.
+          #
+          # The repo is public, and so is the review comment. Hardening work
+          # lands with plain PR text, and a review that explains the risk it
+          # closes undoes that. --append-system-prompt keeps reviews to
+          # behavior and correctness. A security problem found in a PR is
+          # reported by file only, so the owner can follow it up in private.
+          # Tag mode adds no system prompt of its own, so nothing replaces
+          # this one. Keep "$" and double quotes out of the prompt text: the
+          # action splits these arguments with shell-quote, which drops "$5"
+          # or "$HOME" from a double-quoted value without an error.
           claude_args: >-
             --disallowedTools
             "Bash(git commit:*),Bash(git push:*),Bash(*scripts/git-push.sh*),Bash(git rm:*),mcp__github_file_ops__commit_files,mcp__github_file_ops__delete_files"
+            --append-system-prompt
+            "This repository and your comment are public: describe what the code does and whether it is correct, but do not explain how a change affects security. Do not name an attack, a bypass, an exploit, a vulnerability class or a security guideline, and do not say what an attacker could do before or after the change. If you find a security problem, write only that a file needs a private security check, name the file, and give no other detail."
