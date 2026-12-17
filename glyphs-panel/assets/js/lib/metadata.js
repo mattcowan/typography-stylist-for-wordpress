@@ -64,16 +64,19 @@
 	/**
 	 * Collect glyph names for encoded codepoints when the font provides
 	 * meaningful names (post table v2 or CFF). Generic generated names
-	 * (gid123, glyph123) don't count, and neither do the cid00123 names
-	 * that opentype.js 2.x gives the glyphs of a CID-keyed CFF font, which
-	 * has no glyph names.
+	 * (gid123, glyph123) don't count.
+	 *
+	 * A CID-keyed CFF font has no glyph names: opentype.js 2.x names its
+	 * glyphs cid00123 and 1.3.4 named them gid123, both made up from the
+	 * CID. Such a font gets no names. The check uses font.isCIDFont, not
+	 * the name, so a real name such as cid00001 in another font is kept.
 	 *
 	 * @param {Object} font          Parsed opentype.js font
 	 * @param {Object} glyphIndexMap codepoint → glyphId
 	 * @return {Object|null} codepoint(string) → name, or null if names are meaningless
 	 */
 	function collectGlyphNames(font, glyphIndexMap) {
-		if (!font.glyphs || typeof font.glyphs.get !== 'function') {
+		if (!font.glyphs || typeof font.glyphs.get !== 'function' || font.isCIDFont) {
 			return null;
 		}
 		var names = {};
@@ -89,7 +92,7 @@
 			}
 			var name = glyph && glyph.name;
 			total++;
-			if (name && typeof name === 'string' && !/^(gid|glyph|cid)\d+$/i.test(name)) {
+			if (name && typeof name === 'string' && !/^(gid|glyph)\d+$/i.test(name)) {
 				names[cpKey] = name;
 				meaningful++;
 			}
