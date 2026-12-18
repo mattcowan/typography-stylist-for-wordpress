@@ -109,6 +109,8 @@ jobs:
             "plugins": [ ".", "https://downloads.wordpress.org/plugin/gutenberg.zip" ]
           }
           JSON
+      # The latest wp-env on purpose, with its install scripts: it runs as a
+      # tool here, and this job holds no secret (#600).
       - run: npm install -g @wordpress/env@latest
       - run: wp-env start
       - name: WordPress and plugin versions

@@ -134,7 +134,9 @@ jobs:
   # Supply chain: @wordpress/env is not a dev dependency, so it is installed
   # here at one pinned version (its own dependencies are resolved at install
   # time, as in compat.yml). This job does not use the npm Actions cache, so
-  # nothing it installs is saved for the jobs that restore it.
+  # nothing it installs is saved for the jobs that restore it. Unlike the
+  # npm ci above, this install keeps its install scripts (#600): wp-env runs
+  # as a tool here, and the job holds no secret.
   e2e:
     name: E2E (stable WordPress)
     if: github.event_name != 'pull_request' || github.base_ref == 'main'
