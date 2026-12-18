@@ -78,6 +78,10 @@ msgstr "Le fichier de police n’a pas pu être décompressé. Le fichier est pe
 msgid "The font file could not be read. It may be malformed or use unsupported features."
 msgstr "Le fichier de police n’a pas pu être lu. Il est peut-être mal formé ou utilise des fonctionnalités non prises en charge."
 
+#: assets/js/glyphs-modal.js:212
+msgid "Reading the font file took more than 30 seconds, so it was stopped. The file may be very large or damaged."
+msgstr "La lecture du fichier de police a pris plus de 30 secondes et a été arrêtée. Le fichier est peut-être très volumineux ou endommagé."
+
 #: assets/js/glyphs-modal.js:240
 #: assets/js/glyphs-modal.js:907
 msgid "Accessibility Notice"
