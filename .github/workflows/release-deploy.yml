@@ -13,6 +13,16 @@
 # Required repo secrets (Settings → Secrets and variables → Actions):
 #   SVN_USERNAME — wordpress.org username (matthewneilcowan)
 #   SVN_PASSWORD — wp.org SVN password (see RELEASING.md § One-time setup)
+#
+# Every action is pinned to a commit SHA, with its version in a comment
+# (#600). A tag such as @v7 or a branch such as @stable can move, and this job
+# holds the SVN secrets. Dependabot proposes each new version as a pull
+# request, because the version comment tells it which release the SHA is. To
+# update by hand, resolve the release tag to its commit (resolve an annotated
+# tag object to its commit) and change the comment.
+#
+# The tag and the zip path reach the run: scripts through env:, never as
+# ${{ }} inside the script text.
 name: Release Deploy
 
 on:
@@ -34,7 +44,7 @@ jobs:
       # The WordPress.org deploy uses the SVN secrets, not this token.
       contents: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # The version guard compares each module's assets/ with the
           # previous stable tag, so it needs history and tags (#287).
@@ -45,11 +55,16 @@ jobs:
           # .distignore, which leaves out .git), and `gh release upload`
           # authenticates with GH_TOKEN.
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
-      - run: npm ci
+      # --ignore-scripts: the build needs no install script of a package
+      # (#600), and CI installs the same way on every pull request, so a
+      # build that starts to need one fails there first. Not a project
+      # .npmrc setting: that would also skip the "version" script in
+      # package.json.
+      - run: npm ci --ignore-scripts
 
       # Fail BEFORE touching SVN if the plugin header, TYPOST_VERSION,
       # readme Stable tag, and package.json don't match the release tag, or
@@ -57,10 +72,14 @@ jobs:
       # a bump of its version constant.
       - name: Version guard (stable)
         if: ${{ !github.event.release.prerelease }}
-        run: node scripts/check-versions.js "${{ github.event.release.tag_name }}"
+        run: node scripts/check-versions.js "$TAG"
+        env:
+          TAG: ${{ github.event.release.tag_name }}
       - name: Version guard (pre-release)
         if: ${{ github.event.release.prerelease }}
-        run: node scripts/check-versions.js "${{ github.event.release.tag_name }}" --prerelease
+        run: node scripts/check-versions.js "$TAG" --prerelease
+        env:
+          TAG: ${{ github.event.release.tag_name }}
 
       # Minified assets and the block build are gitignored — build them here.
       - run: npm run build
@@ -73,7 +92,7 @@ jobs:
       - name: Deploy to WordPress.org
         if: ${{ !github.event.release.prerelease }}
         id: wporg
-        uses: 10up/action-wordpress-plugin-deploy@stable
+        uses: 10up/action-wordpress-plugin-deploy@54bd289b8525fd23a5c365ec369185f2966529c2 # 2.3.0
         with:
           generate-zip: true
         env:
@@ -83,9 +102,11 @@ jobs:
 
       - name: Attach deployed zip to the GitHub Release
         if: ${{ !github.event.release.prerelease }}
-        run: gh release upload "${{ github.event.release.tag_name }}" "${{ steps.wporg.outputs.zip-path }}" --clobber
+        run: gh release upload "$TAG" "$ZIP_PATH" --clobber
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+          ZIP_PATH: ${{ steps.wporg.outputs.zip-path }}
 
       # ----- Pre-releases (beta): zip only, wp.org untouched -----
       - name: Package beta zip
@@ -94,6 +115,7 @@ jobs:
 
       - name: Attach beta zip to the GitHub Release
         if: ${{ github.event.release.prerelease }}
-        run: gh release upload "${{ github.event.release.tag_name }}" typography-stylist.zip --clobber
+        run: gh release upload "$TAG" typography-stylist.zip --clobber
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}

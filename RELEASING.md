@@ -12,7 +12,7 @@ main branch (git)
    │  you publish a GitHub Release with tag vX.Y.Z
    ▼
 GitHub Actions (release-deploy.yml)
-   │  npm ci → version guard → npm run build
+   │  npm ci --ignore-scripts → version guard → npm run build
    ▼
 WordPress.org SVN  (https://plugins.svn.wordpress.org/typography-stylist)
    ├─ trunk/        ← rsync of the repo minus .distignore

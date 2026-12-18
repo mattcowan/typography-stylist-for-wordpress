@@ -70,8 +70,10 @@ updates:
       composer-dev:
         patterns: ["*"]
 
-  # Dependabot updates version tags and commit SHAs only, so the two
-  # 10up/*@stable branch references in the workflows are not updated.
+  # Dependabot updates version tags and commit SHAs, not branch references.
+  # The release and readme sync workflows pin every action, the two 10up
+  # actions included, to a commit SHA with the version in a comment (#600),
+  # so Dependabot proposes each new release of them as a pull request.
   - package-ecosystem: github-actions
     directory: /
     schedule:
