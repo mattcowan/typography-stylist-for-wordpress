@@ -461,22 +461,71 @@ describe('worker parse time limit (#599)', () => {
 		expect(FakeWorker.instances[0].terminated).toBe(1);
 	});
 
-	test('a parse that waited behind the stopped one resolves at once, and its timer does not stop the next worker', async () => {
+	test('the worker gets one parse at a time; the next one waits in the page', () => {
+		loader.parseMetadataInWorker(new ArrayBuffer(8), {});
+		loader.parseMetadataInWorker(new ArrayBuffer(8), {});
+		expect(FakeWorker.instances).toHaveLength(1);
+		expect(FakeWorker.instances[0].posted).toHaveLength(1);
+	});
+
+	test('a parse that waited behind a long one gets its full time limit (review of #607)', async () => {
+		const first = loader.parseMetadataInWorker(new ArrayBuffer(8), {});
+		const second = settled(loader.parseMetadataInWorker(new ArrayBuffer(8), {}));
+		const worker = FakeWorker.instances[0];
+
+		// The first font takes 29 seconds and ends normally.
+		jest.advanceTimersByTime(29000);
+		worker.reply({ id: worker.posted[0].id, ok: true, meta: { name: 'A' } });
+		await expect(first).resolves.toMatchObject({ ok: true });
+		expect(worker.posted).toHaveLength(2);
+
+		// 30.5 seconds after the second font was requested, it has run for
+		// 1.5 seconds only: no time out.
+		jest.advanceTimersByTime(1500);
+		await Promise.resolve();
+		expect(second.done).toBe(false);
+		expect(worker.terminated).toBe(0);
+
+		// Its own 30 seconds end at 29 + 30 seconds.
+		jest.advanceTimersByTime(loader.WORKER_TIMEOUT_MS - 1500 - 1);
+		await Promise.resolve();
+		expect(second.done).toBe(false);
+		jest.advanceTimersByTime(1);
+		await Promise.resolve();
+		expect(second.value).toEqual({ ok: false, reason: 'parse-timeout' });
+		expect(worker.terminated).toBe(1);
+	});
+
+	test('a parse that waited behind a stopped one goes to a new worker with its full time limit', async () => {
 		const first = loader.parseMetadataInWorker(new ArrayBuffer(8), {});
 		jest.advanceTimersByTime(1000);
-		const queued = loader.parseMetadataInWorker(new ArrayBuffer(8), {});
+		const queued = settled(loader.parseMetadataInWorker(new ArrayBuffer(8), {}));
 		jest.advanceTimersByTime(loader.WORKER_TIMEOUT_MS - 1000);
 
 		await expect(first).resolves.toEqual({ ok: false, reason: 'parse-timeout' });
-		await expect(queued).resolves.toEqual({ ok: false, reason: 'worker-restarted' });
+		expect(FakeWorker.instances[0].terminated).toBe(1);
+		expect(FakeWorker.instances).toHaveLength(2);
+		const newWorker = FakeWorker.instances[1];
+		expect(newWorker.posted).toHaveLength(1);
 
-		// The queued parse's own 30 seconds would end 1 second after the
-		// first one's. Its timer must be gone, or it would stop this worker.
-		const next = settled(loader.parseMetadataInWorker(new ArrayBuffer(8), {}));
-		jest.advanceTimersByTime(1000);
+		jest.advanceTimersByTime(loader.WORKER_TIMEOUT_MS - 1);
 		await Promise.resolve();
-		expect(FakeWorker.instances[1].terminated).toBe(0);
-		expect(next.done).toBe(false);
+		expect(queued.done).toBe(false);
+		expect(newWorker.terminated).toBe(0);
+
+		newWorker.reply({ id: newWorker.posted[0].id, ok: true, meta: { name: 'B' } });
+		await Promise.resolve();
+		expect(queued.value).toMatchObject({ ok: true, meta: { name: 'B' } });
+	});
+
+	test('a worker error releases the active and the waiting parses to the main thread', async () => {
+		const first = loader.parseMetadataInWorker(new ArrayBuffer(8), {});
+		const second = loader.parseMetadataInWorker(new ArrayBuffer(8), {});
+		FakeWorker.instances[0].onerror();
+		await expect(first).resolves.toBeNull();
+		await expect(second).resolves.toBeNull();
+		jest.advanceTimersByTime(loader.WORKER_TIMEOUT_MS);
+		expect(FakeWorker.instances[0].terminated).toBe(0);
 	});
 
 	test('an answer in time resolves the parse and leaves the worker running', async () => {
@@ -524,15 +573,15 @@ describe('worker parse time limit (#599)', () => {
 		// Font A never answers. Font B arrives and waits behind it.
 		const slow = loader.loadAndBuildMetadata(fontRef('a'), {});
 		const waiting = loader.loadAndBuildMetadata(fontRef('b'), {});
-		await flush(() => FakeWorker.instances.length && FakeWorker.instances[0].posted.length === 2);
-		expect(FakeWorker.instances[0].posted).toHaveLength(2);
+		await flush(() => false);
+		expect(global.fetch).toHaveBeenCalledTimes(2);
+		expect(FakeWorker.instances[0].posted).toHaveLength(1);
 
 		jest.advanceTimersByTime(30000);
 		await expect(slow).resolves.toEqual({ ok: false, reason: 'parse-timeout' });
 		await flush(() => FakeWorker.instances.length === 2 && FakeWorker.instances[1].posted.length === 1);
 
-		// The old worker is stopped, and B went to a new worker with a fresh
-		// copy of its bytes.
+		// The old worker is stopped, and B went to a new worker.
 		expect(FakeWorker.instances[0].terminated).toBe(1);
 		expect(FakeWorker.instances).toHaveLength(2);
 		const newWorker = FakeWorker.instances[1];

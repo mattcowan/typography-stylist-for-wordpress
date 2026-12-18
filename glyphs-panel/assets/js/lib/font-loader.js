@@ -535,26 +535,77 @@
 	// -------------------------------------------------------------------------
 
 	// How long one font parse may run in the worker before the worker is
-	// stopped. Exported (as WORKER_TIMEOUT_MS) for the tests.
+	// stopped. Exported (as WORKER_TIMEOUT_MS) for the tests. The modal's
+	// 'parse-timeout' message says "30 seconds": change both together.
 	var WORKER_TIMEOUT_MS = 30000;
 
 	var workerInstance;          // undefined = not tried, null = unavailable
 	var workerSeq = 0;
-	var workerPending = {};      // id → { done: function(result), timer }
+	// The worker gets one parse at a time, so each parse's time limit starts
+	// when the worker can start on it, not while it waits behind another.
+	var workerQueue = [];        // { buffer, info, resolve }, not yet sent
+	var workerActive = null;     // { id, resolve, timer }, sent to the worker
 
 	/**
-	 * Settle every parse that waits on the worker with one result, and
-	 * clear their timers, so a timer of a stopped worker never fires.
+	 * Settle the parse that the worker has, and send it the next one.
 	 *
-	 * @param {Object|null} result Value each pending parse resolves with
+	 * @param {Object|null} result Value the active parse resolves with
 	 */
-	function settleAllPending(result) {
-		Object.keys(workerPending).forEach(function(id) {
-			var pending = workerPending[id];
-			delete workerPending[id];
-			clearTimeout(pending.timer);
-			pending.done(result);
-		});
+	function finishActiveParse(result) {
+		var active = workerActive;
+		if (!active) {
+			return;
+		}
+		workerActive = null;
+		clearTimeout(active.timer);
+		active.resolve(result);
+		sendNextParse();
+	}
+
+	/**
+	 * Send the next queued parse to the worker, when the worker is free.
+	 * The time limit starts here.
+	 */
+	function sendNextParse() {
+		if (workerActive || !workerQueue.length) {
+			return;
+		}
+		var worker = getWorker();
+		if (!worker) {
+			// No worker can be made: the queued parses fall back to the
+			// main thread.
+			var waiting = workerQueue;
+			workerQueue = [];
+			waiting.forEach(function(job) {
+				job.resolve(null);
+			});
+			return;
+		}
+		var job = workerQueue.shift();
+		var active = { id: ++workerSeq, resolve: job.resolve, timer: null };
+		workerActive = active;
+		active.timer = setTimeout(function() {
+			if (workerActive !== active) {
+				return;
+			}
+			// Stop the worker, so it does not keep a CPU core and its
+			// memory. The next parse goes to a new worker.
+			stopWorker();
+			finishActiveParse({ ok: false, reason: 'parse-timeout' });
+		}, WORKER_TIMEOUT_MS);
+		var data = (window.typostData && window.typostData.glyphsPanel) || {};
+		try {
+			worker.postMessage({
+				type: 'parse',
+				id: active.id,
+				buffer: job.buffer,
+				vendorUrls: vendorUrls(),
+				metadataUrl: data.metadataUrl,
+				info: job.info
+			}, [job.buffer]);
+		} catch (e) {
+			finishActiveParse(null);
+		}
 	}
 
 	/**
@@ -588,19 +639,22 @@
 					return; // a stopped worker
 				}
 				var msg = e.data || {};
-				var pending = workerPending[msg.id];
-				if (pending) {
-					delete workerPending[msg.id];
-					clearTimeout(pending.timer);
-					pending.done(msg);
+				if (workerActive && msg.id === workerActive.id) {
+					finishActiveParse(msg);
 				}
 			};
 			worker.onerror = function() {
 				if (worker !== workerInstance) {
 					return; // a stopped worker
 				}
-				// Resolve all pending parses as unavailable → main-thread fallback
-				settleAllPending(null);
+				// Resolve the active and the queued parses as unavailable →
+				// main-thread fallback
+				var waiting = workerQueue;
+				workerQueue = [];
+				finishActiveParse(null);
+				waiting.forEach(function(job) {
+					job.resolve(null);
+				});
 			};
 			workerInstance = worker;
 		} catch (e) {
@@ -615,69 +669,26 @@
 	 * Resolves null when the worker is unavailable or errors (the caller
 	 * falls back to main-thread parsing).
 	 *
-	 * A parse that runs longer than WORKER_TIMEOUT_MS resolves
-	 * { ok: false, reason: 'parse-timeout' }, a definitive failure: the
-	 * main thread would freeze the editor for at least as long. The worker
-	 * is stopped, so it does not keep a CPU core and its memory, and the
-	 * next parse makes a new worker. The parses that waited behind the
-	 * stopped one never ran: they resolve { ok: false, reason:
-	 * 'worker-restarted' } at once, and the caller sends them to the new
-	 * worker (their buffers were transferred to the old one).
+	 * The worker gets one parse at a time; the others wait in the page.
+	 * A parse that runs longer than WORKER_TIMEOUT_MS, counted from when it
+	 * is sent to the worker, resolves { ok: false, reason: 'parse-timeout' },
+	 * a definitive failure: the main thread would freeze the editor for at
+	 * least as long. The worker is stopped, so it does not keep a CPU core
+	 * and its memory, and the next waiting parse goes to a new worker with
+	 * its own full time limit.
 	 *
-	 * @param {ArrayBuffer} buffer Font bytes (a copy — it is transferred)
+	 * @param {ArrayBuffer} buffer Font bytes (a copy — it is transferred
+	 *                             when the parse is sent)
 	 * @param {Object} info        Metadata info (see buildFontMetadata)
 	 * @return {Promise<Object|null>} {ok, meta|reason} or null
 	 */
 	function parseMetadataInWorker(buffer, info) {
-		var worker = getWorker();
-		if (!worker) {
+		if (!getWorker()) {
 			return Promise.resolve(null);
 		}
-		var data = (window.typostData && window.typostData.glyphsPanel) || {};
 		return new Promise(function(resolve) {
-			var id = ++workerSeq;
-			var timer = setTimeout(function() {
-				if (!workerPending[id]) {
-					return;
-				}
-				delete workerPending[id];
-				stopWorker();
-				settleAllPending({ ok: false, reason: 'worker-restarted' });
-				resolve({ ok: false, reason: 'parse-timeout' });
-			}, WORKER_TIMEOUT_MS);
-			workerPending[id] = { done: resolve, timer: timer };
-			try {
-				worker.postMessage({
-					type: 'parse',
-					id: id,
-					buffer: buffer,
-					vendorUrls: vendorUrls(),
-					metadataUrl: data.metadataUrl,
-					info: info
-				}, [buffer]);
-			} catch (e) {
-				clearTimeout(timer);
-				delete workerPending[id];
-				resolve(null);
-			}
-		});
-	}
-
-	/**
-	 * Parse in the worker, and parse again in the new worker when the old
-	 * one was stopped before this parse ran ('worker-restarted'). Each
-	 * restart needs another parse to run out of time first, so this ends.
-	 *
-	 * @param {ArrayBuffer} buffer Font bytes; each attempt sends a copy
-	 * @param {Object} info        Metadata info (see buildFontMetadata)
-	 * @return {Promise<Object|null>} Result of parseMetadataInWorker()
-	 */
-	function parseMetadataInWorkerWithRestart(buffer, info) {
-		return parseMetadataInWorker(buffer.slice(0), info).then(function(result) {
-			if (result && result.ok === false && result.reason === 'worker-restarted') {
-				return parseMetadataInWorkerWithRestart(buffer, info);
-			}
-			return result;
+			workerQueue.push({ buffer: buffer, info: info, resolve: resolve });
+			sendNextParse();
 		});
 	}
 
@@ -715,7 +726,7 @@
 
 					// Worker gets a copy (transfer detaches it); the original
 					// buffer stays usable for the main-thread fallback
-					return parseMetadataInWorkerWithRestart(buffer, fullInfo).then(function(workerResult) {
+					return parseMetadataInWorker(buffer.slice(0), fullInfo).then(function(workerResult) {
 						if (workerResult && workerResult.ok && workerResult.meta) {
 							return { ok: true, meta: workerResult.meta };
 						}
