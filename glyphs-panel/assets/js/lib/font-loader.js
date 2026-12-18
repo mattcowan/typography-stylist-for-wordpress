@@ -263,12 +263,14 @@
 
 	/**
 	 * Whether a worker parse result warrants retrying on the main thread.
-	 * No result means the worker was unavailable, errored, or timed out. A
+	 * No result means the worker was unavailable or errored. A
 	 * worker-internal vendor load failure may be worker-specific (e.g. CSP
 	 * blocking importScripts) while the page context can still load vendor
 	 * scripts — so it is not treated as definitive. Genuine parse failures
 	 * ARE definitive: the main thread runs the identical libraries and
-	 * would only repeat the same failure.
+	 * would only repeat the same failure. So is a parse that ran out of
+	 * time ('parse-timeout'): on the main thread it would freeze the editor
+	 * for at least as long.
 	 *
 	 * @param {Object|null} workerResult Result posted by parse-worker.js, or null
 	 * @return {boolean} True when the main-thread fallback should run
@@ -532,9 +534,43 @@
 	// Browser-only: Web Worker parsing (with main-thread fallback)
 	// -------------------------------------------------------------------------
 
+	// How long one font parse may run in the worker before the worker is
+	// stopped. Exported (as WORKER_TIMEOUT_MS) for the tests.
+	var WORKER_TIMEOUT_MS = 30000;
+
 	var workerInstance;          // undefined = not tried, null = unavailable
 	var workerSeq = 0;
-	var workerPending = {};
+	var workerPending = {};      // id → { done: function(result), timer }
+
+	/**
+	 * Settle every parse that waits on the worker with one result, and
+	 * clear their timers, so a timer of a stopped worker never fires.
+	 *
+	 * @param {Object|null} result Value each pending parse resolves with
+	 */
+	function settleAllPending(result) {
+		Object.keys(workerPending).forEach(function(id) {
+			var pending = workerPending[id];
+			delete workerPending[id];
+			clearTimeout(pending.timer);
+			pending.done(result);
+		});
+	}
+
+	/**
+	 * Stop the worker. The next parse makes a new one.
+	 */
+	function stopWorker() {
+		var worker = workerInstance;
+		workerInstance = undefined;
+		if (worker && typeof worker.terminate === 'function') {
+			try {
+				worker.terminate();
+			} catch (e) {
+				// Already gone: nothing to stop.
+			}
+		}
+	}
 
 	function getWorker() {
 		if (workerInstance !== undefined) {
@@ -548,20 +584,23 @@
 			}
 			var worker = new Worker(data.workerUrl);
 			worker.onmessage = function(e) {
+				if (worker !== workerInstance) {
+					return; // a stopped worker
+				}
 				var msg = e.data || {};
 				var pending = workerPending[msg.id];
 				if (pending) {
 					delete workerPending[msg.id];
-					pending(msg);
+					clearTimeout(pending.timer);
+					pending.done(msg);
 				}
 			};
 			worker.onerror = function() {
+				if (worker !== workerInstance) {
+					return; // a stopped worker
+				}
 				// Resolve all pending parses as unavailable → main-thread fallback
-				Object.keys(workerPending).forEach(function(id) {
-					var pending = workerPending[id];
-					delete workerPending[id];
-					pending(null);
-				});
+				settleAllPending(null);
 			};
 			workerInstance = worker;
 		} catch (e) {
@@ -572,8 +611,18 @@
 
 	/**
 	 * Parse a font buffer to metadata in the worker.
-	 * Resolves null when the worker is unavailable, errors, or times out
-	 * (caller falls back to main-thread parsing).
+	 *
+	 * Resolves null when the worker is unavailable or errors (the caller
+	 * falls back to main-thread parsing).
+	 *
+	 * A parse that runs longer than WORKER_TIMEOUT_MS resolves
+	 * { ok: false, reason: 'parse-timeout' }, a definitive failure: the
+	 * main thread would freeze the editor for at least as long. The worker
+	 * is stopped, so it does not keep a CPU core and its memory, and the
+	 * next parse makes a new worker. The parses that waited behind the
+	 * stopped one never ran: they resolve { ok: false, reason:
+	 * 'worker-restarted' } at once, and the caller sends them to the new
+	 * worker (their buffers were transferred to the old one).
 	 *
 	 * @param {ArrayBuffer} buffer Font bytes (a copy — it is transferred)
 	 * @param {Object} info        Metadata info (see buildFontMetadata)
@@ -588,13 +637,15 @@
 		return new Promise(function(resolve) {
 			var id = ++workerSeq;
 			var timer = setTimeout(function() {
+				if (!workerPending[id]) {
+					return;
+				}
 				delete workerPending[id];
-				resolve(null);
-			}, 30000);
-			workerPending[id] = function(msg) {
-				clearTimeout(timer);
-				resolve(msg);
-			};
+				stopWorker();
+				settleAllPending({ ok: false, reason: 'worker-restarted' });
+				resolve({ ok: false, reason: 'parse-timeout' });
+			}, WORKER_TIMEOUT_MS);
+			workerPending[id] = { done: resolve, timer: timer };
 			try {
 				worker.postMessage({
 					type: 'parse',
@@ -609,6 +660,24 @@
 				delete workerPending[id];
 				resolve(null);
 			}
+		});
+	}
+
+	/**
+	 * Parse in the worker, and parse again in the new worker when the old
+	 * one was stopped before this parse ran ('worker-restarted'). Each
+	 * restart needs another parse to run out of time first, so this ends.
+	 *
+	 * @param {ArrayBuffer} buffer Font bytes; each attempt sends a copy
+	 * @param {Object} info        Metadata info (see buildFontMetadata)
+	 * @return {Promise<Object|null>} Result of parseMetadataInWorker()
+	 */
+	function parseMetadataInWorkerWithRestart(buffer, info) {
+		return parseMetadataInWorker(buffer.slice(0), info).then(function(result) {
+			if (result && result.ok === false && result.reason === 'worker-restarted') {
+				return parseMetadataInWorkerWithRestart(buffer, info);
+			}
+			return result;
 		});
 	}
 
@@ -646,7 +715,7 @@
 
 					// Worker gets a copy (transfer detaches it); the original
 					// buffer stays usable for the main-thread fallback
-					return parseMetadataInWorker(buffer.slice(0), fullInfo).then(function(workerResult) {
+					return parseMetadataInWorkerWithRestart(buffer, fullInfo).then(function(workerResult) {
 						if (workerResult && workerResult.ok && workerResult.meta) {
 							return { ok: true, meta: workerResult.meta };
 						}
@@ -741,6 +810,9 @@
 		errorDetail: errorDetail,
 		shouldFallBackToMainThread: shouldFallBackToMainThread,
 		resetLoaderState: resetLoaderState,
+		// @internal: exported for the tests.
+		parseMetadataInWorker: parseMetadataInWorker,
+		WORKER_TIMEOUT_MS: WORKER_TIMEOUT_MS,
 		resolveFontFile: resolveFontFile,
 		findFontFaceUrlInDocument: findFontFaceUrlInDocument,
 		loadAndParseFont: loadAndParseFont,
