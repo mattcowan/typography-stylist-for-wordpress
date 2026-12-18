@@ -57,7 +57,10 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - run: npm ci
+      # --ignore-scripts here and on the upgrade below (#600): the tests need
+      # no install script of a package, and a new version that adds one does
+      # not run it.
+      - run: npm ci --ignore-scripts
       # Every @wordpress/* package npm installed (direct and transitive),
       # each at its latest version. --no-save leaves package.json and the
       # lockfile alone. A peer dependency conflict (for example a package
@@ -65,7 +68,7 @@ jobs:
       - name: Upgrade @wordpress/* to latest
         run: |
           packages=$(ls node_modules/@wordpress | sed 's|^|@wordpress/|; s|$|@latest|')
-          npm install --no-save --no-audit --no-fund $packages
+          npm install --no-save --no-audit --no-fund --ignore-scripts $packages
       - name: List @wordpress/* versions
         run: |
           for dir in node_modules/@wordpress/*/; do
@@ -94,7 +97,7 @@ jobs:
           node-version: 24
       # The production build from the lockfile: this job tests what would
       # ship against the next WordPress, not newer build tools.
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: npm run build
       # .wp-env.json maps this checkout as the plugin. The override adds
       # WordPress trunk and Gutenberg for this run only.

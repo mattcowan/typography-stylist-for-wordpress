@@ -38,7 +38,10 @@ jobs:
           # @wordpress/scripts 36 needs ^22.22.2 || ^24.15.0 || >=26 (#256).
           node-version: 24
           cache: npm
-      - run: npm ci
+      # --ignore-scripts in every job (#600): the build and the tests need no
+      # install script of a package, and the release job installs the same
+      # way, so a change that starts to need one fails here first.
+      - run: npm ci --ignore-scripts
       # Fail on critical advisories in the dev dependencies (#256). Not
       # "high" yet: braces GHSA-vfj7-8cjw-p6xm has no patched version, and
       # @wordpress/scripts needs it through micromatch.
@@ -91,7 +94,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       # The six version sources (plugin header, TYPOST_VERSION, readme
       # Stable tag, package.json, and the two package-lock.json versions)
       # must always agree — fail fast if not.
@@ -157,7 +160,7 @@ jobs:
         with:
           node-version: 24
       # The bundles are gitignored, and the editor is broken without them.
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: npm run build
       # .wp-env.json: the WordPress release wp-env installs by default (the
       # latest stable), PHP 8.2, this checkout as the plugin.
