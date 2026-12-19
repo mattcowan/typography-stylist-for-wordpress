@@ -518,14 +518,32 @@ describe('worker parse time limit (#599)', () => {
 		expect(queued.value).toMatchObject({ ok: true, meta: { name: 'B' } });
 	});
 
-	test('a worker error releases the active and the waiting parses to the main thread', async () => {
+	test('a worker error releases the active and the waiting parses to the main thread, and stops the worker', async () => {
 		const first = loader.parseMetadataInWorker(new ArrayBuffer(8), {});
 		const second = loader.parseMetadataInWorker(new ArrayBuffer(8), {});
 		FakeWorker.instances[0].onerror();
 		await expect(first).resolves.toBeNull();
 		await expect(second).resolves.toBeNull();
+		expect(FakeWorker.instances[0].terminated).toBe(1);
 		jest.advanceTimersByTime(loader.WORKER_TIMEOUT_MS);
-		expect(FakeWorker.instances[0].terminated).toBe(0);
+		expect(FakeWorker.instances[0].terminated).toBe(1);
+	});
+
+	test('after a worker error the next parse goes to a new worker, not to the dead one (review of #607)', async () => {
+		const first = loader.parseMetadataInWorker(new ArrayBuffer(8), {});
+		FakeWorker.instances[0].onerror();
+		await expect(first).resolves.toBeNull();
+
+		// If the errored worker were kept, this parse would wait out the
+		// time limit there and fail with no main-thread fallback.
+		const next = settled(loader.parseMetadataInWorker(new ArrayBuffer(8), {}));
+		expect(FakeWorker.instances).toHaveLength(2);
+		expect(FakeWorker.instances[0].posted).toHaveLength(1);
+
+		// The new worker fails as well: the font falls back at once.
+		FakeWorker.instances[1].onerror();
+		await Promise.resolve();
+		expect(next.value).toBeNull();
 	});
 
 	test('an answer in time resolves the parse and leaves the worker running', async () => {

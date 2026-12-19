@@ -648,9 +648,14 @@
 					return; // a stopped worker
 				}
 				// Resolve the active and the queued parses as unavailable →
-				// main-thread fallback
+				// main-thread fallback. Stop the worker too: if it is dead
+				// (for example, its script was blocked), a later parse sent to
+				// it would wait out the time limit and fail with no fallback.
+				// The next parse makes a new worker; if that one fails as
+				// well, its error comes at once and the font falls back.
 				var waiting = workerQueue;
 				workerQueue = [];
+				stopWorker();
 				finishActiveParse(null);
 				waiting.forEach(function(job) {
 					job.resolve(null);
