@@ -208,7 +208,8 @@
 			'unsupported-format': __('This font kit only contains formats that cannot be read for glyph browsing (for example, EOT).', 'typost-glyphs-panel'),
 			'vendor-load-failed': __('The font-parsing libraries bundled with the plugin could not be loaded. This is an installation problem, not a problem with the font. The plugin’s vendor files may be missing. Try reinstalling the plugin.', 'typost-glyphs-panel'),
 			'decompress-failed': __('The font file could not be decompressed. The file may be damaged.', 'typost-glyphs-panel'),
-			'parse-failed': __('The font file could not be read. It may be malformed or use unsupported features.', 'typost-glyphs-panel')
+			'parse-failed': __('The font file could not be read. It may be malformed or use unsupported features.', 'typost-glyphs-panel'),
+			'parse-timeout': __('Reading the font file took more than 30 seconds, so it was stopped. The file may be very large or damaged.', 'typost-glyphs-panel')
 		};
 		return messages[reason] || messages['parse-failed'];
 	}
