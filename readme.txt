@@ -3,7 +3,7 @@ Contributors: matthewneilcowan
 Tags: typography, opentype, variable fonts, ligatures, glyphs
 Requires at least: 6.2
 Tested up to: 7.2
-Stable tag: 2.4.1
+Stable tag: 2.4.2
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -382,6 +382,12 @@ Beta builds are pre-releases on the [GitHub Releases page](https://github.com/ma
 
 == Changelog ==
 
+= 2.4.2 =
+* **Changed: the Glyphs Panel reads font files with opentype.js 2.0.2 (was 1.3.4).** The panel shows the same characters, glyph names, OpenType features and variable font axes as before.
+* **Fixed: the Glyphs Panel stops reading a font file after 30 seconds.** The panel then says that the file may be very large or damaged, and the editor keeps working. Before, the panel read the same file again in the editor page, and the editor stopped responding for that time. A font that you open next gets its own 30 seconds.
+* **Fixed: after an update, the browser loads the new Glyphs Panel scripts.** Before, it could keep an old copy of the font reader.
+* Full details are in changelog.txt.
+
 = 2.4.1 =
 * **Fixed: a new Typography Stylist block shows its text one time when the plugin is deactivated.** A new block hides its copy for screen readers with the class `screen-reader-text`, which WordPress hides. Blocks that you added before keep their class. The FAQ gives the CSS that keeps them correct when you deactivate the plugin.
 * **Fixed: Escape closes the inline editor and the Quick Feature Toggles** when focus is in the Font Family field or the Paragraph Style field. When the list of the field is open, the first Escape closes only the list.
@@ -524,6 +530,9 @@ Beta builds are pre-releases on the [GitHub Releases page](https://github.com/ma
 Older releases are documented in changelog.txt (bundled with the plugin) and on the [GitHub Releases page](https://github.com/mattcowan/typography-stylist-for-wordpress/releases).
 
 == Upgrade Notice ==
+
+= 2.4.2 =
+Updates the font reader of the Glyphs Panel to opentype.js 2.0.2, and stops a font file that takes more than 30 seconds to read, so the editor keeps working.
 
 = 2.4.1 =
 Fixes Escape in the Font Family and Paragraph Style fields, and makes new blocks show their text one time when the plugin is deactivated. Font kit uploads make sure that the fonts folder has its .htaccess file.

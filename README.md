@@ -549,6 +549,13 @@ A page preloads the font files that it uses first (at most 3), and connects earl
 
 ## Changelog
 
+### Version 2.4.2
+
+- **Changed: the Glyphs Panel reads font files with opentype.js 2.0.2 (was 1.3.4).** The panel shows the same characters, glyph names, OpenType features and variable font axes as before.
+- **Fixed: the Glyphs Panel stops reading a font file after 30 seconds.** The panel then says that the file may be very large or damaged, and the editor keeps working. Before, the panel read the same file again in the editor page, and the editor stopped responding for that time. A font that you open next gets its own 30 seconds.
+- **Fixed: after an update, the browser loads the new Glyphs Panel scripts.** Before, it could keep an old copy of the font reader.
+- Full details are in [changelog.txt](changelog.txt).
+
 ### Version 2.4.1
 
 - **Fixed: a new Typography Stylist block shows its text one time when the plugin is deactivated.** A new block hides its copy for screen readers with the class `screen-reader-text`, which WordPress hides. Blocks that you added before keep their class. The FAQ gives the CSS that keeps them correct when you deactivate the plugin.
