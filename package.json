@@ -32,7 +32,7 @@
     "test:sr:headed": "playwright test -c playwright.nvda.config.js --headed"
   },
   "devDependencies": {
-    "@babel/core": "^7.29.17",
+    "@babel/core": "^7.29.19",
     "@babel/preset-env": "^7.29.17",
     "@babel/preset-react": "^7.29.17",
     "@guidepup/guidepup": "^0.41.0",
