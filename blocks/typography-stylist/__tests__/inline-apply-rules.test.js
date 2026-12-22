@@ -204,7 +204,8 @@ describe('resolveApplyWeightChoice (apply event weight, #278)', () => {
 
 	it('applying a style does not mark its weight as picked', () => {
 		// Under a style the class renders the weight; normalizeApplyProperties
-		// sends '400' for a style without one
+		// sends '' for a style without one (#614; '400' before)
+		expect(resolveApplyWeightChoice({ properties: { fontWeight: '' }, paragraphStyleId: 4 })).toBeNull();
 		expect(resolveApplyWeightChoice({ properties: { fontWeight: '400' }, paragraphStyleId: 4 })).toBeNull();
 		expect(resolveApplyWeightChoice({ properties: { fontWeight: '700' }, paragraphStyleId: '4' })).toBeNull();
 	});

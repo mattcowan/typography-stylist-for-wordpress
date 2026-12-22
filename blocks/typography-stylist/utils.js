@@ -4834,7 +4834,12 @@ export function stylePropertyOverrides(attrs, styleProps) {
 	if (String(a.fontId || 0) !== String(s.fontId || 0)) {
 		overrides.fontId = true;
 	}
-	if (String(a.fontWeight || '400') !== String(s.fontWeight || '400')) {
+	// '' is no weight of its own, as a style without a weight; 400 is a
+	// weight (#614). A copy of 400 under a style with no weight (what an
+	// apply stored before #614) is a stale copy: the class shows the theme's
+	// weight, so the derived re-sync gives the block '' and save(), which
+	// reads only overrideKeys, writes the same markup.
+	if (String(a.fontWeight || '') !== String(s.fontWeight || '')) {
 		overrides.fontWeight = true;
 	}
 	if ((a.fontStyle || '') !== (s.fontStyle || '')) {

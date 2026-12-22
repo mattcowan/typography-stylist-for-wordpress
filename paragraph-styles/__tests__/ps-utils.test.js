@@ -89,10 +89,16 @@ describe('isStyleModified', () => {
 		)).toBe(true);
 	});
 
-	test('detects a changed weight, treating 400 as the default', () => {
+	test('detects a changed weight, treating 400 as the default for a provider without explicitFontWeight', () => {
 		expect(isStyleModified({ fontId: 12, fontWeight: '400', features: ['liga', 'ss01'] }, baseProps)).toBe(true);
 		expect(isStyleModified({ fontId: 0, fontWeight: '400' }, {})).toBe(false);
 		expect(isStyleModified({}, {})).toBe(false);
+	});
+
+	test('an explicit weight: \'\' is no weight, 400 is a weight (#614)', () => {
+		expect(isStyleModified({ explicitFontWeight: '' }, {})).toBe(false);
+		expect(isStyleModified({ explicitFontWeight: '400' }, {})).toBe(true);
+		expect(isStyleModified({ explicitFontWeight: '' }, { fontWeight: '400' })).toBe(true);
 	});
 
 	test('reads legacy selectedFontId/selectedFontWeight/selectedFeatures state keys', () => {
@@ -344,9 +350,11 @@ describe('normalizeApplyProperties', () => {
 	});
 
 	test('handles null/undefined input as all-defaults', () => {
+		// fontWeight '' = no weight of its own (#614; it was '400', which the
+		// block wrote as font-weight: 400 after Detach)
 		expect(normalizeApplyProperties(null)).toEqual({
 			fontId: 0,
-			fontWeight: '400',
+			fontWeight: '',
 			fontStyle: '',
 			fontSize: 'inherit',
 			letterSpacing: 0,
