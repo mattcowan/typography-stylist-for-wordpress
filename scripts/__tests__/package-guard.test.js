@@ -274,6 +274,14 @@ describe( 'scripts/package.js and a symbolic link (#601)', () => {
 
 	const inProject = ( rel ) => fs.existsSync( path.join( project, rel ) );
 
+	const git = ( ...args ) => {
+		const result = spawnSync( 'git', args, { cwd: project, encoding: 'utf8' } );
+		if ( result.status !== 0 ) {
+			throw new Error( `git ${ args.join( ' ' ) }: ${ result.stderr }` );
+		}
+		return result.stdout;
+	};
+
 	const runPackage = () => {
 		const result = spawnSync(
 			process.execPath,
@@ -313,12 +321,8 @@ describe( 'scripts/package.js and a symbolic link (#601)', () => {
 		} );
 		// package.js asks git for the tracked files; the index is enough, so
 		// nothing is committed.
-		[ [ 'init', '-q' ], [ 'add', '-A' ] ].forEach( ( args ) => {
-			const result = spawnSync( 'git', args, { cwd: project, encoding: 'utf8' } );
-			if ( result.status !== 0 ) {
-				throw new Error( `git ${ args.join( ' ' ) }: ${ result.stderr }` );
-			}
-		} );
+		git( 'init', '-q' );
+		git( 'add', '-A' );
 	}, LIMIT );
 
 	afterEach( () => {
@@ -327,8 +331,16 @@ describe( 'scripts/package.js and a symbolic link (#601)', () => {
 		fs.rmSync( outside, { recursive: true, force: true } );
 	} );
 
-	it( 'stops, names the link and makes no zip when a link would ship', () => {
+	it.each( [ 'untracked', 'tracked' ] )( 'stops, names the link and makes no zip when a link would ship (%s)', ( kind ) => {
 		linkFolder( 'assets/shared' );
+		if ( kind === 'tracked' ) {
+			// The case of #601: the tracked-file check accepts a tracked link
+			git( 'add', '-A' );
+			// Git for Windows tracks the files behind a junction instead
+			if ( process.platform !== 'win32' ) {
+				expect( git( 'ls-files', '-s', 'assets/shared' ) ).toMatch( /^120000 / );
+			}
+		}
 		const { status, output } = runPackage();
 		expect( output ).toContain( 'these paths are symbolic links' );
 		expect( output ).toContain( '- assets/shared' );
