@@ -3,6 +3,6 @@
   "private": true,
   "description": "wp-env at a locked version, for the e2e job of ci.yml (#399). It has its own package because it brings about 380 packages that nothing else here needs. Run it from the plugin root: npm run wp-env -- start",
   "devDependencies": {
-    "@wordpress/env": "^12.0.0"
+    "@wordpress/env": "^12.3.0"
   }
 }
