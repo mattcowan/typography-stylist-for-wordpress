@@ -170,30 +170,22 @@ describe('font weight options (the block and the inline editor)', () => {
 	});
 });
 
-describe('isValidFontSizeRange (inline-apply-rules.js and the block utils.js): drifted', () => {
+describe('isValidFontSizeRange (one function for both editors, #393)', () => {
 	const inline = require('../inline-apply-rules.js').isValidFontSizeRange;
 	const { isValidFontSizeRange: block } = require('../../../blocks/typography-stylist/utils.js');
 
-	test.each([
-		[16, 24, 32],
-		[16, 16, 16],
-		[32, 24, 16],
-		[16, 40, 32],
-		[0, 0, 0],
-	])('numbers agree: %s / %s / %s', (min, pref, max) => {
-		expect(block(min, pref, max)).toBe(inline(min, pref, max));
+	test('the block utils.js exports the function of inline-apply-rules.js', () => {
+		expect(block).toBe(inline);
 	});
 
-	test('differs: a value that is not a number (inline: valid; block: compared as is)', () => {
-		expect(inline('', 24, 32)).toBe(true);
+	test('the block compares numeric strings as numbers, as the inline editor does', () => {
+		expect(block('9', '16', '24')).toBe(true);
+		expect(block('24', '16', '9')).toBe(false);
+	});
+
+	test('the block treats a value that is not a number as valid, as the inline editor does', () => {
+		expect(block('abc', 24, 32)).toBe(true);
 		expect(block('', 24, 32)).toBe(true);
-		expect(inline('abc', 24, 32)).toBe(true);
-		expect(block('abc', 24, 32)).toBe(false);
-	});
-
-	test('differs: numeric strings (inline: compared as numbers; block: compared as text)', () => {
-		expect(inline('9', '16', '24')).toBe(true);
-		expect(block('9', '16', '24')).toBe(false);
 	});
 });
 
@@ -256,63 +248,6 @@ describe('inherited font and weight readers (block-dom.js and the block utils.js
 		mount('font-weight: 700', true);
 		expect(detectBlockComputedWeight('b1')).toBe('700');
 		expect(getBlockInheritedWeight('b1', 'typost/block', document, window)).toBe('');
-	});
-});
-
-describe('hook registry (the block edit.js and the inline editor hook-registry.js)', () => {
-	// Whichever editor script loads first installs window.typostHooks, so
-	// the two must behave the same or behavior depends on load order.
-	const { createHookRegistry } = require('../inline-editor/hook-registry.js');
-	const blockRegistry = () => new Function('return ' + extractBlock('blocks/typography-stylist/edit.js', 'window.typostHooks = window.typostHooks || {') + ';')();
-
-	// One script of calls, run on a registry; returns everything it observed.
-	const drive = (registry) => {
-		const log = [];
-		const a = (tag) => (...args) => log.push(tag + ':' + JSON.stringify(args));
-		const late = a('late');
-		const early = a('early');
-		const same1 = a('same1');
-		const same2 = a('same2');
-		registry.addAction('act', late, 20);
-		registry.addAction('act', early, 5);
-		registry.addAction('act', same1);
-		registry.addAction('act', same2, 10);
-		registry.doAction('act', 1, 'two', { three: 3 });
-		registry.removeAction('act', same1);
-		registry.doAction('act');
-		registry.doAction('no-such-action', 1);
-		registry.removeAction('no-such-action', late);
-
-		const append = (s) => (v, extra) => v + s + (extra === undefined ? '' : extra);
-		const b = append('B');
-		registry.addFilter('f', append('C'), 30);
-		registry.addFilter('f', append('A'), 1);
-		registry.addFilter('f', b);
-		registry.addFilter('f', append('B2'), 10);
-		log.push('filter:' + registry.applyFilters('f', 'x', '!'));
-		registry.removeFilter('f', b);
-		log.push('filter:' + registry.applyFilters('f', 'x'));
-		log.push('unknown:' + registry.applyFilters('nothing', 'kept', 1));
-		registry.removeFilter('nothing', b);
-		// Priority 0 is falsy, so both copies treat it as the default 10:
-		// it runs after priority 5 and in added order with another 10
-		registry.addFilter('z', append('0'), 0);
-		registry.addFilter('z', append('5'), 5);
-		registry.addFilter('z', append('10'));
-		log.push('priority 0:' + registry.applyFilters('z', 'x'));
-		return log;
-	};
-
-	test('both copies are found (control)', () => {
-		expect(typeof blockRegistry().applyFilters).toBe('function');
-		expect(typeof createHookRegistry().applyFilters).toBe('function');
-	});
-
-	test('the same calls give the same results in both', () => {
-		const fromBlock = drive(blockRegistry());
-		expect(fromBlock).toEqual(drive(createHookRegistry()));
-		expect(fromBlock).toContain('filter:xA!B!B2!C!');
-		expect(fromBlock).toContain('priority 0:x5010');
 	});
 });
 

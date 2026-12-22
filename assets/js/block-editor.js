@@ -27,9 +27,10 @@ const { normalizeTextCase, readInlineCase } = require('./text-case.js');
 const { filterToolbarButtons } = require('./toolbar-buttons.js');
 const { sanitizeFontVariationSettings } = require('./font-variation-settings.js');
 const { getClosestWeight } = require('./font-weights.js');
+// window.typostHooks: one registry module for both builds (#394)
+const { installHookRegistry } = require('./hook-registry.js');
 // The inline editor's own modules (#357): the class below keeps the state
 // and the lifecycle; these hold the logic and the modal's sections
-const { createHookRegistry } = require('./inline-editor/hook-registry.js');
 const { escapeHTML, hasHTMLTags, validateSelectionBounds, isFlagEnabled, sanitizeFontFamily, sanitizeCSSValue } = require('./inline-editor/sanitize.js');
 const { getBlockInheritedFont, getBlockInheritedWeight, getSelectedBlockInheritedFont, getSelectedBlockInheritedWeight } = require('./inline-editor/block-dom.js');
 const { findStyledSpanInContent, readSpanFeatures } = require('./inline-editor/span-reading.js');
@@ -53,12 +54,14 @@ const { __, sprintf } = wp.i18n;
 const { compose, debounce } = wp.compose;
 
 /**
- * Typography Stylist Hook System (inline-editor/hook-registry.js).
- * One registry per page: a script that loaded first keeps its own.
+ * Typography Stylist Hook System (hook-registry.js, shared with the
+ * Typography Stylist block's build, #394). One registry per page: when the
+ * block's script loaded first, its registry, with the callbacks that
+ * extensions added to it, stays.
  *
  * @since 2.0.0
  */
-window.typostHooks = window.typostHooks || createHookRegistry();
+installHookRegistry(window);
 
 // Define the format type name
 const FORMAT_TYPE = 'typost/features';

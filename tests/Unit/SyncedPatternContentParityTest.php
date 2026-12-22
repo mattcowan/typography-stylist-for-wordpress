@@ -1,14 +1,14 @@
 <?php
 /**
- * The two readers of synced pattern content (#358).
+ * The two readers of synced pattern content (#358, #392).
  *
- * Typost_Font_Detection::get_synced_pattern_content() (the editor's Adobe kit scan) parses
- * the content with parse_blocks() and collects core/block refs.
+ * Typost_Font_Detection::get_synced_pattern_content() (the editor's Adobe
+ * kit scan and the "Show text first" scan) and
  * Typost_Paragraph_Styles::get_synced_pattern_content() (the style
- * references of a post) finds `<!-- wp:block {..."ref":N` with a regular
- * expression, because the module uses public API only. Both must read the
- * same patterns from the same content. Where they do not today, the case
- * is named `differs:` and pins what each one reads.
+ * references of a post) both parse the content with parse_blocks() and
+ * collect the `ref` attribute of each core/block, so they read the same
+ * patterns as WordPress renders. The module keeps its own copy because it
+ * uses public API only; this test keeps the two copies in step.
  *
  * parse_blocks() is WordPress's own parser (WP_Block_Parser), loaded from
  * TYPOST_WP_DIR; without it the test is skipped.
@@ -17,6 +17,7 @@
 namespace TypographyStylist\Tests\Unit;
 
 use TypographyStylist\Tests\TestCase;
+use TypographyStylist\Tests\Support\BlockParser;
 use Brain\Monkey\Functions;
 
 class SyncedPatternContentParityTest extends TestCase {
@@ -26,17 +27,8 @@ class SyncedPatternContentParityTest extends TestCase {
 
     protected function setUp(): void {
         parent::setUp();
-        $root = getenv('TYPOST_WP_DIR');
-        $dir  = is_string($root) && '' !== $root ? rtrim($root, '/\\') . '/wp-includes/' : '';
-        if ('' === $dir || !is_file($dir . 'class-wp-block-parser.php')) {
+        if (!BlockParser::load()) {
             $this->markTestSkipped('Set TYPOST_WP_DIR to a WordPress checkout with wp-includes/class-wp-block-parser.php to run this test.');
-        }
-        // WordPress 7.2's parser uses WP_Block_Processor, which uses
-        // WP_HTML_Span; older versions do not have or need these files
-        foreach (array('html-api/class-wp-html-span.php', 'class-wp-block-processor.php', 'class-wp-block-parser-block.php', 'class-wp-block-parser-frame.php', 'class-wp-block-parser.php') as $file) {
-            if (is_file($dir . $file)) {
-                require_once $dir . $file;
-            }
         }
         if (!defined('HOUR_IN_SECONDS')) {
             define('HOUR_IN_SECONDS', 3600);
@@ -49,10 +41,9 @@ class SyncedPatternContentParityTest extends TestCase {
             require_once TYPOST_PLUGIN_DIR . '/paragraph-styles/paragraph-styles.php';
             $loaded = true;
         }
-        Functions\when('parse_blocks')->alias(function ($content) {
-            $parser = new \WP_Block_Parser();
-            return $parser->parse($content);
-        });
+        Functions\when('parse_blocks')->alias(array(BlockParser::class, 'parse'));
+        // Core's reader used absint() before #392; kept so the test also
+        // runs on that code (red then green)
         Functions\when('absint')->alias(function ($v) { return abs((int) $v); });
         Functions\when('get_post')->alias(function ($id) {
             return isset($this->posts[$id]) ? $this->posts[$id] : null;
@@ -143,29 +134,65 @@ class SyncedPatternContentParityTest extends TestCase {
         $this->assertSame(array('core' => array('P5'), 'module' => array('P5')), $this->both($content));
     }
 
-    public function test_differs_a_ref_stored_as_a_string() {
-        // parse_blocks() reads {"ref":"5"} and absint() takes it; the regular
-        // expression wants digits right after the colon.
+    public function test_a_ref_stored_as_a_string() {
+        // Hand-written, imported or REST content; the editor writes a number.
+        // WordPress renders it: get_post('5') reads post 5.
         $this->pattern(5, 'P5');
-        $this->assertSame(array('core' => array('P5'), 'module' => array()), $this->both('<!-- wp:block {"ref":"5"} /-->'));
+        $this->assertSame(array('core' => array('P5'), 'module' => array('P5')), $this->both('<!-- wp:block {"ref":"5"} /-->'));
     }
 
-    public function test_differs_a_space_after_the_colon() {
+    public function test_a_ref_that_wordpress_does_not_render_is_not_read() {
+        // The block type's schema keeps a numeric ref only, and get_post()
+        // finds no post for an ID below 1
+        $this->pattern(1, 'P1');
         $this->pattern(5, 'P5');
-        $this->assertSame(array('core' => array('P5'), 'module' => array()), $this->both('<!-- wp:block {"ref": 5} /-->'));
+        foreach (array('{"ref":-5}', '{"ref":"5x"}', '{"ref":true}', '{"ref":[5]}', '{"ref":"0"}', '{"ref":null}') as $attrs) {
+            $this->assertSame(array('core' => array(), 'module' => array()), $this->both('<!-- wp:block ' . $attrs . ' /-->'), $attrs);
+        }
     }
 
-    public function test_the_namespaced_block_name_is_missed_by_both() {
-        // The serializer writes wp:block. wp:core/block is the same block,
-        // but both copies first look for the text "wp:block" and stop.
+    public function test_a_ref_stored_as_a_float_is_the_pattern_of_its_integer() {
         $this->pattern(5, 'P5');
-        $this->assertSame(array('core' => array(), 'module' => array()), $this->both('<!-- wp:core/block {"ref":5} /-->'));
+        $this->assertSame(array('core' => array('P5'), 'module' => array('P5')), $this->both('<!-- wp:block {"ref":5.0} /-->'));
     }
 
-    public function test_differs_a_ref_key_inside_another_attribute_first() {
-        // The regular expression takes the first "ref" it meets.
+    public function test_a_space_after_the_colon() {
+        $this->pattern(5, 'P5');
+        $this->assertSame(array('core' => array('P5'), 'module' => array('P5')), $this->both('<!-- wp:block {"ref": 5} /-->'));
+    }
+
+    public function test_the_namespaced_block_name_is_read() {
+        // The serializer writes wp:block. The parser names wp:core/block
+        // core/block too, and WordPress renders it as the same block.
+        $this->pattern(5, 'P5');
+        $this->assertSame(array('core' => array('P5'), 'module' => array('P5')), $this->both('<!-- wp:core/block {"ref":5} /-->'));
+    }
+
+    public function test_a_namespaced_block_inside_a_pattern_is_read() {
+        $this->pattern(5, 'P5<!-- wp:core/block {"ref":6} /-->');
+        $this->pattern(6, 'P6');
+        $result = $this->both('<!-- wp:core/block {"ref":5} /-->');
+        $this->assertSame($result['core'], $result['module']);
+        $this->assertSame(array('P5<!-- wp:core/block {"ref":6} /-->', 'P6'), $result['core']);
+    }
+
+    public function test_a_ref_after_a_stray_closing_delimiter_is_not_read() {
+        // The parser reads all that follows a closer with no opener as plain
+        // HTML, and WordPress renders it so: the pattern does not render.
+        $this->pattern(5, 'P5');
+        $this->assertSame(array('core' => array(), 'module' => array()), $this->both('<!-- /wp:group --><!-- wp:block {"ref":5} /-->'));
+    }
+
+    public function test_a_name_that_only_starts_with_block_is_not_a_pattern() {
+        $this->pattern(5, 'P5');
+        $this->assertSame(array('core' => array(), 'module' => array()), $this->both('<!-- wp:blocks/thing {"ref":5} /--><!-- wp:block{"ref":5} /-->'));
+    }
+
+    public function test_the_block_s_own_ref_wins_over_one_inside_another_attribute() {
+        // render_block_core_block() renders $attributes['ref'], the block's
+        // own top-level attribute: pattern 5, not the 9 inside metadata.
         $this->pattern(5, 'P5');
         $this->pattern(9, 'P9');
-        $this->assertSame(array('core' => array('P5'), 'module' => array('P9')), $this->both('<!-- wp:block {"metadata":{"ref":9},"ref":5} /-->'));
+        $this->assertSame(array('core' => array('P5'), 'module' => array('P5')), $this->both('<!-- wp:block {"metadata":{"ref":9},"ref":5} /-->'));
     }
 }

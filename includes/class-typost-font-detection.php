@@ -2234,6 +2234,11 @@ class Typost_Font_Detection {
      * The saved content of every synced pattern (core/block) that a piece of
      * content references, nested patterns included.
      *
+     * The Paragraph Styles module has a copy of this reader (docs/twins.md
+     * row 44): both parse the content with parse_blocks() and read the
+     * block's own `ref` attribute, as WordPress does when it renders the
+     * block (render_block_core_block()), for `wp:block` and `wp:core/block`.
+     *
      * @since 2.3.1
      * @param string $content  Block content.
      * @param array  $visited  Pattern IDs already read (by reference), so a
@@ -2242,7 +2247,7 @@ class Typost_Font_Detection {
      * @return string The patterns' content, newline-separated ('' if none).
      */
     private function get_synced_pattern_content($content, array &$visited, $depth = 0) {
-        if ($depth > 5 || !is_string($content) || false === strpos($content, 'wp:block') || !function_exists('parse_blocks')) {
+        if ($depth > 5 || !$this->may_hold_synced_pattern($content) || !function_exists('parse_blocks')) {
             return '';
         }
 
@@ -2266,7 +2271,36 @@ class Typost_Font_Detection {
     }
 
     /**
+     * Whether content can hold a synced pattern block, before it is parsed.
+     *
+     * A cheap check, so that content with no pattern is not parsed. The
+     * block parser reads a delimiter only when white space follows the
+     * block name, so `wp:block` or `wp:core/block` without it is no
+     * pattern; this also skips a block whose name only starts with
+     * "block" (`wp:blocks/…`). The strpos() calls first, as most content
+     * names neither.
+     *
+     * @since 2.5.0
+     * @param mixed $content Block content.
+     * @return bool
+     */
+    private function may_hold_synced_pattern($content) {
+        if (!is_string($content) || (false === strpos($content, 'wp:block') && false === strpos($content, 'wp:core/block'))) {
+            return false;
+        }
+        return 1 === preg_match('/wp:(?:core\/)?block\s/', $content);
+    }
+
+    /**
      * Collect the `ref` IDs of core/block (synced pattern) blocks.
+     *
+     * The parser names `wp:block` and `wp:core/block` both core/block. The
+     * `ref` is the block's own attribute (a `ref` key inside another
+     * attribute is not it), taken when WordPress renders it: the block
+     * type's schema (`"type": "number"`) keeps only a numeric value
+     * (rest_validate_number_value_from_schema() uses is_numeric(), so
+     * "5" passes), and get_post() reads it as an integer above 0. So 5,
+     * "5" and 5.0 are pattern 5; -5, "5x" and true are no pattern.
      *
      * @since 2.3.1
      * @param array $blocks Parsed blocks.
@@ -2274,11 +2308,9 @@ class Typost_Font_Detection {
      */
     private function collect_synced_pattern_refs($blocks, array &$refs) {
         foreach ((array) $blocks as $block) {
-            if (isset($block['blockName']) && 'core/block' === $block['blockName'] && !empty($block['attrs']['ref'])) {
-                $ref = absint($block['attrs']['ref']);
-                if ($ref > 0) {
-                    $refs[] = $ref;
-                }
+            if (isset($block['blockName'], $block['attrs']['ref']) && 'core/block' === $block['blockName']
+                && is_numeric($block['attrs']['ref']) && (int) $block['attrs']['ref'] > 0) {
+                $refs[] = (int) $block['attrs']['ref'];
             }
             if (!empty($block['innerBlocks'])) {
                 $this->collect_synced_pattern_refs($block['innerBlocks'], $refs);
