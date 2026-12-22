@@ -9,14 +9,18 @@
  * 2. scripts/package.js refuses a file that git does not track, unless it is
  *    in a build output path (findUnshippableFiles()). This also catches a file that
  *    .gitignore does not list, such as a stale copy of a deleted folder.
+ * 3. scripts/package.js refuses a symbolic link at a path that ships, because
+ *    copying it copies the file it points to (collectShipPaths(), #601).
  */
 const fs = require( 'fs' );
+const os = require( 'os' );
 const path = require( 'path' );
 const ignore = require( 'ignore' );
 const {
 	BUILD_OUTPUT_PATTERNS,
 	isBuildOutput,
 	findUnshippableFiles,
+	collectShipPaths,
 } = require( '../package-guard' );
 
 const root = path.join( __dirname, '..', '..' );
@@ -169,5 +173,82 @@ describe( 'findUnshippableFiles()', () => {
 
 	it( 'returns nothing for an empty file list', () => {
 		expect( findUnshippableFiles( [], tracked ) ).toEqual( [] );
+	} );
+} );
+
+describe( 'collectShipPaths() (#601)', () => {
+	let base;
+	let outside;
+
+	// A folder link is a junction on Windows (no special rights needed) and a
+	// plain symbolic link elsewhere, where the type argument is ignored.
+	const linkFolder = ( target, at ) => fs.symlinkSync( target, at, 'junction' );
+
+	// Making a file link on Windows needs Developer Mode or admin rights.
+	const canLinkFiles = ( () => {
+		const dir = fs.mkdtempSync( path.join( os.tmpdir(), 'typost-link-probe-' ) );
+		try {
+			fs.writeFileSync( path.join( dir, 'target.txt' ), 'x' );
+			fs.symlinkSync( path.join( dir, 'target.txt' ), path.join( dir, 'link.txt' ), 'file' );
+			return true;
+		} catch {
+			return false;
+		} finally {
+			fs.rmSync( dir, { recursive: true, force: true } );
+		}
+	} )();
+
+	const write = ( rel, content = 'x' ) => {
+		const abs = path.join( base, ...rel.split( '/' ) );
+		fs.mkdirSync( path.dirname( abs ), { recursive: true } );
+		fs.writeFileSync( abs, content );
+	};
+
+	beforeEach( () => {
+		base = fs.mkdtempSync( path.join( os.tmpdir(), 'typost-ship-' ) );
+		outside = fs.mkdtempSync( path.join( os.tmpdir(), 'typost-outside-' ) );
+		fs.writeFileSync( path.join( outside, 'secret.txt' ), 'not part of the plugin' );
+		write( 'plugin.php' );
+		write( 'assets/js/editor.js' );
+		write( 'node_modules/pkg/index.js' );
+		write( '.env.local' );
+	} );
+
+	afterEach( () => {
+		// rmSync removes a link, not the folder it points to.
+		fs.rmSync( base, { recursive: true, force: true } );
+		fs.rmSync( outside, { recursive: true, force: true } );
+	} );
+
+	const rules = () => ignore().add( [ '/node_modules', '.env.local' ] );
+
+	it( 'lists the files that ship and no link when the tree has none', () => {
+		const { files, links } = collectShipPaths( base, rules() );
+		expect( files.sort() ).toEqual( [ 'assets/js/editor.js', 'plugin.php' ] );
+		expect( links ).toEqual( [] );
+	} );
+
+	it( 'lists a link to a folder outside the tree as a link, and does not walk into it', () => {
+		linkFolder( outside, path.join( base, 'assets', 'shared' ) );
+		const { files, links } = collectShipPaths( base, rules() );
+		expect( links ).toEqual( [ 'assets/shared' ] );
+		expect( files.sort() ).toEqual( [ 'assets/js/editor.js', 'plugin.php' ] );
+	} );
+
+	( canLinkFiles ? it : it.skip )( 'lists a link to a file as a link, not as a file', () => {
+		fs.symlinkSync( path.join( outside, 'secret.txt' ), path.join( base, 'notes.txt' ), 'file' );
+		const { files, links } = collectShipPaths( base, rules() );
+		expect( links ).toEqual( [ 'notes.txt' ] );
+		expect( files ).not.toContain( 'notes.txt' );
+	} );
+
+	it( 'skips a link at an excluded path, as a worktree links node_modules and vendor', () => {
+		fs.rmSync( path.join( base, 'node_modules' ), { recursive: true, force: true } );
+		linkFolder( outside, path.join( base, 'node_modules' ) );
+		linkFolder( outside, path.join( base, 'vendor' ) );
+		const ig = ignore().add( fs.readFileSync( path.join( root, '.distignore' ), 'utf8' ) );
+		const { files, links } = collectShipPaths( base, ig );
+		expect( links ).toEqual( [] );
+		expect( files ).toContain( 'plugin.php' );
 	} );
 } );
