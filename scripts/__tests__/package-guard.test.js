@@ -10,11 +10,13 @@
  *    in a build output path (findUnshippableFiles()). This also catches a file that
  *    .gitignore does not list, such as a stale copy of a deleted folder.
  * 3. scripts/package.js refuses a symbolic link at a path that ships, because
- *    copying it copies the file it points to (collectShipPaths(), #601).
+ *    copying it copies the file it points to (collectShipPaths(), #601). The
+ *    script itself runs on a temporary project, with and without a link.
  */
 const fs = require( 'fs' );
 const os = require( 'os' );
 const path = require( 'path' );
+const { spawnSync } = require( 'child_process' );
 const ignore = require( 'ignore' );
 const {
 	BUILD_OUTPUT_PATTERNS,
@@ -251,4 +253,103 @@ describe( 'collectShipPaths() (#601)', () => {
 		expect( links ).toEqual( [] );
 		expect( files ).toContain( 'plugin.php' );
 	} );
+} );
+
+/**
+ * scripts/package.js reads its files relative to its own folder and ends with
+ * process.exit(), so each test copies it into a temporary project that passes
+ * the other preflights, and runs it as a child process.
+ */
+describe( 'scripts/package.js and a symbolic link (#601)', () => {
+	const ZIP = 'typography-stylist.zip';
+	const STAGED = path.join( 'build', 'typography-stylist' );
+	// Each test starts git and node: seconds on a busy computer, and the
+	// default limit is five.
+	const LIMIT = 60000;
+	let project;
+	let outside;
+
+	const linkFolder = ( rel ) =>
+		fs.symlinkSync( outside, path.join( project, ...rel.split( '/' ) ), 'junction' );
+
+	const inProject = ( rel ) => fs.existsSync( path.join( project, rel ) );
+
+	const runPackage = () => {
+		const result = spawnSync(
+			process.execPath,
+			[ path.join( project, 'scripts', 'package.js' ), '--keep' ],
+			{
+				encoding: 'utf8',
+				// The copied script finds its packages in this checkout. A linked
+				// node_modules/ in the project is a link to `outside`, never to
+				// the real folder, because the cleanup below deletes the project.
+				env: { ...process.env, NODE_PATH: path.join( root, 'node_modules' ) },
+			}
+		);
+		return { status: result.status, output: result.stdout + result.stderr };
+	};
+
+	beforeEach( () => {
+		project = fs.mkdtempSync( path.join( os.tmpdir(), 'typost-package-' ) );
+		outside = fs.mkdtempSync( path.join( os.tmpdir(), 'typost-outside-' ) );
+		fs.writeFileSync( path.join( outside, 'secret.txt' ), 'not part of the plugin' );
+		[ 'scripts/package.js', 'scripts/package-guard.js', '.distignore' ].forEach( ( rel ) => {
+			fs.mkdirSync( path.dirname( path.join( project, rel ) ), { recursive: true } );
+			fs.copyFileSync( path.join( root, rel ), path.join( project, rel ) );
+		} );
+		// The files that the other preflights of package.js ask for
+		[
+			'typography-stylist.php',
+			'glyphs-panel/glyphs-panel.php',
+			'glyphs-panel/assets/js/vendor/opentype.min.js',
+			'glyphs-panel/assets/js/vendor/wawoff2/decompress_binding.js',
+			'variable-fonts/variable-fonts.php',
+			'paragraph-styles/paragraph-styles.php',
+			'assets/js/block-editor.min.js',
+			'blocks/typography-stylist/build/index.js',
+		].forEach( ( rel ) => {
+			fs.mkdirSync( path.dirname( path.join( project, rel ) ), { recursive: true } );
+			fs.writeFileSync( path.join( project, rel ), '// fixture\n' );
+		} );
+		// package.js asks git for the tracked files; the index is enough, so
+		// nothing is committed.
+		[ [ 'init', '-q' ], [ 'add', '-A' ] ].forEach( ( args ) => {
+			const result = spawnSync( 'git', args, { cwd: project, encoding: 'utf8' } );
+			if ( result.status !== 0 ) {
+				throw new Error( `git ${ args.join( ' ' ) }: ${ result.stderr }` );
+			}
+		} );
+	}, LIMIT );
+
+	afterEach( () => {
+		// rmSync removes a link, not the folder it points to.
+		fs.rmSync( project, { recursive: true, force: true } );
+		fs.rmSync( outside, { recursive: true, force: true } );
+	} );
+
+	it( 'stops, names the link and makes no zip when a link would ship', () => {
+		linkFolder( 'assets/shared' );
+		const { status, output } = runPackage();
+		expect( output ).toContain( 'these paths are symbolic links' );
+		expect( output ).toContain( '- assets/shared' );
+		expect( status ).toBe( 1 );
+		expect( inProject( ZIP ) ).toBe( false );
+	}, LIMIT );
+
+	it( 'packages the same tree without the link', () => {
+		const { status, output } = runPackage();
+		expect( { status, output } ).toEqual( { status: 0, output: expect.stringContaining( 'Packaging complete' ) } );
+		expect( inProject( ZIP ) ).toBe( true );
+		expect( inProject( path.join( STAGED, 'typography-stylist.php' ) ) ).toBe( true );
+	}, LIMIT );
+
+	it( 'packages when the only links are at excluded paths, and leaves them out', () => {
+		linkFolder( 'node_modules' );
+		linkFolder( 'vendor' );
+		const { status, output } = runPackage();
+		expect( { status, output } ).toEqual( { status: 0, output: expect.stringContaining( 'Packaging complete' ) } );
+		expect( inProject( path.join( STAGED, 'typography-stylist.php' ) ) ).toBe( true );
+		expect( inProject( path.join( STAGED, 'node_modules' ) ) ).toBe( false );
+		expect( inProject( path.join( STAGED, 'vendor' ) ) ).toBe( false );
+	}, LIMIT );
 } );
