@@ -42,10 +42,14 @@ jobs:
       # install script of a package, and the release job installs the same
       # way, so a change that starts to need one fails here first.
       - run: npm ci --ignore-scripts
-      # Fail on critical advisories in the dev dependencies (#256). Not
-      # "high" yet: braces GHSA-vfj7-8cjw-p6xm has no patched version, and
-      # @wordpress/scripts needs it through micromatch.
-      - run: npm audit --audit-level=critical
+      # Fail on high and critical advisories in the installed packages
+      # (#602), except the advisory IDs in scripts/audit-allowlist.json, each
+      # with a reason and a date to check it again. The script runs
+      # npm audit --json itself and fails when it cannot read the report. The
+      # second run reads the lockfile of the e2e job's wp-env (#399); that
+      # package is not installed here.
+      - run: node scripts/audit-check.js
+      - run: node scripts/audit-check.js --dir tests/e2e/wp-env
       - run: npm test
 
   php-tests:
@@ -131,12 +135,15 @@ jobs:
   # It needs no secret and only a read-only token, so it runs the same way
   # for Dependabot and for pull requests from forks.
   #
-  # Supply chain: @wordpress/env is not a dev dependency, so it is installed
-  # here at one pinned version (its own dependencies are resolved at install
-  # time, as in compat.yml). This job does not use the npm Actions cache, so
-  # nothing it installs is saved for the jobs that restore it. Unlike the
-  # npm ci above, this install keeps its install scripts (#600): wp-env runs
-  # as a tool here, and the job holds no secret.
+  # Supply chain: wp-env has its own package and lockfile in
+  # tests/e2e/wp-env (#399). npm ci installs the locked version with its
+  # locked dependencies, and without install scripts, as in the other jobs
+  # (#600). wp-env needs none for the Docker runtime it uses here. It is not
+  # in the main package.json, because only this job needs its 380 packages.
+  # `npm run wp-env` runs that copy, and fails when it is not installed. This
+  # job does not use the npm Actions cache, so nothing it installs is saved
+  # for the jobs that restore it. compat.yml installs the latest wp-env
+  # instead, on purpose.
   e2e:
     name: E2E (stable WordPress)
     if: github.event_name != 'pull_request' || github.base_ref == 'main'
@@ -166,12 +173,13 @@ jobs:
       - run: npm run build
       # .wp-env.json: the WordPress release wp-env installs by default (the
       # latest stable), PHP 8.2, this checkout as the plugin.
-      - run: npm install -g --no-audit --no-fund @wordpress/env@12.0.0
-      - run: wp-env start
+      - run: npm ci --ignore-scripts --prefix tests/e2e/wp-env
+      - run: npm run wp-env -- start
       - name: WordPress and plugin versions
         run: |
-          wp-env run cli wp core version -- --extra
-          wp-env run cli wp plugin list
+          npm run wp-env -- --version
+          npm run wp-env -- run cli wp core version -- --extra
+          npm run wp-env -- run cli wp plugin list
       - run: npx playwright install --with-deps chromium firefox
       # A step timeout, under the job's, fails the step instead of cancelling
       # the job, so the report and the logs below are still collected.
@@ -188,4 +196,4 @@ jobs:
           retention-days: 14
       - name: wp-env logs
         if: failure()
-        run: wp-env logs --watch=false
+        run: npm run wp-env -- logs --watch=false

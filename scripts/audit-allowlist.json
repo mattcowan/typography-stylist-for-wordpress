@@ -1,0 +1,17 @@
+{
+	"comment": "High and critical npm advisories that scripts/audit-check.js lets pass in CI (#602). Each entry: id (the GHSA ID), package (the package npm reports it on), reason (why it does not affect the plugin, and what removes it), recheck (YYYY-MM-DD; from this date on the check fails until someone reads the advisory again and moves the date or removes the entry). Add an entry only for a development tool that does not ship in the plugin.",
+	"advisories": [
+		{
+			"id": "GHSA-wp8c-jm64-5g84",
+			"package": "parse5",
+			"reason": "Denial of service in an HTML parser. parse5 7 comes through jsdom 26 and jest-environment-jsdom 30, which run the Jest tests on files from this repository only. Nothing that ships in the plugin uses it. The fix (parse5 8.1.1) needs jsdom 31, and jest-environment-jsdom 30 needs jsdom 26: remove this entry when a jest-environment-jsdom release uses a fixed jsdom.",
+			"recheck": "2027-03-22"
+		},
+		{
+			"id": "GHSA-rwwr-mcmf-whxp",
+			"package": "plist",
+			"reason": "Uncontrolled recursion in a binary property-list parser. plist 4 comes through @guidepup/guidepup 0.41, which uses it only for the macOS VoiceOver preferences; the screen reader tests here use NVDA on Windows. Nothing that ships in the plugin uses it. The fix (plist 5.0.1) needs a @guidepup/guidepup release that depends on plist 5: remove this entry then.",
+			"recheck": "2027-03-22"
+		}
+	]
+}
