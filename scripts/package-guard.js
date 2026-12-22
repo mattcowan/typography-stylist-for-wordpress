@@ -13,8 +13,13 @@
  *
  * The release workflows package a fresh checkout, so for them every file is
  * tracked or built. scripts/package.js uses this to refuse the other case.
+ *
+ * It also lists the paths that ship (collectShipPaths()), so that
+ * scripts/package.js can refuse a symbolic link (#601).
  */
 const { execFileSync } = require( 'child_process' );
+const fs = require( 'fs' );
+const path = require( 'path' );
 const ignore = require( 'ignore' );
 
 /**
@@ -72,9 +77,52 @@ function findUnshippableFiles( files, tracked ) {
 	return files.filter( ( rel ) => ! tracked.has( rel ) && ! isBuildOutput( rel ) );
 }
 
+/**
+ * Every path under a folder that .distignore does not exclude, split into
+ * files and symbolic links (#601).
+ *
+ * A symbolic link (a Windows junction too) is neither a file nor a folder
+ * here. fs.copyFileSync() copies the file that a link points to, which can
+ * be outside the repository, and git tracks a link as a link, so the
+ * tracked-file check accepts it. scripts/package.js stops when this lists a
+ * link. A link at an excluded path is skipped like any excluded path: in a
+ * worktree, node_modules/ and vendor/ are often junctions. The target of a
+ * link is not read, so both the path and the folder form of its path are
+ * tested against .distignore, as for a folder.
+ *
+ * @param {string} rootDir The plugin root
+ * @param {Object} ig      An `ignore` instance that holds the .distignore rules
+ * @return {{files: string[], links: string[]}} Paths relative to rootDir, with forward slashes
+ */
+function collectShipPaths( rootDir, ig ) {
+	const files = [];
+	const links = [];
+	const walk = ( absDir, relBase ) => {
+		const entries = fs.readdirSync( absDir, { withFileTypes: true } );
+		for ( const entry of entries ) {
+			const rel = relBase ? `${ relBase }/${ entry.name }` : entry.name;
+			const excluded = ig.ignores( rel ) || ig.ignores( `${ rel }/` );
+			if ( entry.isSymbolicLink() ) {
+				if ( ! excluded ) {
+					links.push( rel );
+				}
+			} else if ( entry.isDirectory() ) {
+				if ( ! excluded ) {
+					walk( path.join( absDir, entry.name ), rel );
+				}
+			} else if ( ! ig.ignores( rel ) ) {
+				files.push( rel );
+			}
+		}
+	};
+	walk( rootDir, '' );
+	return { files, links };
+}
+
 module.exports = {
 	BUILD_OUTPUT_PATTERNS,
 	isBuildOutput,
 	listTrackedFiles,
 	findUnshippableFiles,
+	collectShipPaths,
 };

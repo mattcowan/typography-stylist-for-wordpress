@@ -17,13 +17,13 @@
  *
  * Run it from a git checkout: it stops when a file would ship that git does
  * not track and that is not in a build output path (scripts/package-guard.js,
- * #390).
+ * #390), and when a path that would ship is a symbolic link (#601).
  */
 const fs = require('fs');
 const path = require('path');
 const archiver = require('archiver');
 const ignore = require('ignore');
-const { listTrackedFiles, findUnshippableFiles } = require('./package-guard');
+const { listTrackedFiles, findUnshippableFiles, collectShipPaths } = require('./package-guard');
 
 const pluginSlug = 'typography-stylist';
 const rootDir = path.join(__dirname, '..');
@@ -89,8 +89,18 @@ if (missingBuilt.length > 0) {
 }
 
 // Every non-excluded file, before anything is cleaned or copied
-const shipFiles = [];
-collectTree(rootDir, '');
+const { files: shipFiles, links: shipLinks } = collectShipPaths(rootDir, ig);
+
+// Preflight: copying a symbolic link copies the file it points to, which can
+// be outside the repository. git tracks a link as a link, so the tracked-file
+// check below would accept it (#601). The WordPress.org deploy uses rsync,
+// which skips links; this zip must not differ from it.
+if (shipLinks.length > 0) {
+  console.error('Cannot package: these paths are symbolic links. The zip would contain the files that they point to:');
+  shipLinks.forEach(rel => console.error(`  - ${rel}`));
+  console.error('Replace each link with the file or folder itself, or exclude it in .distignore.');
+  process.exit(1);
+}
 
 // Preflight: a file that git does not track and that is not in a build output
 // path is local (a notes file, a helper script, a stale copy of a deleted folder),
@@ -157,26 +167,6 @@ archive.directory(distDir, pluginSlug, {
 });
 
 archive.finalize();
-
-/**
- * Recursively list everything under rootDir/relBase not excluded by
- * .distignore into shipFiles (paths relative to rootDir, forward slashes).
- */
-function collectTree(absDir, relBase) {
-  const entries = fs.readdirSync(absDir, { withFileTypes: true });
-  for (const entry of entries) {
-    const rel = relBase ? `${relBase}/${entry.name}` : entry.name;
-    if (entry.isDirectory()) {
-      // A directory is pruned if the path itself or the dir-form matches.
-      if (ig.ignores(rel) || ig.ignores(`${rel}/`)) {
-        continue;
-      }
-      collectTree(path.join(absDir, entry.name), rel);
-    } else if (!ig.ignores(rel)) {
-      shipFiles.push(rel);
-    }
-  }
-}
 
 /**
  * Copy one listed file into the staging dir, validating JS files on the way.
