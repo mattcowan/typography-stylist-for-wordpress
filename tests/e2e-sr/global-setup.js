@@ -14,6 +14,7 @@ require('dotenv').config();
 const dns = require('dns').promises;
 const net = require('net');
 const path = require('path');
+const { logIn } = require('../e2e/login');
 
 /** Loopback addresses: the only hosts where cleartext HTTP never leaves the machine. */
 function isLoopbackAddress(address) {
@@ -89,24 +90,23 @@ module.exports = async () => {
   const expectedOrigin = base.origin;
 
   const browser = await chromium.launch({ args: buildChromiumArgs(base.hostname, pinned) });
-  const page = await browser.newPage();
-  await page.goto(`${baseURL}/wp-login.php`);
-  // goto follows redirects. Do not type the password into a page that a
-  // redirect moved to another origin or downgraded to HTTP.
-  const landed = page.url();
-  if (new URL(landed).origin !== expectedOrigin) {
+  try {
+    const page = await browser.newPage();
+    await page.goto(`${baseURL}/wp-login.php`);
+    // goto follows redirects. Do not type the password into a page that a
+    // redirect moved to another origin or downgraded to HTTP.
+    const landed = page.url();
+    if (new URL(landed).origin !== expectedOrigin) {
+      throw new Error(`The login page redirected to a different origin (${landed}); expected ${expectedOrigin}.`);
+    }
+    await assertSafeBaseUrl(landed);
+    // The page after the login can be the admin email check instead of
+    // /wp-admin/ (#588). The login cookie is set there too; click nothing on it.
+    await logIn(page, { baseUrl: baseURL, username, password });
+    await page.context().storageState({ path: path.join(__dirname, 'auth.json') });
+  } finally {
     await browser.close();
-    throw new Error(`The login page redirected to a different origin (${landed}); expected ${expectedOrigin}.`);
   }
-  await assertSafeBaseUrl(landed);
-  await page.fill('#user_login', username);
-  await page.fill('#user_pass', password);
-  await Promise.all([
-    page.waitForURL(`${baseURL}/wp-admin/**`),
-    page.click('#wp-submit'),
-  ]);
-  await page.context().storageState({ path: path.join(__dirname, 'auth.json') });
-  await browser.close();
 };
 
 module.exports.isLoopbackAddress = isLoopbackAddress;
