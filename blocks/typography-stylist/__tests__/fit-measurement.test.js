@@ -174,7 +174,8 @@ describe('buildFitLineSizeProperties', () => {
 
 describe('useFitMeasurement: the probe renders the attributes the heading renders (#458)', () => {
 	// A style apply copies the style's values into the attributes, and a
-	// style with no weight gives fontWeight '400'. Under the style that copy
+	// style with no weight gave fontWeight '400' before #614 (blocks saved
+	// then still hold it). Under the style that copy
 	// does not render (buildEditorStyle(), save.js): the heading shows the
 	// theme's weight. The probe measured at 400 anyway, so in a theme with
 	// bold headings the lines were 5% to 8% wider than the box.

@@ -13,7 +13,8 @@
  *
  * A second cause, for the blocks under a paragraph style: a style apply
  * copies the style's values into the block attributes (fontWeight '400'
- * when the style sets no weight), and the measurement set those on its
+ * when the style sets no weight, until #614 made it ''; blocks saved before
+ * keep '400'), and the measurement set those on its
  * probe although only the class renders under a style. In a theme with bold
  * headings the probe measured at 400 and the lines rendered bold, 5% to 8%
  * past the box. The test makes the headings bold itself (HEADING_CSS), in

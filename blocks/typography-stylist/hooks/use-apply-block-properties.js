@@ -14,6 +14,17 @@ import { isInlineFontSize, sanitizeFontSizeSlider } from '../../../assets/js/fon
 const BLOCK_FONT_SIZE_SLIDER_DEFAULTS = { min: 16, preferred: 32, max: 64 };
 
 /**
+ * The Quick Feature Toggles' weight value for a block weight: no weight
+ * ('', or anything falsy) is the QFT's 'inherit' (#614).
+ *
+ * @param {*} weight Block weight.
+ * @return {*} The weight, or 'inherit'.
+ */
+export function toQftWeight(weight) {
+	return weight ? weight : 'inherit';
+}
+
+/**
  * Listen for the typost-apply-block-properties CustomEvent and apply its
  * properties to this block, or to the selection for a selection-scoped
  * paragraph style or QFT font variation settings.
@@ -109,7 +120,8 @@ export default function useApplyBlockProperties({
 							// No weight of its own (#411 review): placed at the
 							// weight the text renders at, '' kept when the font
 							// has it. A fontWeight in the event (a paragraph
-							// style always sends one) still wins below. When the
+							// style always sends one, '' for a style with no
+							// weight, #614) still wins below. When the
 							// block is not rendered, or the computed weight
 							// cannot be read, the lookup gives '' and the weight
 							// stays '': the safe result, as nothing is guessed.
@@ -225,14 +237,17 @@ export default function useApplyBlockProperties({
 				}
 				setAttributes(newAttrs);
 
-				// Sync QFT inline state so controls reflect the applied style
+				// Sync QFT inline state so controls reflect the applied style.
+				// No weight ('', a style with no weight since #614) is the
+				// QFT's 'inherit': its select has no '' option, and a font
+				// pick there would place '' at the font's first weight
 				if (props.fontId !== undefined) {
 					setInlineFontFamily(String(props.fontId));
 				}
 				if (newAttrs.fontWeight !== undefined) {
-					setInlineFontWeight(newAttrs.fontWeight);
+					setInlineFontWeight(toQftWeight(newAttrs.fontWeight));
 				} else if (props.fontWeight !== undefined) {
-					setInlineFontWeight(props.fontWeight);
+					setInlineFontWeight(toQftWeight(props.fontWeight));
 				}
 				if (props.letterSpacing !== undefined) {
 					setInlineLetterSpacing(props.letterSpacing);

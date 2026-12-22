@@ -148,10 +148,11 @@ export default function useFitMeasurement({
 		// the same test as buildEditorStyle() (editor-style.js). Under a
 		// paragraph style the attributes are a copy of the style's values,
 		// and only an override renders; the class renders the rest, and the
-		// probe has the class. A style with no weight leaves fontWeight '400'
-		// in the copy while the heading shows the theme's weight, so setting
-		// it here measured bold headings at 400 and their lines ran 5% to 8%
-		// past the box (#458).
+		// probe has the class. A style with no weight left fontWeight '400'
+		// in the copy before #614 (a block saved then holds it until the
+		// derived re-sync) while the heading shows the theme's weight, so
+		// setting it here measured bold headings at 400 and their lines ran
+		// 5% to 8% past the box (#458).
 		const renders = (key) => !p.styleOverrides || !!p.styleOverrides[key];
 		// fontId alone must resolve (save.js parity) — gating on the fontFamily
 		// string would measure the theme's inherited font instead.

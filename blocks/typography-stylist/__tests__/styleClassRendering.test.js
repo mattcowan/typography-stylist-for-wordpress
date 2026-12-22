@@ -71,15 +71,19 @@ describe('stylePropertyOverrides', () => {
 		expect(stylePropertyOverrides({ ...base, fontSize: 'inherit' }, styles[1].properties)).toEqual({ fontSize: true });
 	});
 
-	test('defaults match normalizeApplyProperties: missing weight is 400, missing features are none', () => {
-		expect(stylePropertyOverrides({ fontId: 2, fontWeight: '400', features: [] }, styles[2].properties)).toEqual({});
+	test('defaults match normalizeApplyProperties: missing weight is no weight, missing features are none', () => {
+		// '' is no weight, as normalizeApplyProperties() gives since #614; a
+		// 400 under a style with no weight renders 400, so it differs
+		expect(stylePropertyOverrides({ fontId: 2, fontWeight: '', features: [] }, styles[2].properties)).toEqual({});
+		expect(stylePropertyOverrides({ fontId: 2, fontWeight: '400', features: [] }, styles[2].properties)).toEqual({ fontWeight: true });
 		expect(stylePropertyOverrides({ fontId: 2, fontWeight: '700' }, styles[2].properties)).toEqual({ fontWeight: true });
 		expect(stylePropertyOverrides({ fontId: 5 }, styles[2].properties)).toEqual({ fontId: true });
 	});
 
 	test('features compare as sets and variation settings as strings', () => {
-		expect(stylePropertyOverrides({ fontId: 37, fontSize: '16', lineHeight: 1.6, features: ['liga', 'onum'] }, styles[0].properties)).toEqual({});
-		expect(stylePropertyOverrides({ fontId: 37, fontSize: '16', lineHeight: 1.6, features: ['liga'] }, styles[0].properties)).toEqual({ features: true });
+		// The block's copy of the style's weight 400 (no weight is not 400, #614)
+		expect(stylePropertyOverrides({ fontId: 37, fontWeight: '400', fontSize: '16', lineHeight: 1.6, features: ['liga', 'onum'] }, styles[0].properties)).toEqual({});
+		expect(stylePropertyOverrides({ fontId: 37, fontWeight: '400', fontSize: '16', lineHeight: 1.6, features: ['liga'] }, styles[0].properties)).toEqual({ features: true });
 		expect(stylePropertyOverrides({ fontVariationSettings: '"wght" 650' }, {})).toEqual({ fontVariationSettings: true });
 	});
 });

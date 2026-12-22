@@ -1478,9 +1478,15 @@
 		var styleFontId = styleProps.fontId || 0;
 		if (String(stateFontId) !== String(styleFontId)) return true;
 
-		// Compare fontWeight. Set on the text only (#278); unset counts as 400
-		var stateWeight = persistableFontWeight(state) || '400';
-		var styleWeight = styleProps.fontWeight || '400';
+		// Compare fontWeight. Set on the text only (#278). '' is no weight of
+		// its own, the same as a style without a weight, and 400 is a weight
+		// (#614): under a style with no weight, text set to 400 renders 400
+		// (an inline declaration beats the class), not the theme's weight. A
+		// provider that does not report explicitFontWeight reports the
+		// rendered weight, '400' for none, so for it unset still counts as 400.
+		var unsetWeight = state.explicitFontWeight === undefined ? '400' : '';
+		var stateWeight = persistableFontWeight(state) || unsetWeight;
+		var styleWeight = styleProps.fontWeight || unsetWeight;
 		if (stateWeight !== styleWeight) return true;
 
 		// Compare fontStyle ('' = inherit; 'normal' is a distinct forced-upright
@@ -2758,7 +2764,8 @@
 	 * The keys of readCoreBlockTypography() whose value differs from the
 	 * style's: what "Update Style" would change in the style (#452). An own
 	 * setting equal to the style's changes nothing, so the panel does not
-	 * offer the update for it.
+	 * offer the update for it. A style with no weight shows the theme's
+	 * weight, so an own weight of 400 differs from it (#614).
 	 *
 	 * @param {{state: Object, keys: string[]}} read       readCoreBlockTypography().
 	 * @param {Object}                          styleProps The style's resolved properties.
@@ -2770,7 +2777,7 @@
 		return ((read && read.keys) || []).filter(function (key) {
 			switch (key) {
 				case 'fontWeight':
-					return s.explicitFontWeight !== String(p.fontWeight || '400');
+					return s.explicitFontWeight !== String(p.fontWeight || '');
 				case 'fontStyle':
 					return s.explicitFontStyle !== (p.fontStyle || '');
 				case 'fontSize':
@@ -2925,11 +2932,20 @@
 	 * style. (An earlier revision excluded it because styles could not
 	 * express italic at all; that carve-out was the bug that silently
 	 * dropped italic from saved styles.)
+	 *
+	 * fontWeight IS normalized, to '' (no weight of its own, #614): a style
+	 * without a weight shows the theme's weight. It was '400', which the
+	 * Typography Stylist block stored: the class showed the theme's weight
+	 * (a bold heading stayed bold) while the sidebar said 400, and Detach
+	 * then wrote font-weight: 400. The block stores '' (save() writes no
+	 * font-weight for it, #412); the inline editor takes '' as '400' for its
+	 * popover state, as it took '400' (buildApplyEventState()), so the spans
+	 * it writes do not change.
 	 */
 	function normalizeApplyProperties(properties) {
 		var normalized = {
 			fontId: 0,
-			fontWeight: '400',
+			fontWeight: '',
 			fontStyle: '',
 			fontSize: 'inherit',
 			letterSpacing: 0,

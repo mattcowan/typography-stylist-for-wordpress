@@ -189,8 +189,22 @@ describe('coreBlockStyleDifferences', () => {
 		expect(coreBlockStyleDifferences(read, style)).toEqual(['lineHeight', 'textCase']);
 	});
 
-	test('a weight of 400 on a style with no weight is no difference', () => {
-		expect(coreBlockStyleDifferences(readCoreBlockTypography({ style: { typography: { fontWeight: '400' } } }), {})).toEqual([]);
+	// #614: a style with no weight shows the theme's weight, which is not
+	// 400 on a bold heading
+	test('a weight of 400 differs from a style with no weight, and not from a style with weight 400', () => {
+		const read = readCoreBlockTypography({ style: { typography: { fontWeight: '400' } } });
+		expect(coreBlockStyleDifferences(read, {})).toEqual(['fontWeight']);
+		expect(coreBlockStyleDifferences(read, { fontWeight: '' })).toEqual(['fontWeight']);
+		expect(coreBlockStyleDifferences(read, { fontWeight: '400' })).toEqual([]);
+		// After Update Style the style has the weight, so nothing differs
+		const plain = resolveStyleList([{ id: 1, name: 'Plain', properties: { letterSpacing: 20 } }]);
+		const updated = buildStyleUpdateProperties(buildCoreBlockStyleState(plain[0].properties, read.state), plain[0], plain, 'rem');
+		expect(updated.fontWeight).toBe('400');
+		expect(coreBlockStyleDifferences(read, updated)).toEqual([]);
+	});
+
+	test('a block with no weight of its own does not differ from a style with no weight', () => {
+		expect(coreBlockStyleDifferences(readCoreBlockTypography({ style: { typography: {} } }), {})).toEqual([]);
 	});
 
 	test('a fixed size on a responsive style differs', () => {
