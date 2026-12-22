@@ -28,8 +28,12 @@
 # new transitive dependency that an update adds.
 version: 2
 updates:
+  # tests/e2e/wp-env holds the wp-env version of the e2e job in ci.yml, in a
+  # package of its own (#399).
   - package-ecosystem: npm
-    directory: /
+    directories:
+      - /
+      - /tests/e2e/wp-env
     schedule:
       interval: weekly
     cooldown:

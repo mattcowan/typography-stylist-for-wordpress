@@ -1,0 +1,285 @@
+{
+	"auditReportVersion": 2,
+	"vulnerabilities": {
+		"body-parser": {
+			"name": "body-parser",
+			"severity": "high",
+			"isDirect": false,
+			"via": [
+				{
+					"source": 1243074,
+					"name": "body-parser",
+					"dependency": "body-parser",
+					"title": "body-parser vulnerable to Denial of Service via trailing bytes after a compressed request body",
+					"url": "https://github.com/advisories/GHSA-27r3-jxmh-p828",
+					"severity": "high",
+					"cwe": [
+						"CWE-248"
+					],
+					"cvss": {
+						"score": 7.5,
+						"vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
+					},
+					"range": ">=2.0.0 <2.4.0"
+				}
+			],
+			"effects": [],
+			"range": "2.0.0 - 2.3.0",
+			"nodes": [
+				"node_modules/body-parser"
+			],
+			"fixAvailable": true
+		},
+		"ws": {
+			"name": "ws",
+			"severity": "high",
+			"isDirect": false,
+			"via": [
+				{
+					"source": 1251031,
+					"name": "ws",
+					"dependency": "ws",
+					"title": "ws: Memory exhaustion DoS via unbounded automatic pong responses",
+					"url": "https://github.com/advisories/GHSA-37g9-w4hg-h9qr",
+					"severity": "high",
+					"cwe": [
+						"CWE-400",
+						"CWE-770"
+					],
+					"cvss": {
+						"score": 7.5,
+						"vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
+					},
+					"range": ">=7.0.0 <7.5.14"
+				}
+			],
+			"effects": [],
+			"range": "7.0.0 - 7.5.13",
+			"nodes": [
+				"node_modules/webpack-bundle-analyzer/node_modules/ws"
+			],
+			"fixAvailable": true
+		},
+		"parse5": {
+			"name": "parse5",
+			"severity": "high",
+			"isDirect": false,
+			"via": [
+				{
+					"source": 1253787,
+					"name": "parse5",
+					"dependency": "parse5",
+					"title": "parse5: denial of service through incorrect low-surrogate pairing",
+					"url": "https://github.com/advisories/GHSA-wp8c-jm64-5g84",
+					"severity": "high",
+					"cwe": [
+						"CWE-248"
+					],
+					"cvss": {
+						"score": 7.5,
+						"vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
+					},
+					"range": ">=7.0.0 <8.1.1"
+				}
+			],
+			"effects": [
+				"@types/jsdom",
+				"jsdom"
+			],
+			"range": "7.0.0 - 8.1.0",
+			"nodes": [
+				"node_modules/parse5"
+			],
+			"fixAvailable": {
+				"name": "jest-environment-jsdom",
+				"version": "30.4.1",
+				"isSemVerMajor": true
+			}
+		},
+		"jsdom": {
+			"name": "jsdom",
+			"severity": "high",
+			"isDirect": false,
+			"via": [
+				"parse5"
+			],
+			"effects": [
+				"jest-environment-jsdom"
+			],
+			"range": "20.0.0 - 27.0.0",
+			"nodes": [
+				"node_modules/jsdom"
+			],
+			"fixAvailable": {
+				"name": "jest-environment-jsdom",
+				"version": "30.4.1",
+				"isSemVerMajor": true
+			}
+		},
+		"@types/jsdom": {
+			"name": "@types/jsdom",
+			"severity": "high",
+			"isDirect": false,
+			"via": [
+				"parse5"
+			],
+			"effects": [
+				"jest-environment-jsdom"
+			],
+			"range": "20.0.0 - 28.0.1",
+			"nodes": [
+				"node_modules/@types/jsdom"
+			],
+			"fixAvailable": {
+				"name": "jest-environment-jsdom",
+				"version": "30.4.1",
+				"isSemVerMajor": true
+			}
+		},
+		"jest-environment-jsdom": {
+			"name": "jest-environment-jsdom",
+			"severity": "high",
+			"isDirect": true,
+			"via": [
+				"@types/jsdom",
+				"jsdom"
+			],
+			"effects": [],
+			"range": ">=29.0.0-alpha.0",
+			"nodes": [
+				"node_modules/jest-environment-jsdom"
+			],
+			"fixAvailable": {
+				"name": "jest-environment-jsdom",
+				"version": "30.4.1",
+				"isSemVerMajor": true
+			}
+		},
+		"plist": {
+			"name": "plist",
+			"severity": "high",
+			"isDirect": false,
+			"via": [
+				{
+					"source": 1253785,
+					"name": "plist",
+					"dependency": "plist",
+					"title": "plist has uncontrolled recursion in its binary property-list parser",
+					"url": "https://github.com/advisories/GHSA-rwwr-mcmf-whxp",
+					"severity": "high",
+					"cwe": [
+						"CWE-674"
+					],
+					"cvss": {
+						"score": 7.5,
+						"vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
+					},
+					"range": "<5.0.1"
+				}
+			],
+			"effects": [
+				"@guidepup/guidepup"
+			],
+			"range": "<5.0.1",
+			"nodes": [
+				"node_modules/plist"
+			],
+			"fixAvailable": {
+				"name": "@guidepup/guidepup",
+				"version": "0.29.2",
+				"isSemVerMajor": true
+			}
+		},
+		"@guidepup/guidepup": {
+			"name": "@guidepup/guidepup",
+			"severity": "high",
+			"isDirect": true,
+			"via": [
+				"plist"
+			],
+			"effects": [
+				"@guidepup/playwright"
+			],
+			"range": ">=0.30.0",
+			"nodes": [
+				"node_modules/@guidepup/guidepup"
+			],
+			"fixAvailable": {
+				"name": "@guidepup/guidepup",
+				"version": "0.29.2",
+				"isSemVerMajor": true
+			}
+		},
+		"@guidepup/playwright": {
+			"name": "@guidepup/playwright",
+			"severity": "high",
+			"isDirect": true,
+			"via": [
+				"@guidepup/guidepup"
+			],
+			"effects": [],
+			"range": ">=0.19.0",
+			"nodes": [
+				"node_modules/@guidepup/playwright"
+			],
+			"fixAvailable": {
+				"name": "@guidepup/playwright",
+				"version": "0.18.0",
+				"isSemVerMajor": true
+			}
+		},
+		"smol-toml": {
+			"name": "smol-toml",
+			"severity": "moderate",
+			"isDirect": false,
+			"via": [
+				{
+					"source": 1241205,
+					"name": "smol-toml",
+					"dependency": "smol-toml",
+					"title": "smol-toml: Quadratic-time parse() from parseKey rescanning to end of document on each key line",
+					"url": "https://github.com/advisories/GHSA-r4xh-jqrq-34v2",
+					"severity": "moderate",
+					"cwe": [
+						"CWE-407"
+					],
+					"cvss": {
+						"score": 5.3,
+						"vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L"
+					},
+					"range": "<=1.8.0"
+				}
+			],
+			"effects": [
+				"markdownlint-cli"
+			],
+			"range": "<=1.8.0",
+			"nodes": [
+				"node_modules/smol-toml"
+			],
+			"fixAvailable": {
+				"name": "@wordpress/scripts",
+				"version": "35.0.0",
+				"isSemVerMajor": true
+			}
+		}
+	},
+	"metadata": {
+		"vulnerabilities": {
+			"info": 0,
+			"low": 0,
+			"moderate": 1,
+			"high": 9,
+			"critical": 0,
+			"total": 10
+		},
+		"dependencies": {
+			"prod": 1,
+			"dev": 1762,
+			"optional": 35,
+			"peer": 42,
+			"peerOptional": 0,
+			"total": 1762
+		}
+	}
+}

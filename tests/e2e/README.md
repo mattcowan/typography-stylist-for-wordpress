@@ -480,7 +480,8 @@ The suite does not need a local development site. It runs against any WordPress 
 
 ```bash
 npm run build                       # wp-env serves the minified assets
-npx @wordpress/env start            # http://localhost:8888, admin / password
+npm ci --ignore-scripts --prefix tests/e2e/wp-env   # once: installs wp-env
+npm run wp-env -- start             # http://localhost:8888, admin / password
 WP_BASE_URL=http://localhost:8888 WP_USERNAME=admin WP_PASSWORD=password npm run test:e2e
 ```
 
@@ -503,6 +504,11 @@ The **CI** workflow (`.github/workflows/ci.yml`, job "E2E (stable
 WordPress)", #373) runs the same suite in wp-env with the stable WordPress
 on each pull request to `main`, on each push to `main`, and on manual runs.
 A failed test fails the pull request.
+
+wp-env has its own package and lockfile in `tests/e2e/wp-env/` (#399), so
+the main `npm ci` does not install its 380 packages. `npm run wp-env`, from
+the plugin root, runs that copy, and the CI job uses the same one. The
+weekly Compatibility workflow installs the latest version instead.
 
 wp-env turns on `SCRIPT_DEBUG`, so the editor runs React's development
 build, which mounts each component, unmounts it and mounts it again in
