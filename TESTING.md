@@ -53,7 +53,7 @@ npm run test:php                                  # all PHPUnit tests
 vendor/bin/phpunit tests/Unit/SafeStyleCssTest.php   # one file
 ```
 
-Some tests need real WordPress files: the HTML API (WordPress 6.9 or later) for the GREP and nested styles tests, and the block parser for the synced pattern test. Set the environment variable `TYPOST_WP_DIR` to the root of a WordPress installation or checkout. Without it, these tests are skipped. In CI, the "PHP tests" job fetches these files from WordPress 6.9 and runs `vendor/bin/phpunit --fail-on-skipped`, so a skipped test fails the job.
+Some tests need real WordPress files: the HTML API (WordPress 6.9 or later) for the GREP and nested styles tests, and the block parser for the synced pattern tests (`SyncedPatternContentParityTest` and one case of `ParagraphStylesFrontendCssTest`). Set the environment variable `TYPOST_WP_DIR` to the root of a WordPress installation or checkout. Without it, these tests are skipped. In CI, the "PHP tests" job fetches these files from WordPress 6.9 and runs `vendor/bin/phpunit --fail-on-skipped`, so a skipped test fails the job.
 
 ## End-to-end tests (`tests/e2e/`)
 

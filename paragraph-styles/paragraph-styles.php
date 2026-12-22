@@ -2442,17 +2442,22 @@ final class Typost_Paragraph_Styles {
 	 * can print a rule no widget on the page uses. A block theme renders its
 	 * widgets before wp_head, where the render_block collector sees them.
 	 *
+	 * The synced patterns of each piece are read from that piece alone, as
+	 * WordPress renders it: the block parser reads all that follows a
+	 * closing delimiter with no opening one as plain HTML, so a stray one in
+	 * the post would otherwise hide the patterns of the widgets after it.
+	 *
 	 * @return string[]
 	 */
 	private function get_page_style_refs() {
-		$content = '';
+		$pieces = array();
 		// A page that lists posts prints every style (page_lists_posts()),
 		// so only a singular page's own post needs reading.
 		$post = is_singular() ? get_queried_object() : null;
 		if ( is_object( $post ) ) {
 			foreach ( array( 'post_content', 'post_excerpt' ) as $field ) {
 				if ( isset( $post->$field ) && is_string( $post->$field ) ) {
-					$content .= "\n" . $post->$field;
+					$pieces[] = $post->$field;
 				}
 			}
 		}
@@ -2461,27 +2466,30 @@ final class Typost_Paragraph_Styles {
 			$widgets = get_option( 'widget_block', array() );
 			foreach ( is_array( $widgets ) ? $widgets : array() as $widget ) {
 				if ( is_array( $widget ) && isset( $widget['content'] ) && is_string( $widget['content'] ) ) {
-					$content .= "\n" . $widget['content'];
+					$pieces[] = $widget['content'];
 				}
 			}
 		}
 
-		if ( '' === $content ) {
-			return array();
+		$content = '';
+		$visited = array();
+		foreach ( $pieces as $piece ) {
+			$content .= "\n" . $piece . $this->get_synced_pattern_content( $piece, $visited );
 		}
-
-		$visited  = array();
-		$content .= $this->get_synced_pattern_content( $content, $visited );
 		return $this->style_refs_from_content( $content );
 	}
 
 	/**
 	 * The saved content of every synced pattern that content references.
 	 *
-	 * A synced pattern is saved as `<!-- wp:block {"ref":N} /-->` only. Core
-	 * reads patterns the same way for the editor kit scan; that helper is
-	 * private, and this module uses core's public API only. Block comment
-	 * attributes escape `<` and `>`, so the attribute JSON holds no `>`.
+	 * A synced pattern is saved as `<!-- wp:block {"ref":N} /-->` only. The
+	 * content is parsed with parse_blocks(), and the block's own `ref`
+	 * attribute is read, as WordPress does when it renders the block
+	 * (render_block_core_block()): `wp:block` and `wp:core/block`, a ref
+	 * saved as a number or a string, and never a `ref` key inside another
+	 * attribute. Core reads patterns the same way for its font scans; that
+	 * reader is private, and this module uses core's public API only, so
+	 * this is a copy of it (docs/twins.md row 44).
 	 *
 	 * @param string $content Block content.
 	 * @param array  $visited Pattern ids already read (by reference), so a
@@ -2490,16 +2498,16 @@ final class Typost_Paragraph_Styles {
 	 * @return string The patterns' content, newline-separated ('' if none).
 	 */
 	private function get_synced_pattern_content( $content, array &$visited, $depth = 0 ) {
-		if ( $depth > 5 || false === strpos( $content, 'wp:block ' ) ) {
-			return '';
-		}
-		if ( ! preg_match_all( '/<!--\s+wp:block\s+\{[^>]*?"ref":(\d+)/', $content, $matches ) ) {
+		if ( $depth > 5 || ! self::may_hold_synced_pattern( $content ) || ! function_exists( 'parse_blocks' ) ) {
 			return '';
 		}
 
+		$refs = array();
+		self::collect_synced_pattern_refs( parse_blocks( $content ), $refs );
+
 		$out = '';
-		foreach ( array_unique( array_map( 'intval', $matches[1] ) ) as $ref ) {
-			if ( $ref <= 0 || isset( $visited[ $ref ] ) ) {
+		foreach ( $refs as $ref ) {
+			if ( isset( $visited[ $ref ] ) ) {
 				continue;
 			}
 			$visited[ $ref ] = true;
@@ -2511,6 +2519,53 @@ final class Typost_Paragraph_Styles {
 			$out .= $this->get_synced_pattern_content( $pattern->post_content, $visited, $depth + 1 );
 		}
 		return $out;
+	}
+
+	/**
+	 * Whether content can hold a synced pattern block, before it is parsed.
+	 *
+	 * A cheap check, so that content with no pattern is not parsed: the
+	 * frontend runs this on each page view. The block parser reads
+	 * a delimiter only when white space follows the block name, so
+	 * `wp:block` or `wp:core/block` without it is no pattern; this also
+	 * skips a block whose name only starts with "block" (`wp:blocks/…`).
+	 * The strpos() calls first, as most content names neither.
+	 *
+	 * @param mixed $content Block content.
+	 * @return bool
+	 */
+	private static function may_hold_synced_pattern( $content ) {
+		if ( ! is_string( $content ) || ( false === strpos( $content, 'wp:block' ) && false === strpos( $content, 'wp:core/block' ) ) ) {
+			return false;
+		}
+		return 1 === preg_match( '/wp:(?:core\/)?block\s/', $content );
+	}
+
+	/**
+	 * Collect the `ref` ids of core/block (synced pattern) blocks, nested
+	 * blocks included, in document order.
+	 *
+	 * The parser names `wp:block` and `wp:core/block` both core/block. The
+	 * `ref` is the block's own attribute (a `ref` key inside another
+	 * attribute is not it), taken when WordPress renders it: the block
+	 * type's schema (`"type": "number"`) keeps only a numeric value
+	 * (rest_validate_number_value_from_schema() uses is_numeric(), so
+	 * "5" passes), and get_post() reads it as an integer above 0. So 5,
+	 * "5" and 5.0 are pattern 5; -5, "5x" and true are no pattern.
+	 *
+	 * @param array $blocks Parsed blocks.
+	 * @param array $refs   Positive pattern ids (by reference).
+	 */
+	private static function collect_synced_pattern_refs( $blocks, array &$refs ) {
+		foreach ( (array) $blocks as $block ) {
+			if ( isset( $block['blockName'], $block['attrs']['ref'] ) && 'core/block' === $block['blockName']
+				&& is_numeric( $block['attrs']['ref'] ) && (int) $block['attrs']['ref'] > 0 ) {
+				$refs[] = (int) $block['attrs']['ref'];
+			}
+			if ( ! empty( $block['innerBlocks'] ) ) {
+				self::collect_synced_pattern_refs( $block['innerBlocks'], $refs );
+			}
+		}
 	}
 
 	/**
