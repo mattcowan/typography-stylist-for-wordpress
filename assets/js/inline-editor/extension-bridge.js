@@ -438,10 +438,12 @@ function createInsertContentHandler(self, formatType) {
  */
 function createPanelClosedHandler(self) {
     return function(src, info) {
-        // Mount guard: doAction() runs the callbacks it listed when the
-        // action started, so a callback removed during the action (its
-        // instance unmounted) still runs, and would otherwise fire
-        // typost_inline_modal_opened with stale state.
+        // Mount guard: an unmounted instance must not fire
+        // typost_inline_modal_opened with stale state. Before #394,
+        // doAction() also ran a callback that was removed during the
+        // action (its instance unmounted); the shared registry skips it
+        // now, but a registry that another script installed first can
+        // still run it, so the test stays.
         if (!self._isMounted || src !== 'inline') {
             return;
         }

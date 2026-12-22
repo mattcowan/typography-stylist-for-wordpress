@@ -8,7 +8,7 @@
 const { resolveApplyEventChanges, buildApplyEventState, resolveInsertRange, createStateProviderFilter, createPanelClosedHandler } = require('../inline-editor/extension-bridge.js');
 const { resolveConvertTagName, buildPartialConvertContent, scheduleConvertFallback } = require('../inline-editor/convert-to-block.js');
 const { findStyledSpanInContent, readSpanFeatures } = require('../inline-editor/span-reading.js');
-const { createHookRegistry } = require('../inline-editor/hook-registry.js');
+const { createHookRegistry } = require('../hook-registry.js');
 const { groupFeatures, getCategoryTitle, getFilteredWeightOptions, buildFeaturePreviewStyle } = require('../inline-editor/feature-options.js');
 const { findBlockTextElement, getBlockInheritedWeight } = require('../inline-editor/block-dom.js');
 const { escapeAttribute } = require('../inline-editor/sanitize.js');

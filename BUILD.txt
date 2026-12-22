@@ -135,6 +135,7 @@ Source:  assets/js/font-size-units.js
 Source:  assets/js/font-variation-settings.js
 Source:  assets/js/font-weights.js
 Source:  assets/js/hook-container.js
+Source:  assets/js/hook-registry.js
 Source:  assets/js/inline-apply-rules.js
 Source:  assets/js/modal-drag-resize.js
 Source:  assets/js/new-block-tag.js
@@ -169,6 +170,7 @@ Source:  assets/js/font-size-units.js
 Source:  assets/js/font-variation-settings.js
 Source:  assets/js/font-weights.js
 Source:  assets/js/hook-container.js
+Source:  assets/js/hook-registry.js
 Source:  assets/js/inline-apply-rules.js
 Source:  assets/js/modal-drag-resize.js
 Source:  assets/js/new-block-tag.js

@@ -29,6 +29,7 @@ import {  } from '@wordpress/rich-text';
 import { parseInlineStylesAtCursor, getFilteredWeightOptions as getFilteredWeightOptionsUtil, getClosestWeight as getClosestWeightUtil, ALL_WEIGHT_OPTIONS, filterFeaturesByVisibility, unwrapFitLines, installModalFocusGuard, resolveScreenReaderClassControl, normalizeHang, buildFitLinePreviews, parseFixedFontSize, resolveFontSizeUnit, pxToRem, resolveStyleFontSizeUnit, getNewFontSizeUnit } from './utils';
 import { buildFontOptions, resolveFontIdFromFamily } from '../../assets/js/font-options.js';
 import { hookContainerRef } from '../../assets/js/hook-container.js';
+import { installHookRegistry } from '../../assets/js/hook-registry.js';
 import renderQuickFeatureToggles from './components/quick-feature-toggles';
 import renderHelpPanel from './components/inspector/help-panel';
 import renderFontFamilyPanel from './components/inspector/font-family-panel';
@@ -79,52 +80,14 @@ import StripStylesButton from './strip-styles/strip-styles-button';
 installModalFocusGuard();
 
 /**
- * Typography Stylist Hook System
- *
- * Lightweight action/filter system for extension plugins.
- * Duplicated from block-editor.js due to separate build pipelines.
+ * Typography Stylist Hook System (assets/js/hook-registry.js, shared with
+ * the inline editor's build, #394). One registry per page: when the inline
+ * editor's script loaded first, its registry, with the callbacks that
+ * extensions added to it, stays.
  *
  * @since 2.0.0
  */
-window.typostHooks = window.typostHooks || {
-	_actions: {},
-	_filters: {},
-	addAction: function(name, callback, priority) {
-		priority = priority || 10;
-		this._actions[name] = this._actions[name] || [];
-		this._actions[name].push({ callback: callback, priority: priority });
-		this._actions[name].sort(function(a, b) { return a.priority - b.priority; });
-	},
-	doAction: function(name) {
-		var args = Array.prototype.slice.call(arguments, 1);
-		(this._actions[name] || []).forEach(function(h) { h.callback.apply(null, args); });
-	},
-	addFilter: function(name, callback, priority) {
-		priority = priority || 10;
-		this._filters[name] = this._filters[name] || [];
-		this._filters[name].push({ callback: callback, priority: priority });
-		this._filters[name].sort(function(a, b) { return a.priority - b.priority; });
-	},
-	applyFilters: function(name, value) {
-		var args = Array.prototype.slice.call(arguments, 1);
-		(this._filters[name] || []).forEach(function(h) {
-			args[0] = h.callback.apply(null, args);
-		});
-		return args[0];
-	},
-	removeAction: function(name, callback) {
-		if (!this._actions[name]) return;
-		this._actions[name] = this._actions[name].filter(function(h) {
-			return h.callback !== callback;
-		});
-	},
-	removeFilter: function(name, callback) {
-		if (!this._filters[name]) return;
-		this._filters[name] = this._filters[name].filter(function(h) {
-			return h.callback !== callback;
-		});
-	}
-};
+installHookRegistry(window);
 
 /**
  * Toolbar icon: a swash "T" — the launcher for this block's Quick Feature

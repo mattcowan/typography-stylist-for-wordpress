@@ -17,7 +17,7 @@
 const React = require('react');
 const { createRoot } = require('react-dom/client');
 const { act } = require('react');
-const { createHookRegistry } = require('../inline-editor/hook-registry.js');
+const { createHookRegistry } = require('../hook-registry.js');
 const { createExtensionListeners, attachExtensionListeners, detachExtensionListeners } = require('../inline-editor/extension-listeners.js');
 
 const HOOK_NAMES = {
