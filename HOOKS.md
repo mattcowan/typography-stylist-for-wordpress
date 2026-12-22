@@ -595,7 +595,7 @@ You can also set the custom property `--typost-plain: 1` in your own CSS. The pr
 
 ### The `window.typostHooks` System
 
-Typography Stylist provides a lightweight action/filter system on `window.typostHooks` that mirrors WordPress PHP hooks. It is available in both the inline editor (block-editor.js) and the Typography Stylist block (edit.js).
+Typography Stylist provides a lightweight action/filter system on `window.typostHooks` that mirrors WordPress PHP hooks. It is available in both the inline editor (block-editor.js) and the Typography Stylist block (edit.js). The page has one registry: the editor script that loads first installs it, and the other script keeps it, with the callbacks that you added to it.
 
 ```javascript
 // Actions — execute callbacks, no return value
@@ -612,7 +612,7 @@ window.typostHooks.removeFilter(hookName, callback);
 **Parameters:**
 - `hookName` (string) — The hook name to register or fire/remove
 - `callback` (function) — The function to execute. Must be a named or stored reference for removal
-- `priority` (number, optional) — Execution order, lower runs first (default: 10)
+- `priority` (number, optional) — Execution order, lower runs first (default: 10). Callbacks with the same priority run in the order you added them. `0` counts as the default, 10.
 
 **Removing hooks:** To remove a callback, you must pass the same function reference that was used when adding it. Anonymous functions cannot be removed — store the callback in a variable first:
 
@@ -629,6 +629,12 @@ window.typostHooks.addFilter('typost_current_editor_state', myFilter, 10);
 // Later, to clean up:
 window.typostHooks.removeFilter('typost_current_editor_state', myFilter);
 ```
+
+**Changing a hook during its call** (*since 2.5.0*): each `doAction()` and `applyFilters()` call runs the callbacks that the hook has when the call starts.
+- A callback that an earlier callback of the same call removes does not run in that call.
+- A callback that you add during the call runs from the next call.
+
+Every other callback runs one time. Before 2.5.0, a removed callback still ran in that call, and a callback added with a lower priority than the callback that was running made one callback run two times and another not run.
 
 **Container lifecycle:** Each hook point renders a `<div class="typost-hook-point" data-hook="...">` and fires its action **once per container mount** — actions do not re-fire on ordinary editor re-renders, so render your UI once and manage its own state from there. The **font-dependent hook points** (`typost_weight_control`, `typost_inline_after_font_controls`, `typost_qft_after_font_controls`, `typost_inspector_after_font_weight`) are keyed to the active font: when the font changes, the old container (and everything you rendered into it) is destroyed, a fresh container mounts, and the action fires again with the new state. Don't cache references to these containers across font changes.
 

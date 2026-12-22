@@ -22,7 +22,7 @@
  * span lost its data-style-id and the change was lost.
  */
 
-const { createHookRegistry } = require('../inline-editor/hook-registry.js');
+const { createHookRegistry } = require('../hook-registry.js');
 const { createPanelClosedHandler, createApplyBlockPropertiesHandler, createInsertContentHandler } = require('../inline-editor/extension-bridge.js');
 
 const FORMAT = 'typost/features';

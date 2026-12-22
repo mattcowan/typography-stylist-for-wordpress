@@ -7,6 +7,9 @@ https://github.com/mattcowan/typography-stylist-for-wordpress/releases
 
 == Changelog ==
 
+= 2.5.0 =
+* **Changed for extension code: when a callback removes another callback of the same `window.typostHooks` hook while the hook runs, the removed callback does not run in that call.** A callback that is added while its hook runs starts to run at the next call of the hook. All other callbacks run one time, in the order of their priority. Before, a removed callback still ran in that call, and a callback added with a lower priority made one callback run two times and another callback not run. The inline editor and the Typography Stylist block now use one copy of the `window.typostHooks` code (#394).
+
 = 2.4.2 =
 * **Changed: the Glyphs Panel reads font files with opentype.js 2.0.2 (was 1.3.4).** The file in glyphs-panel/assets/js/vendor/ is dist/opentype.min.js of the npm release, unchanged. The panel shows the same characters, glyph names, OpenType features and variable font axes as before. opentype.js 2.x gives the glyphs of a CID-keyed CFF font made-up names such as cid00001; the panel does not show these, as it did not show the gid names of 1.3.4 (#603).
 * **Fixed: the Glyphs Panel stops reading a font file after 30 seconds.** The panel reads a font in a web worker. Before, when the 30 seconds ended, it read the same file again in the editor page, which stopped the editor from responding for that time, and the worker kept running. Now the worker stops, the font does not open, and the panel says: "Reading the font file took more than 30 seconds, so it was stopped. The file may be very large or damaged." "Try again" reads it again. The worker reads one font at a time, and each font gets its own 30 seconds from when the worker starts on it. When the worker reports an error, the next font gets a new worker. The message is translated into French and Spanish (#599).
