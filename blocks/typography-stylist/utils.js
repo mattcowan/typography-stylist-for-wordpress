@@ -6,7 +6,7 @@
  */
 
 import { resolveFontSizeUnit, formatFontSizeLength, parseFixedFontSize, pxToRem, resolveStyleFontSizeUnit, resolveSpanFontSizeUnit, getNewFontSizeUnit, getResponsiveZoomNotice, buildResponsiveClamp as buildResponsiveClampForUnit, buildInlineFontSizeValue, buildInlineFontSizeAttributes, isInlineFontSize, sanitizeFontSizeSlider } from '../../assets/js/font-size-units.js';
-import { resolveSpanStoredFontWeight } from '../../assets/js/inline-apply-rules.js';
+import { resolveSpanStoredFontWeight, isValidFontSizeRange } from '../../assets/js/inline-apply-rules.js';
 import { TEXT_CASE_VALUES, CASE_DATA_ATTRIBUTES, CASE_CSS_PROPERTIES, normalizeTextCase, isSmallCapsCase, caseDeclarations, caseStyleObject, buildInlineCaseAttributes } from '../../assets/js/text-case.js';
 import { buildTextOffsetMap, buildBreakOffsetMap } from '../../assets/js/text-offsets.js';
 import { filterToolbarButtons } from '../../assets/js/toolbar-buttons.js';
@@ -2090,17 +2090,20 @@ export { resolveQftInsertionRange, resolveQftApplyRange, resolveBlockSelectionRa
 export { filterToolbarButtons };
 
 /**
- * Checks if font size values are in valid order
- * Does not adjust values - only returns true/false
+ * Checks if font size values are in valid order (min <= preferred <= max).
+ * Does not adjust values - only returns true/false.
  *
- * @param {number} min - Minimum font size
- * @param {number} preferred - Preferred font size
- * @param {number} max - Maximum font size
+ * One function for both editors (#393): it lives in
+ * assets/js/inline-apply-rules.js and is exported here again under the same
+ * name. It compares the values as numbers, and treats a value that is not a
+ * number as valid.
+ *
+ * @param {number|string} min - Minimum font size
+ * @param {number|string} preferred - Preferred font size
+ * @param {number|string} max - Maximum font size
  * @return {boolean} True if min <= preferred <= max
  */
-export function isValidFontSizeRange(min, preferred, max) {
-	return min <= preferred && preferred <= max;
-}
+export { isValidFontSizeRange };
 
 /**
  * Debounce function - delays function execution until after delay milliseconds
