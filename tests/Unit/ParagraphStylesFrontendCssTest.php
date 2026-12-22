@@ -10,6 +10,7 @@
 namespace TypographyStylist\Tests\Unit;
 
 use TypographyStylist\Tests\TestCase;
+use TypographyStylist\Tests\Support\BlockParser;
 use Brain\Monkey\Functions;
 use Brain\Monkey\Filters;
 
@@ -46,6 +47,8 @@ class ParagraphStylesFrontendCssTest extends TestCase {
         }
         Functions\when('get_transient')->justReturn(false);
         Functions\when('set_transient')->justReturn(true);
+        // Synced patterns are read with parse_blocks() (#392)
+        Functions\when('parse_blocks')->alias([self::class, 'fakeParseBlocks']);
         Functions\when('wp_is_block_theme')->alias(function () {
             return $this->blockTheme;
         });
@@ -58,6 +61,31 @@ class ParagraphStylesFrontendCssTest extends TestCase {
 
         $reflection = new \ReflectionClass(\Typost_Paragraph_Styles::class);
         return $reflection->newInstanceWithoutConstructor();
+    }
+
+    /**
+     * Enough of parse_blocks() for these tests: each void core/block
+     * comment (`wp:block` or `wp:core/block`), with its attributes decoded.
+     * SyncedPatternContentParityTest runs the module's reader on the real
+     * parser, as does realParser() here.
+     */
+    public static function fakeParseBlocks($content) {
+        $blocks = [];
+        if (preg_match_all('/<!--\s+wp:(?:core\/)?block\s+(\{.*?\})\s+\/-->/s', (string) $content, $m)) {
+            foreach ($m[1] as $json) {
+                $attrs = json_decode($json, true);
+                $blocks[] = ['blockName' => 'core/block', 'attrs' => is_array($attrs) ? $attrs : [], 'innerBlocks' => []];
+            }
+        }
+        return $blocks;
+    }
+
+    /** Run parse_blocks() on WordPress's parser, or skip without TYPOST_WP_DIR. */
+    private function realParser() {
+        if (!BlockParser::load()) {
+            $this->markTestSkipped('Set TYPOST_WP_DIR to a WordPress checkout with wp-includes/class-wp-block-parser.php to run this test.');
+        }
+        Functions\when('parse_blocks')->alias([BlockParser::class, 'parse']);
     }
 
     private function singular($content) {
@@ -221,6 +249,51 @@ class ParagraphStylesFrontendCssTest extends TestCase {
         $this->singular('<!-- wp:block {"ref":12} /-->');
         Functions\when('get_post')->justReturn((object) ['post_type' => 'post', 'post_content' => '<span data-style-id="5">x</span>']);
         $this->assertSame('', $this->head($this->freshInstance()));
+    }
+
+    /** get_post() returns pattern 77, which uses style 5. */
+    private function patternThatUsesStyle5() {
+        Functions\when('get_post')->alias(function ($id) {
+            return 77 === $id ? (object) ['post_type' => 'wp_block', 'post_content' => '<span data-style-id="5">x</span>'] : null;
+        });
+    }
+
+    public function test_a_synced_pattern_ref_saved_as_a_string_is_scanned() {
+        // #392: hand-written, imported or REST content; WordPress renders it
+        $this->singular('<!-- wp:block {"ref":"77"} /-->');
+        $this->patternThatUsesStyle5();
+        $this->assertSame(['5'], $this->printedIds($this->head($this->freshInstance())));
+    }
+
+    public function test_a_synced_pattern_with_the_namespaced_block_name_is_scanned() {
+        $this->singular('<!-- wp:core/block {"ref":77} /-->');
+        $this->patternThatUsesStyle5();
+        $this->assertSame(['5'], $this->printedIds($this->head($this->freshInstance())));
+    }
+
+    public function test_a_stray_closing_delimiter_in_the_post_does_not_hide_a_widget_pattern() {
+        // The parser reads the rest of the post as plain HTML; WordPress
+        // renders each widget on its own, so the widget's pattern renders.
+        $this->singular('<!-- /wp:group --><p>post</p>');
+        $this->widgets = [2 => ['content' => '<!-- wp:block {"ref":77} /-->']];
+        $this->patternThatUsesStyle5();
+        $module = $this->freshInstance();
+        $this->realParser();
+        $this->assertSame(['5'], $this->printedIds($this->head($module)));
+    }
+
+    public function test_content_with_no_synced_pattern_is_not_parsed() {
+        // The scan runs on each page view: no parse without a pattern block
+        $this->singular('<!-- wp:paragraph {"className":"typost-ps-4"} --><p class="typost-ps-4">a</p><!-- /wp:paragraph -->'
+            . '<!-- wp:blocks/thing /--><!-- wp:block{"ref":77} /-->');
+        $module = $this->freshInstance();
+        $parsed = 0;
+        Functions\when('parse_blocks')->alias(function () use (&$parsed) {
+            $parsed++;
+            return [];
+        });
+        $this->assertSame(['4'], $this->printedIds($this->head($module)));
+        $this->assertSame(0, $parsed);
     }
 
     public function test_blocks_rendered_before_the_head_are_printed_in_the_head() {

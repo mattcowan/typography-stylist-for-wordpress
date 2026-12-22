@@ -170,30 +170,22 @@ describe('font weight options (the block and the inline editor)', () => {
 	});
 });
 
-describe('isValidFontSizeRange (inline-apply-rules.js and the block utils.js): drifted', () => {
+describe('isValidFontSizeRange (one function for both editors, #393)', () => {
 	const inline = require('../inline-apply-rules.js').isValidFontSizeRange;
 	const { isValidFontSizeRange: block } = require('../../../blocks/typography-stylist/utils.js');
 
-	test.each([
-		[16, 24, 32],
-		[16, 16, 16],
-		[32, 24, 16],
-		[16, 40, 32],
-		[0, 0, 0],
-	])('numbers agree: %s / %s / %s', (min, pref, max) => {
-		expect(block(min, pref, max)).toBe(inline(min, pref, max));
+	test('the block utils.js exports the function of inline-apply-rules.js', () => {
+		expect(block).toBe(inline);
 	});
 
-	test('differs: a value that is not a number (inline: valid; block: compared as is)', () => {
-		expect(inline('', 24, 32)).toBe(true);
+	test('the block compares numeric strings as numbers, as the inline editor does', () => {
+		expect(block('9', '16', '24')).toBe(true);
+		expect(block('24', '16', '9')).toBe(false);
+	});
+
+	test('the block treats a value that is not a number as valid, as the inline editor does', () => {
+		expect(block('abc', 24, 32)).toBe(true);
 		expect(block('', 24, 32)).toBe(true);
-		expect(inline('abc', 24, 32)).toBe(true);
-		expect(block('abc', 24, 32)).toBe(false);
-	});
-
-	test('differs: numeric strings (inline: compared as numbers; block: compared as text)', () => {
-		expect(inline('9', '16', '24')).toBe(true);
-		expect(block('9', '16', '24')).toBe(false);
 	});
 });
 

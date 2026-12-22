@@ -401,7 +401,13 @@ Located at [global-setup.js](global-setup.js).
 Handles WordPress authentication:
 1. Launches browser
 2. Navigates to `/wp-login.php`
-3. Fills in username and password from `.env`
+3. Fills in username and password from `.env` ([login.js](login.js)), and
+   waits for a page under `/wp-admin/`. When the admin email check of the
+   site is due, WordPress shows `wp-login.php?action=confirm_admin_email`
+   after the login: the setup accepts that page too, and clicks nothing on
+   it (both of its buttons change the site's `admin_email_lifespan`
+   option). A failed login stops the setup at once with the error from
+   WordPress.
 4. Turns the editor's welcome guide off in the user's saved preferences
    (the `persisted_preferences` user meta), when it is not off already,
    and keeps every other preference. Without this, for a new user (every
@@ -429,7 +435,9 @@ Handles WordPress authentication:
 
 ### Authentication Fails
 
-**Cause**: Incorrect credentials or WordPress not running.
+**Cause**: Incorrect credentials or WordPress not running. With incorrect
+credentials, the setup stops with "The login at … failed" and the error
+from WordPress.
 
 **Solution**:
 1. Verify `.env` file has correct credentials

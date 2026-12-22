@@ -1,5 +1,6 @@
 require('dotenv').config();
 const { chromium } = require('@playwright/test');
+const { logIn } = require('./login');
 
 /**
  * Turn the editor's welcome guide off in the user's saved preferences
@@ -59,21 +60,27 @@ async function turnOffWelcomeGuide(page, baseUrl) {
 
 module.exports = async config => {
   const browser = await chromium.launch();
-  const page = await browser.newPage();
+  try {
+    const page = await browser.newPage();
 
-  // Login to WordPress
-  await page.goto(`${process.env.WP_BASE_URL}/wp-login.php`);
-  await page.fill('#user_login', process.env.WP_USERNAME);
-  await page.fill('#user_pass', process.env.WP_PASSWORD);
-  await page.click('#wp-submit');
-  await page.waitForURL(`${process.env.WP_BASE_URL}/wp-admin/**`);
+    // Log in to WordPress. The page after the login can be the admin email
+    // check instead of /wp-admin/ (#588); the login cookie is set there too,
+    // so the steps below work from it. They click nothing on that page.
+    await page.goto(`${process.env.WP_BASE_URL}/wp-login.php`);
+    await logIn(page, {
+      baseUrl: process.env.WP_BASE_URL,
+      username: process.env.WP_USERNAME,
+      password: process.env.WP_PASSWORD,
+    });
 
-  const guide = await turnOffWelcomeGuide(page, process.env.WP_BASE_URL);
-  if (guide.after !== false) {
-    throw new Error(`The welcome guide preference is ${JSON.stringify(guide.after)} after saving it`);
+    const guide = await turnOffWelcomeGuide(page, process.env.WP_BASE_URL);
+    if (guide.after !== false) {
+      throw new Error(`The welcome guide preference is ${JSON.stringify(guide.after)} after saving it`);
+    }
+
+    // Save authentication state
+    await page.context().storageState({ path: 'tests/e2e/auth.json' });
+  } finally {
+    await browser.close();
   }
-
-  // Save authentication state
-  await page.context().storageState({ path: 'tests/e2e/auth.json' });
-  await browser.close();
 };

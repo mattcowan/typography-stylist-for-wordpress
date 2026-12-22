@@ -43,6 +43,7 @@ const fs = require('fs');
 const path = require('path');
 const { chromium } = require('@playwright/test');
 const { STYLE_ID_TOKEN, STYLE, FIXTURES, REGISTERED_FILE, REGISTERED_BLOCKS } = require('./manifest');
+const { logIn } = require('../../login');
 
 const BASE = process.env.WP_BASE_URL;
 const DIR = __dirname;
@@ -606,10 +607,9 @@ async function partialConvert(page) {
 	page.on('dialog', (dialog) => dialog.accept());
 	try {
 		await page.goto(`${BASE}/wp-login.php`, { timeout: 180000 });
-		await page.fill('#user_login', process.env.WP_USERNAME);
-		await page.fill('#user_pass', process.env.WP_PASSWORD);
-		await page.click('#wp-submit');
-		await page.waitForURL(`${BASE}/wp-admin/**`, { timeout: 180000 });
+		// The page after the login can be the admin email check (#588);
+		// openEditor() goes on from there and clicks nothing on it.
+		await logIn(page, { baseUrl: BASE, username: process.env.WP_USERNAME, password: process.env.WP_PASSWORD, timeout: 180000 });
 		await openEditor(page);
 		const unit = await page.evaluate(() => window.typostData.newFontSizeUnit);
 		// The attributes each block type has here. The spec leaves out of

@@ -30,9 +30,10 @@ var NEW_BLOCK_SCREEN_READER_CLASS = require('./theme-look.js').NEW_BLOCK_SCREEN_
 /**
  * Whether three responsive sizes are in order (min ≤ preferred ≤ max).
  *
- * Mirrors isValidFontSizeRange() in blocks/typography-stylist/utils.js. Only
- * reports; never adjusts the values (the CSS clamp() is still written as
- * typed, so the author sees the warning instead of a silent correction).
+ * Both editors use this one function: blocks/typography-stylist/utils.js
+ * exports it again under the same name (#393). Only reports; never adjusts
+ * the values (the CSS clamp() is still written as typed, so the author sees
+ * the warning instead of a silent correction).
  *
  * @param {number|string} min       Minimum (mobile) size in px.
  * @param {number|string} preferred Preferred (tablet) size in px.
