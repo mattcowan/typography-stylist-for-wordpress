@@ -36,6 +36,10 @@ const ReactDOMClient = require('react-dom/client');
 const { act } = React;
 const { extractFunction } = require('../tests/js/twin-source.js');
 
+// Each test loads a module's whole script. On a busy computer the first one
+// can take longer than Jest's 5 seconds (#616).
+jest.setTimeout(30000);
+
 const MODULE_SCRIPTS = {
 	'paragraph-styles': 'paragraph-styles/assets/js/editor.js',
 	'variable-fonts': 'variable-fonts/assets/js/editor.js',
@@ -496,6 +500,14 @@ describe.each([ 'React 19', 'React 17' ])('with the wp.element of %s', (shape) =
 		if (shape === 'React 19') {
 			expect(roots.map((root) => root.container.parentNode)).toEqual([ inline, qft, inspector ]);
 		}
+
+		// Each panel checks its state once more 150 ms after it opens. Let
+		// those checks run before the counts below, or one falls into a count
+		// when the computer stops for a moment (#616). The timers run in the
+		// order they are due, so after 200 ms they are done.
+		await act(async () => {
+			await new Promise((resolve) => setTimeout(resolve, 200));
+		});
 
 		// The panels read the state after the store change, not in the
 		// subscriber, where the block has not rendered the change yet (#527)
