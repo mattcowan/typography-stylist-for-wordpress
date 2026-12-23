@@ -633,7 +633,7 @@ The font order is not exported, because it orders all the fonts of one site.
 
 **Export**
 
-1. Under “What to export”, check the parts you want. For “Paragraph styles”, choose “All”, or “Only the ones I choose” and check the styles. A style that a chosen style is based on is added to the file, and the tab tells you which ones. Only administrators can export presets, options and font settings.
+1. Under “What to export”, check the parts you want. For “Paragraph styles”, choose “All”, or “Only the ones I choose” and check the styles. The export also adds every style that a chosen style needs: the style it is based on, the styles that its GREP rules and nested rules apply, and the styles that those styles need. Before the export, the tab names each added style and gives the reason. Only administrators can export presets, options and font settings.
 2. Optional: check “All fonts on this site” to add every Adobe Fonts project and font definition, also the ones no exported style uses. The fonts that the exported styles and font settings use are always in the file.
 3. Click “Download export file”. The file is named after the site and the date, for example `typography-my-site-2026-10-28.json`.
 

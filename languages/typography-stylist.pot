@@ -69,7 +69,7 @@ msgid "Adobe Fonts projects and custom font definitions can be added from the fi
 msgstr ""
 
 #: includes/admin-export-tab.php:36
-msgid "A style that is based on another style keeps that link. When you export some styles, the styles they are based on are added."
+msgid "A style that is based on another style keeps that link. When you export some styles, the styles they are based on and the styles their rules apply are added."
 msgstr ""
 
 #: includes/admin-export-tab.php:37

@@ -169,6 +169,58 @@ describe( 'export form', () => {
 		expect( document.getElementById( 'typost-export-notes' ).textContent ).toBe( '' );
 	} );
 
+	describe( 'with the list of what each item adds (#391)', () => {
+		const NOTES = 'typost-export-notes';
+		const item = ( id ) => document.getElementById( 'typost-export-section-paragraphStyles-item-' + id );
+		const lines = () => [ ...document.querySelectorAll( '#' + NOTES + ' li' ) ].map( ( li ) => li.textContent );
+
+		it( 'names every added item, in the order the server adds them', () => {
+			item( 3 ).setAttribute( 'data-adds', JSON.stringify( [ { id: 2, note: 'Two comes with three.' } ] ) );
+			item( 2 ).setAttribute( 'data-adds', JSON.stringify( [ { id: 1, note: 'One comes with two.' } ] ) );
+			item( 1 ).setAttribute( 'data-adds', '[]' );
+			change( document.getElementById( 'typost-export-section-paragraphStyles-some' ), true );
+			change( item( 3 ), true );
+			expect( lines() ).toEqual( [ 'Two comes with three.', 'One comes with two.' ] );
+			expect( document.getElementById( NOTES ).getAttribute( 'role' ) ).toBe( 'status' );
+
+			change( item( 2 ), true );
+			expect( lines() ).toEqual( [ 'One comes with two.' ] );
+		} );
+
+		it( 'names nothing for “All” or for a section that is left out', () => {
+			item( 3 ).setAttribute( 'data-adds', JSON.stringify( [ { id: 1, note: 'One comes with three.' } ] ) );
+			change( document.getElementById( 'typost-export-section-paragraphStyles-some' ), true );
+			change( item( 3 ), true );
+			expect( lines() ).toHaveLength( 1 );
+
+			change( document.getElementById( 'typost-export-section-paragraphStyles-all' ), true );
+			expect( document.getElementById( NOTES ).textContent ).toBe( '' );
+
+			change( document.getElementById( 'typost-export-section-paragraphStyles-some' ), true );
+			expect( lines() ).toHaveLength( 1 );
+			change( document.getElementById( 'typost-export-section-paragraphStyles' ), false );
+			expect( document.getElementById( NOTES ).textContent ).toBe( '' );
+		} );
+
+		it( 'shows a sentence as text, whatever the name holds', () => {
+			// As typostDecodeEntities() in admin-page.js does it.
+			global.typostDecodeEntities = ( text ) => {
+				const textarea = document.createElement( 'textarea' );
+				textarea.innerHTML = text;
+				return textarea.value;
+			};
+			item( 3 ).setAttribute( 'data-adds', JSON.stringify( [
+				{ id: 2, note: '“A "B" <img src=x> & %s” comes with three.' },
+				// sanitize_text_field() stores "A < B" as "A &lt; B"
+				{ id: 1, note: '“A &lt; B” comes with three.' },
+			] ) );
+			change( document.getElementById( 'typost-export-section-paragraphStyles-some' ), true );
+			change( item( 3 ), true );
+			expect( lines() ).toEqual( [ '“A "B" <img src=x> & %s” comes with three.', '“A < B” comes with three.' ] );
+			expect( document.querySelector( '#' + NOTES + ' img' ) ).toBeNull();
+		} );
+	} );
+
 	it( 'sends the chosen sections and items, then downloads the file', () => {
 		const click = jest.spyOn( HTMLAnchorElement.prototype, 'click' ).mockImplementation( () => {} );
 		URL.createObjectURL = jest.fn( () => 'blob:x' );
@@ -512,6 +564,7 @@ describe( 'fixture parity with includes/admin-export-tab.php', () => {
 			expect( template ).toMatch( new RegExp( `class="[^"]*\\b${ cls }\\b` ) );
 		} );
 		expect( template ).toContain( 'data-parent=' );
+		expect( template ).toContain( 'data-adds=' );
 		expect( template ).toContain( 'data-name=' );
 		expect( template ).toContain( 'data-section=' );
 	} );

@@ -6,7 +6,8 @@ const fs = require( 'fs' );
 const path = require( 'path' );
 const {
 	formatString,
-	addedParents,
+	addedItems,
+	parseAdds,
 	fontChoiceValue,
 	fontChoiceFromValue,
 	fontSelectOptions,
@@ -62,7 +63,12 @@ describe( 'formatString', () => {
 	} );
 } );
 
-describe( 'addedParents', () => {
+describe( 'addedItems', () => {
+	const SENTENCE = '“%1$s” is added too, because “%2$s” is based on it.';
+	const notes = ( items, chosen ) => addedItems( items, chosen, SENTENCE ).map( ( added ) => added.note );
+
+	// A section that returns only `parent`: core writes the sentence. The
+	// lists with `adds` are in admin-export-added-styles.test.js.
 	const items = [
 		{ id: 1, name: 'Body', parent: 0 },
 		{ id: 2, name: 'Body – First', parent: 1 },
@@ -71,16 +77,16 @@ describe( 'addedParents', () => {
 	];
 
 	it( 'adds the whole chain above a chosen item', () => {
-		expect( addedParents( items, [ 3 ] ) ).toEqual( [
-			{ name: 'Body – First', because: 'Body – First Small' },
-			{ name: 'Body', because: 'Body – First' },
+		expect( addedItems( items, [ 3 ], SENTENCE ) ).toEqual( [
+			{ id: 2, note: '“Body – First” is added too, because “Body – First Small” is based on it.' },
+			{ id: 1, note: '“Body” is added too, because “Body – First” is based on it.' },
 		] );
 	} );
 
 	it( 'adds nothing that was chosen already, and each parent once', () => {
-		expect( addedParents( items, [ 3, 1 ] ) ).toEqual( [ { name: 'Body – First', because: 'Body – First Small' } ] );
-		expect( addedParents( items, [ 2, 3 ] ) ).toEqual( [ { name: 'Body', because: 'Body – First' } ] );
-		expect( addedParents( items, [ 4 ] ) ).toEqual( [] );
+		expect( notes( items, [ 3, 1 ] ) ).toEqual( [ '“Body – First” is added too, because “Body – First Small” is based on it.' ] );
+		expect( notes( items, [ 2, 3 ] ) ).toEqual( [ '“Body” is added too, because “Body – First” is based on it.' ] );
+		expect( notes( items, [ 4 ] ) ).toEqual( [] );
 	} );
 
 	it( 'stops at a loop in stored data', () => {
@@ -88,7 +94,44 @@ describe( 'addedParents', () => {
 			{ id: 1, name: 'A', parent: 2 },
 			{ id: 2, name: 'B', parent: 1 },
 		];
-		expect( addedParents( loop, [ 1 ] ) ).toEqual( [ { name: 'B', because: 'A' } ] );
+		expect( notes( loop, [ 1 ] ) ).toEqual( [ '“B” is added too, because “A” is based on it.' ] );
+	} );
+
+	it( 'adds nothing for a parent that is not in the list, or for an id that is not', () => {
+		expect( notes( [ { id: 1, name: 'A', parent: 9 } ], [ 1 ] ) ).toEqual( [] );
+		expect( notes( items, [ 99 ] ) ).toEqual( [] );
+	} );
+
+	it( 'reads `parent` only when the item has no `adds`', () => {
+		const mixed = [
+			{ id: 1, name: 'A', parent: 2, adds: [ { id: 3, note: 'C comes with A.' } ] },
+			{ id: 2, name: 'B', parent: 0, adds: null },
+			{ id: 3, name: 'C', parent: 2, adds: null },
+			{ id: 4, name: 'D', parent: 2, adds: [] },
+		];
+		expect( notes( mixed, [ 1 ] ) ).toEqual( [ 'C comes with A.', '“B” is added too, because “C” is based on it.' ] );
+		expect( notes( mixed, [ 4 ] ) ).toEqual( [] );
+	} );
+
+	it( 'names an added item that the list does not hold', () => {
+		expect( notes( [ { id: 1, name: 'A', adds: [ { id: 9, note: 'Z comes with A.' } ] } ], [ 1 ] ) ).toEqual( [ 'Z comes with A.' ] );
+	} );
+
+	it( 'does not fill a placeholder inside a sentence from the server', () => {
+		expect( notes( [ { id: 1, name: 'A', adds: [ { id: 2, note: '“%1$s %s” comes with A.' } ] } ], [ 1 ] ) ).toEqual( [ '“%1$s %s” comes with A.' ] );
+	} );
+} );
+
+describe( 'parseAdds', () => {
+	it( 'reads the list, also an empty one', () => {
+		expect( parseAdds( '[{"id":2,"note":"B \\u0026 C"}]' ) ).toEqual( [ { id: 2, note: 'B & C' } ] );
+		expect( parseAdds( '[]' ) ).toEqual( [] );
+	} );
+
+	it( 'is null with no attribute or with something else in it', () => {
+		expect( parseAdds( null ) ).toBeNull();
+		expect( parseAdds( '' ) ).toBeNull();
+		expect( parseAdds( '{"id":2}' ) ).toBeNull();
 	} );
 } );
 

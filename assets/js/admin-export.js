@@ -34,39 +34,86 @@
 	}
 
 	/**
-	 * The items an export adds because a chosen item needs them (a style's
-	 * Based On chain). Mirrors the server, which adds the same parents.
+	 * The items an export adds because a chosen item needs them, each with
+	 * the sentence that says why. Mirrors the server's walk
+	 * (Typost_PS_Transfer::export()), so both give the same items in the
+	 * same order: breadth first from the chosen ids, each item once
+	 * (docs/twins.md, row 47).
 	 *
-	 * @param {Array}  items     [{id, name, parent}]
-	 * @param {Array}  chosenIds Chosen item ids.
-	 * @return {Array} [{name, because}] in the order they are found.
+	 * @param {Array}  items       [{id, name, parent, adds}]. `adds`
+	 *                             ([{id, note}]) lists what the item adds,
+	 *                             in order; `parent` (an id) is read only
+	 *                             when there is no `adds`.
+	 * @param {Array}  chosenIds   Chosen item ids, in the order they are sent.
+	 * @param {string} parentAdded Sentence for a `parent`: %1$s is the added
+	 *                             item, %2$s the item that needs it.
+	 * @return {Array} [{id, note}] in the order they are added.
 	 */
-	function addedParents(items, chosenIds) {
+	function addedItems(items, chosenIds, parentAdded) {
 		var byId = {};
-		var chosen = {};
-		var added = {};
+		var selected = {};
+		var queue = [];
 		var out = [];
 		(items || []).forEach(function (item) {
 			byId[item.id] = item;
 		});
-		(chosenIds || []).forEach(function (id) {
-			chosen[id] = true;
-		});
-		(chosenIds || []).forEach(function (id) {
-			var current = byId[id];
-			var seen = {};
-			seen[id] = true;
-			while (current && current.parent && byId[current.parent] && !seen[current.parent]) {
-				var parent = byId[current.parent];
-				seen[parent.id] = true;
-				if (!chosen[parent.id] && !added[parent.id]) {
-					added[parent.id] = true;
-					out.push({ name: parent.name, because: current.name });
-				}
-				current = parent;
+		var select = function (id) {
+			if (selected[id]) {
+				return false;
 			}
-		});
+			selected[id] = true;
+			if (byId[id]) {
+				queue.push(byId[id]);
+			}
+			return true;
+		};
+		var addsOf = function (item) {
+			if (item.adds) {
+				return item.adds;
+			}
+			var parent = byId[item.parent];
+			return parent ? [{ id: parent.id, note: formatString(parentAdded, [parent.name, item.name]) }] : [];
+		};
+		(chosenIds || []).forEach(select);
+		while (queue.length) {
+			addsOf(queue.shift()).forEach(function (entry) {
+				if (select(entry.id)) {
+					out.push({ id: entry.id, note: entry.note });
+				}
+			});
+		}
 		return out;
+	}
+
+	/**
+	 * What an item adds to the export, from its data-adds attribute.
+	 *
+	 * The sentences are server messages, so their entities are decoded like
+	 * those of errorMessage(): a style name can hold one ("A &lt; B").
+	 *
+	 * @param {string|null} json Attribute value.
+	 * @return {Array|null} [{id, note}], null when there is no list.
+	 */
+	function parseAdds(json) {
+		var list;
+		try {
+			list = JSON.parse(json);
+		} catch (e) {
+			return null;
+		}
+		return Array.isArray(list) ? list.map(function (entry) {
+			return { id: entry.id, note: decodeMessage(entry.note) };
+		}) : null;
+	}
+
+	/**
+	 * A server message as plain text.
+	 *
+	 * @param {string} message
+	 * @return {string}
+	 */
+	function decodeMessage(message) {
+		return typeof typostDecodeEntities === 'function' ? typostDecodeEntities(message) : message;
 	}
 
 	/**
@@ -391,7 +438,7 @@
 		if (typeof message !== 'string' || !message) {
 			return fallback;
 		}
-		return typeof typostDecodeEntities === 'function' ? typostDecodeEntities(message) : message;
+		return decodeMessage(message);
 	}
 
 	/**
@@ -409,7 +456,8 @@
 
 	var helpers = {
 		formatString: formatString,
-		addedParents: addedParents,
+		addedItems: addedItems,
+		parseAdds: parseAdds,
 		fontChoiceValue: fontChoiceValue,
 		fontChoiceFromValue: fontChoiceFromValue,
 		fontSelectOptions: fontSelectOptions,
@@ -493,6 +541,7 @@
 				id: parseInt(box.value, 10),
 				name: box.getAttribute('data-name'),
 				parent: parseInt(box.getAttribute('data-parent'), 10) || 0,
+				adds: parseAdds(box.getAttribute('data-adds')),
 				checked: box.checked,
 			};
 		});
@@ -522,8 +571,8 @@
 			}).map(function (item) {
 				return item.id;
 			});
-			addedParents(items, chosen).forEach(function (added) {
-				lines.push(formatString(l10n.parentAdded, [added.name, added.because]));
+			addedItems(items, chosen, l10n.parentAdded).forEach(function (added) {
+				lines.push(added.note);
 			});
 		});
 		notes.textContent = '';

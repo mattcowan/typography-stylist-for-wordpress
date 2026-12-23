@@ -3560,8 +3560,8 @@ msgid "Adobe Fonts projects and custom font definitions can be added from the fi
 msgstr "Los proyectos de Adobe Fonts y las definiciones de fuente personalizadas se pueden añadir desde el archivo. Los archivos de fuente subidos no están en el archivo: súbelos antes en el otro sitio."
 
 #: includes/admin-export-tab.php:36
-msgid "A style that is based on another style keeps that link. When you export some styles, the styles they are based on are added."
-msgstr "Un estilo basado en otro estilo conserva ese vínculo. Cuando exportas algunos estilos, se añaden los estilos en los que se basan."
+msgid "A style that is based on another style keeps that link. When you export some styles, the styles they are based on and the styles their rules apply are added."
+msgstr "Un estilo basado en otro estilo conserva ese vínculo. Cuando exportas algunos estilos, se añaden los estilos en los que se basan y los estilos que aplican sus reglas."
 
 #: includes/admin-export-tab.php:37
 msgid "Import shows what the file holds first. Nothing is saved until you choose Import, and an existing style changes only when you choose to overwrite it."

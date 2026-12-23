@@ -1,61 +1,267 @@
 {
-	"_comment": "The styles an export adds to the ones chosen (#358). The Export & Import tab says before the export which styles will be added (addedParents() in assets/js/admin-export.js, Based On parents only); the server adds them and says so after it (Typost_PS_Transfer::export(): Based On parents, GREP targets and nested rule targets, breadth first). Read by assets/js/__tests__/admin-export-added-styles.test.js (client: [added name, because]) and tests/Unit/ParagraphStylesExportAddedStylesTest.php (server: notes). A label that starts with differs: is a case where the two lists do not match today.",
+	"_comment": "The styles an export adds to the ones chosen (#358, #391). The Export & Import tab names them before the export (addedItems() in assets/js/admin-export.js); the server adds them and notes each one (Typost_PS_Transfer::export()). Both walk the lists of Typost_PS_Transfer::styles_it_adds(): breadth first from the chosen ids, and for each style its Based On parent, then its GREP rule targets, then its nested rule targets, each style once. So both give the same styles, in the same order, for the same reasons. rows: what Typost_PS_Transfer::items() gives the tab. client: the sentences of the tab. server: the notes of the export, the same sentences in the past tense. Read by assets/js/__tests__/admin-export-added-styles.test.js and tests/Unit/ParagraphStylesExportAddedStylesTest.php.",
 	"cases": [
 		{
 			"label": "a child adds its parent",
 			"styles": [ { "id": 1, "name": "Body" }, { "id": 2, "name": "Body First", "basedOn": 1 } ],
 			"items": [ 2 ],
-			"client": [ [ "Body", "Body First" ] ],
+			"rows": [
+				{ "id": 1, "name": "Body", "parent": 0, "adds": [] },
+				{ "id": 2, "name": "Body First", "parent": 1, "adds": [ { "id": 1, "note": "“Body” is added too, because “Body First” is based on it." } ] }
+			],
+			"client": [ "“Body” is added too, because “Body First” is based on it." ],
 			"server": [ "“Body” was added because “Body First” is based on it." ]
 		},
 		{
 			"label": "a chain adds every level",
 			"styles": [ { "id": 1, "name": "A" }, { "id": 2, "name": "B", "basedOn": 1 }, { "id": 3, "name": "C", "basedOn": 2 } ],
 			"items": [ 3 ],
-			"client": [ [ "B", "C" ], [ "A", "B" ] ],
+			"rows": [
+				{ "id": 1, "name": "A", "parent": 0, "adds": [] },
+				{ "id": 2, "name": "B", "parent": 1, "adds": [ { "id": 1, "note": "“A” is added too, because “B” is based on it." } ] },
+				{ "id": 3, "name": "C", "parent": 2, "adds": [ { "id": 2, "note": "“B” is added too, because “C” is based on it." } ] }
+			],
+			"client": [ "“B” is added too, because “C” is based on it.", "“A” is added too, because “B” is based on it." ],
 			"server": [ "“B” was added because “C” is based on it.", "“A” was added because “B” is based on it." ]
 		},
 		{
 			"label": "a parent two children share is added once",
 			"styles": [ { "id": 1, "name": "Base" }, { "id": 2, "name": "X", "basedOn": 1 }, { "id": 3, "name": "Y", "basedOn": 1 } ],
 			"items": [ 2, 3 ],
-			"client": [ [ "Base", "X" ] ],
+			"rows": [
+				{ "id": 1, "name": "Base", "parent": 0, "adds": [] },
+				{ "id": 2, "name": "X", "parent": 1, "adds": [ { "id": 1, "note": "“Base” is added too, because “X” is based on it." } ] },
+				{ "id": 3, "name": "Y", "parent": 1, "adds": [ { "id": 1, "note": "“Base” is added too, because “Y” is based on it." } ] }
+			],
+			"client": [ "“Base” is added too, because “X” is based on it." ],
 			"server": [ "“Base” was added because “X” is based on it." ]
 		},
 		{
 			"label": "a parent that is chosen too is not added",
 			"styles": [ { "id": 1, "name": "Body" }, { "id": 2, "name": "Body First", "basedOn": 1 } ],
 			"items": [ 1, 2 ],
+			"rows": [
+				{ "id": 1, "name": "Body", "parent": 0, "adds": [] },
+				{ "id": 2, "name": "Body First", "parent": 1, "adds": [ { "id": 1, "note": "“Body” is added too, because “Body First” is based on it." } ] }
+			],
 			"client": [],
 			"server": []
 		},
 		{
-			"label": "differs: the order (the client walks each chain to its top, the server goes breadth first)",
+			"label": "the order is breadth first, not chain by chain",
 			"styles": [ { "id": 5, "name": "Grand" }, { "id": 1, "name": "P1", "basedOn": 5 }, { "id": 2, "name": "C1", "basedOn": 1 }, { "id": 3, "name": "P2" }, { "id": 4, "name": "C2", "basedOn": 3 } ],
 			"items": [ 2, 4 ],
-			"client": [ [ "P1", "C1" ], [ "Grand", "P1" ], [ "P2", "C2" ] ],
+			"rows": [
+				{ "id": 2, "name": "C1", "parent": 1, "adds": [ { "id": 1, "note": "“P1” is added too, because “C1” is based on it." } ] },
+				{ "id": 4, "name": "C2", "parent": 3, "adds": [ { "id": 3, "note": "“P2” is added too, because “C2” is based on it." } ] },
+				{ "id": 5, "name": "Grand", "parent": 0, "adds": [] },
+				{ "id": 1, "name": "P1", "parent": 5, "adds": [ { "id": 5, "note": "“Grand” is added too, because “P1” is based on it." } ] },
+				{ "id": 3, "name": "P2", "parent": 0, "adds": [] }
+			],
+			"client": [ "“P1” is added too, because “C1” is based on it.", "“P2” is added too, because “C2” is based on it.", "“Grand” is added too, because “P1” is based on it." ],
 			"server": [ "“P1” was added because “C1” is based on it.", "“P2” was added because “C2” is based on it.", "“Grand” was added because “P1” is based on it." ]
 		},
 		{
-			"label": "differs: a GREP rule target (only the server adds it)",
+			"label": "the order follows the chosen ids, not the list",
+			"styles": [ { "id": 5, "name": "Grand" }, { "id": 1, "name": "P1", "basedOn": 5 }, { "id": 2, "name": "C1", "basedOn": 1 }, { "id": 3, "name": "P2" }, { "id": 4, "name": "C2", "basedOn": 3 } ],
+			"items": [ 4, 2 ],
+			"rows": [
+				{ "id": 2, "name": "C1", "parent": 1, "adds": [ { "id": 1, "note": "“P1” is added too, because “C1” is based on it." } ] },
+				{ "id": 4, "name": "C2", "parent": 3, "adds": [ { "id": 3, "note": "“P2” is added too, because “C2” is based on it." } ] },
+				{ "id": 5, "name": "Grand", "parent": 0, "adds": [] },
+				{ "id": 1, "name": "P1", "parent": 5, "adds": [ { "id": 5, "note": "“Grand” is added too, because “P1” is based on it." } ] },
+				{ "id": 3, "name": "P2", "parent": 0, "adds": [] }
+			],
+			"client": [ "“P2” is added too, because “C2” is based on it.", "“P1” is added too, because “C1” is based on it.", "“Grand” is added too, because “P1” is based on it." ],
+			"server": [ "“P2” was added because “C2” is based on it.", "“P1” was added because “C1” is based on it.", "“Grand” was added because “P1” is based on it." ]
+		},
+		{
+			"label": "a GREP rule adds the style it applies",
 			"styles": [ { "id": 1, "name": "Body", "grepRules": [ { "pattern": "numbers", "styleId": 2 } ] }, { "id": 2, "name": "Figures" } ],
 			"items": [ 1 ],
-			"client": [],
+			"rows": [
+				{ "id": 1, "name": "Body", "parent": 0, "adds": [ { "id": 2, "note": "“Figures” is added too, because a GREP rule of “Body” applies it." } ] },
+				{ "id": 2, "name": "Figures", "parent": 0, "adds": [] }
+			],
+			"client": [ "“Figures” is added too, because a GREP rule of “Body” applies it." ],
 			"server": [ "“Figures” was added because a GREP rule of “Body” applies it." ]
 		},
 		{
-			"label": "differs: a nested rule target (only the server adds it)",
+			"label": "a nested rule adds the style it applies",
 			"styles": [ { "id": 1, "name": "Body", "nestedRules": [ { "styleId": 2, "unit": "words", "count": 1, "end": "through" } ] }, { "id": 2, "name": "Lead" } ],
 			"items": [ 1 ],
-			"client": [],
+			"rows": [
+				{ "id": 1, "name": "Body", "parent": 0, "adds": [ { "id": 2, "note": "“Lead” is added too, because a nested rule of “Body” applies it." } ] },
+				{ "id": 2, "name": "Lead", "parent": 0, "adds": [] }
+			],
+			"client": [ "“Lead” is added too, because a nested rule of “Body” applies it." ],
 			"server": [ "“Lead” was added because a nested rule of “Body” applies it." ]
 		},
 		{
-			"label": "differs: the parent of a GREP rule target (only the server adds it)",
+			"label": "a First line rule adds the style it applies",
+			"styles": [ { "id": 1, "name": "Body", "nestedRules": [ { "styleId": 2, "unit": "line" } ] }, { "id": 2, "name": "Opening line" } ],
+			"items": [ 1 ],
+			"rows": [
+				{ "id": 1, "name": "Body", "parent": 0, "adds": [ { "id": 2, "note": "“Opening line” is added too, because a nested rule of “Body” applies it." } ] },
+				{ "id": 2, "name": "Opening line", "parent": 0, "adds": [] }
+			],
+			"client": [ "“Opening line” is added too, because a nested rule of “Body” applies it." ],
+			"server": [ "“Opening line” was added because a nested rule of “Body” applies it." ]
+		},
+		{
+			"label": "the parent of a rule target is added",
 			"styles": [ { "id": 1, "name": "Body", "grepRules": [ { "pattern": "numbers", "styleId": 2 } ] }, { "id": 2, "name": "Figures", "basedOn": 3 }, { "id": 3, "name": "Numbers" } ],
 			"items": [ 1 ],
-			"client": [],
+			"rows": [
+				{ "id": 1, "name": "Body", "parent": 0, "adds": [ { "id": 2, "note": "“Figures” is added too, because a GREP rule of “Body” applies it." } ] },
+				{ "id": 2, "name": "Figures", "parent": 3, "adds": [ { "id": 3, "note": "“Numbers” is added too, because “Figures” is based on it." } ] },
+				{ "id": 3, "name": "Numbers", "parent": 0, "adds": [] }
+			],
+			"client": [ "“Figures” is added too, because a GREP rule of “Body” applies it.", "“Numbers” is added too, because “Figures” is based on it." ],
 			"server": [ "“Figures” was added because a GREP rule of “Body” applies it.", "“Numbers” was added because “Figures” is based on it." ]
+		},
+		{
+			"label": "the rule targets of a parent and of a rule target are added",
+			"styles": [ { "id": 1, "name": "Body" }, { "id": 2, "name": "Intro", "basedOn": 3, "nestedRules": [ { "styleId": 4, "unit": "words", "count": 1, "end": "through" } ] }, { "id": 3, "name": "Base", "grepRules": [ { "pattern": "numbers", "styleId": 5 } ] }, { "id": 4, "name": "Lead", "grepRules": [ { "pattern": "numbers", "styleId": 6 } ] }, { "id": 5, "name": "Caps" }, { "id": 6, "name": "Figures" } ],
+			"items": [ 2 ],
+			"rows": [
+				{ "id": 3, "name": "Base", "parent": 0, "adds": [ { "id": 5, "note": "“Caps” is added too, because a GREP rule of “Base” applies it." } ] },
+				{ "id": 1, "name": "Body", "parent": 0, "adds": [] },
+				{ "id": 5, "name": "Caps", "parent": 0, "adds": [] },
+				{ "id": 6, "name": "Figures", "parent": 0, "adds": [] },
+				{ "id": 2, "name": "Intro", "parent": 3, "adds": [ { "id": 3, "note": "“Base” is added too, because “Intro” is based on it." }, { "id": 4, "note": "“Lead” is added too, because a nested rule of “Intro” applies it." } ] },
+				{ "id": 4, "name": "Lead", "parent": 0, "adds": [ { "id": 6, "note": "“Figures” is added too, because a GREP rule of “Lead” applies it." } ] }
+			],
+			"client": [ "“Base” is added too, because “Intro” is based on it.", "“Lead” is added too, because a nested rule of “Intro” applies it.", "“Caps” is added too, because a GREP rule of “Base” applies it.", "“Figures” is added too, because a GREP rule of “Lead” applies it." ],
+			"server": [ "“Base” was added because “Intro” is based on it.", "“Lead” was added because a nested rule of “Intro” applies it.", "“Caps” was added because a GREP rule of “Base” applies it.", "“Figures” was added because a GREP rule of “Lead” applies it." ]
+		},
+		{
+			"label": "one style adds its parent, then its GREP targets, then its nested targets",
+			"styles": [ { "id": 1, "name": "Body", "nestedRules": [ { "styleId": 2, "unit": "words", "count": 1, "end": "through" }, { "styleId": 3, "unit": "words", "count": 1, "end": "through" } ], "grepRules": [ { "pattern": "numbers", "styleId": 5 }, { "pattern": "acronyms", "styleId": 4 } ], "basedOn": 6 }, { "id": 2, "name": "N1" }, { "id": 3, "name": "N2" }, { "id": 4, "name": "G2" }, { "id": 5, "name": "G1" }, { "id": 6, "name": "Base" } ],
+			"items": [ 1 ],
+			"rows": [
+				{ "id": 6, "name": "Base", "parent": 0, "adds": [] },
+				{ "id": 1, "name": "Body", "parent": 6, "adds": [ { "id": 6, "note": "“Base” is added too, because “Body” is based on it." }, { "id": 5, "note": "“G1” is added too, because a GREP rule of “Body” applies it." }, { "id": 4, "note": "“G2” is added too, because a GREP rule of “Body” applies it." }, { "id": 2, "note": "“N1” is added too, because a nested rule of “Body” applies it." }, { "id": 3, "note": "“N2” is added too, because a nested rule of “Body” applies it." } ] },
+				{ "id": 5, "name": "G1", "parent": 0, "adds": [] },
+				{ "id": 4, "name": "G2", "parent": 0, "adds": [] },
+				{ "id": 2, "name": "N1", "parent": 0, "adds": [] },
+				{ "id": 3, "name": "N2", "parent": 0, "adds": [] }
+			],
+			"client": [ "“Base” is added too, because “Body” is based on it.", "“G1” is added too, because a GREP rule of “Body” applies it.", "“G2” is added too, because a GREP rule of “Body” applies it.", "“N1” is added too, because a nested rule of “Body” applies it.", "“N2” is added too, because a nested rule of “Body” applies it." ],
+			"server": [ "“Base” was added because “Body” is based on it.", "“G1” was added because a GREP rule of “Body” applies it.", "“G2” was added because a GREP rule of “Body” applies it.", "“N1” was added because a nested rule of “Body” applies it.", "“N2” was added because a nested rule of “Body” applies it." ]
+		},
+		{
+			"label": "a target that two rules of one style apply is added once",
+			"styles": [ { "id": 1, "name": "Body", "grepRules": [ { "pattern": "numbers", "styleId": 2 }, { "pattern": "acronyms", "styleId": 2 } ], "nestedRules": [ { "styleId": 2, "unit": "words", "count": 1, "end": "through" } ] }, { "id": 2, "name": "Caps" } ],
+			"items": [ 1 ],
+			"rows": [
+				{ "id": 1, "name": "Body", "parent": 0, "adds": [ { "id": 2, "note": "“Caps” is added too, because a GREP rule of “Body” applies it." } ] },
+				{ "id": 2, "name": "Caps", "parent": 0, "adds": [] }
+			],
+			"client": [ "“Caps” is added too, because a GREP rule of “Body” applies it." ],
+			"server": [ "“Caps” was added because a GREP rule of “Body” applies it." ]
+		},
+		{
+			"label": "a parent that a rule applies too is added once, as the parent",
+			"styles": [ { "id": 1, "name": "Body", "basedOn": 2, "grepRules": [ { "pattern": "numbers", "styleId": 2 } ] }, { "id": 2, "name": "Base" } ],
+			"items": [ 1 ],
+			"rows": [
+				{ "id": 2, "name": "Base", "parent": 0, "adds": [] },
+				{ "id": 1, "name": "Body", "parent": 2, "adds": [ { "id": 2, "note": "“Base” is added too, because “Body” is based on it." } ] }
+			],
+			"client": [ "“Base” is added too, because “Body” is based on it." ],
+			"server": [ "“Base” was added because “Body” is based on it." ]
+		},
+		{
+			"label": "a target that rules of two chosen styles apply is added for the first one",
+			"styles": [ { "id": 1, "name": "Body", "grepRules": [ { "pattern": "numbers", "styleId": 3 } ] }, { "id": 2, "name": "Step", "nestedRules": [ { "styleId": 3, "unit": "words", "count": 1, "end": "through" } ] }, { "id": 3, "name": "Caps" } ],
+			"items": [ 2, 1 ],
+			"rows": [
+				{ "id": 1, "name": "Body", "parent": 0, "adds": [ { "id": 3, "note": "“Caps” is added too, because a GREP rule of “Body” applies it." } ] },
+				{ "id": 3, "name": "Caps", "parent": 0, "adds": [] },
+				{ "id": 2, "name": "Step", "parent": 0, "adds": [ { "id": 3, "note": "“Caps” is added too, because a nested rule of “Step” applies it." } ] }
+			],
+			"client": [ "“Caps” is added too, because a nested rule of “Step” applies it." ],
+			"server": [ "“Caps” was added because a nested rule of “Step” applies it." ]
+		},
+		{
+			"label": "a rule whose style was deleted adds nothing",
+			"styles": [ { "id": 1, "name": "Body", "basedOn": 97, "grepRules": [ { "pattern": "numbers", "styleId": 98 }, { "pattern": "numbers", "styleId": 2 } ], "nestedRules": [ { "styleId": 99, "unit": "words", "count": 1, "end": "through" } ] }, { "id": 2, "name": "Figures" } ],
+			"items": [ 1 ],
+			"rows": [
+				{ "id": 1, "name": "Body", "parent": 0, "adds": [ { "id": 2, "note": "“Figures” is added too, because a GREP rule of “Body” applies it." } ] },
+				{ "id": 2, "name": "Figures", "parent": 0, "adds": [] }
+			],
+			"client": [ "“Figures” is added too, because a GREP rule of “Body” applies it." ],
+			"server": [ "“Figures” was added because a GREP rule of “Body” applies it." ]
+		},
+		{
+			"label": "a rule that applies a chosen style adds nothing",
+			"styles": [ { "id": 1, "name": "Body", "grepRules": [ { "pattern": "numbers", "styleId": 2 } ], "nestedRules": [ { "styleId": 3, "unit": "words", "count": 1, "end": "through" } ] }, { "id": 2, "name": "Figures" }, { "id": 3, "name": "Lead" } ],
+			"items": [ 1, 2, 3 ],
+			"rows": [
+				{ "id": 1, "name": "Body", "parent": 0, "adds": [ { "id": 2, "note": "“Figures” is added too, because a GREP rule of “Body” applies it." }, { "id": 3, "note": "“Lead” is added too, because a nested rule of “Body” applies it." } ] },
+				{ "id": 2, "name": "Figures", "parent": 0, "adds": [] },
+				{ "id": 3, "name": "Lead", "parent": 0, "adds": [] }
+			],
+			"client": [],
+			"server": []
+		},
+		{
+			"label": "two styles whose rules apply each other: the other one is added once",
+			"styles": [ { "id": 1, "name": "Body", "grepRules": [ { "pattern": "numbers", "styleId": 2 } ] }, { "id": 2, "name": "Figures", "nestedRules": [ { "styleId": 1, "unit": "words", "count": 1, "end": "through" } ] } ],
+			"items": [ 1 ],
+			"rows": [
+				{ "id": 1, "name": "Body", "parent": 0, "adds": [ { "id": 2, "note": "“Figures” is added too, because a GREP rule of “Body” applies it." } ] },
+				{ "id": 2, "name": "Figures", "parent": 0, "adds": [ { "id": 1, "note": "“Body” is added too, because a nested rule of “Figures” applies it." } ] }
+			],
+			"client": [ "“Figures” is added too, because a GREP rule of “Body” applies it." ],
+			"server": [ "“Figures” was added because a GREP rule of “Body” applies it." ]
+		},
+		{
+			"label": "two styles based on each other in stored data: the other one is added once",
+			"styles": [ { "id": 1, "name": "A", "basedOn": 2 }, { "id": 2, "name": "B", "basedOn": 1 } ],
+			"items": [ 1 ],
+			"rows": [
+				{ "id": 1, "name": "A", "parent": 2, "adds": [ { "id": 2, "note": "“B” is added too, because “A” is based on it." } ] },
+				{ "id": 2, "name": "B", "parent": 1, "adds": [ { "id": 1, "note": "“A” is added too, because “B” is based on it." } ] }
+			],
+			"client": [ "“B” is added too, because “A” is based on it." ],
+			"server": [ "“B” was added because “A” is based on it." ]
+		},
+		{
+			"label": "a style linked to itself in stored data adds nothing",
+			"styles": [ { "id": 1, "name": "A", "basedOn": 1, "grepRules": [ { "pattern": "numbers", "styleId": 1 } ], "nestedRules": [ { "styleId": 1, "unit": "words", "count": 1, "end": "through" } ] } ],
+			"items": [ 1 ],
+			"rows": [
+				{ "id": 1, "name": "A", "parent": 1, "adds": [] }
+			],
+			"client": [],
+			"server": []
+		},
+		{
+			"label": "names with quotes, markup, & and %s stay as they are",
+			"styles": [ { "id": 1, "name": "A \"B\" <i>C</i> & %s 'D'", "grepRules": [ { "pattern": "numbers", "styleId": 2 } ] }, { "id": 2, "name": "%2$s & \"%s\" <b>", "basedOn": 3 }, { "id": 3, "name": "A &lt; B &amp; &quot;C&quot;" } ],
+			"items": [ 1 ],
+			"rows": [
+				{ "id": 2, "name": "%2$s & \"%s\" <b>", "parent": 3, "adds": [ { "id": 3, "note": "“A &lt; B &amp; &quot;C&quot;” is added too, because “%2$s & \"%s\" <b>” is based on it." } ] },
+				{ "id": 1, "name": "A \"B\" <i>C</i> & %s 'D'", "parent": 0, "adds": [ { "id": 2, "note": "“%2$s & \"%s\" <b>” is added too, because a GREP rule of “A \"B\" <i>C</i> & %s 'D'” applies it." } ] },
+				{ "id": 3, "name": "A &lt; B &amp; &quot;C&quot;", "parent": 0, "adds": [] }
+			],
+			"client": [ "“%2$s & \"%s\" <b>” is added too, because a GREP rule of “A \"B\" <i>C</i> & %s 'D'” applies it.", "“A &lt; B &amp; &quot;C&quot;” is added too, because “%2$s & \"%s\" <b>” is based on it." ],
+			"server": [ "“%2$s & \"%s\" <b>” was added because a GREP rule of “A \"B\" <i>C</i> & %s 'D'” applies it.", "“A &lt; B &amp; &quot;C&quot;” was added because “%2$s & \"%s\" <b>” is based on it." ]
+		},
+		{
+			"label": "a style that no chosen style needs is not added",
+			"styles": [ { "id": 1, "name": "Body" }, { "id": 2, "name": "Body First", "basedOn": 1 }, { "id": 3, "name": "Kicker" } ],
+			"items": [ 3, 1 ],
+			"rows": [
+				{ "id": 1, "name": "Body", "parent": 0, "adds": [] },
+				{ "id": 2, "name": "Body First", "parent": 1, "adds": [ { "id": 1, "note": "“Body” is added too, because “Body First” is based on it." } ] },
+				{ "id": 3, "name": "Kicker", "parent": 0, "adds": [] }
+			],
+			"client": [],
+			"server": []
 		}
 	]
 }
