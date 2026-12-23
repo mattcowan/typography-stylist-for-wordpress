@@ -22,6 +22,8 @@ const TODAY = '2026-12-22';
 
 const PARSE5 = 'GHSA-wp8c-jm64-5g84';
 const PLIST = 'GHSA-rwwr-mcmf-whxp';
+const DOMUTILS_SUBSETS = 'GHSA-42h4-gpjh-8xhf';
+const DOMUTILS_FEED = 'GHSA-67qx-9g9r-35qr';
 const BODY_PARSER = 'GHSA-27r3-jxmh-p828';
 const WS = 'GHSA-37g9-w4hg-h9qr';
 
@@ -290,7 +292,7 @@ describe( 'validateAllowList()', () => {
 	test( 'the real allow list is valid and covers the real report', () => {
 		const data = JSON.parse( fs.readFileSync( REAL_ALLOWLIST, 'utf8' ) );
 		expect( validateAllowList( data, TODAY ).failures ).toEqual( [] );
-		expect( data.advisories.map( ( a ) => a.id ).sort() ).toEqual( [ PARSE5, PLIST ].sort() );
+		expect( data.advisories.map( ( a ) => a.id ).sort() ).toEqual( [ PARSE5, PLIST, DOMUTILS_SUBSETS, DOMUTILS_FEED ].sort() );
 		expect( checkAudit( fixture( 'npm-audit-after-fix.json' ), data, TODAY ).failures ).toEqual( [] );
 	} );
 } );

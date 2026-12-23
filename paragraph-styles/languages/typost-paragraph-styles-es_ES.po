@@ -140,6 +140,10 @@ msgstr "Eliminar"
 msgid "Font:"
 msgstr "Fuente:"
 
+#: paragraph-styles.php:3893
+msgid "Weight:"
+msgstr "Peso:"
+
 #: paragraph-styles.php:1627
 #: paragraph-styles.php:1629
 msgid "Style:"

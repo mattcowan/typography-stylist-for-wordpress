@@ -534,6 +534,52 @@ class ParagraphStylesBasedOnTest extends TestCase {
         $this->assertStringContainsString('<strong>Font:</strong> Fraunces<span class="typost-ps-detail-source is-inherited">Inherited</span> (700)<span class="typost-ps-detail-source is-override">Override</span>', $html);
     }
 
+    /**
+     * A child under a parent with a weight, or with none (#615).
+     *
+     * @dataProvider childWeightCases
+     */
+    public function test_the_card_of_a_child_shows_a_weight_only_when_it_has_one( $parent, $own, $font_row, $weight_row ) {
+        $styles = array(
+            array('id' => 1, 'name' => 'Body', 'properties' => $parent),
+            array('id' => 2, 'name' => 'Child', 'basedOn' => 1, 'properties' => $own),
+        );
+        $html = \Typost_Paragraph_Styles::render_admin_card_parts(
+            $styles[1],
+            $styles,
+            array('lookup' => array('5' => 'Fraunces', '6' => 'Inter'), 'mappings' => array(), 'manual_ids' => array())
+        )['details'];
+
+        $source = function ( $text ) {
+            return str_replace(
+                array('[I]', '[O]'),
+                array('<span class="typost-ps-detail-source is-inherited">Inherited</span>', '<span class="typost-ps-detail-source is-override">Override</span>'),
+                $text
+            );
+        };
+        $this->assertStringContainsString('<span class="typost-ps-detail"><strong>Font:</strong> ' . $source($font_row) . '</span>', $html);
+        $this->assertStringNotContainsString('(400)', $html);
+        if (null === $weight_row) {
+            $this->assertStringNotContainsString('Weight:', $html);
+        } else {
+            $this->assertStringContainsString('<span class="typost-ps-detail"><strong>Weight:</strong> ' . $source($weight_row) . '</span>', $html);
+        }
+    }
+
+    public static function childWeightCases() {
+        $bold  = array('fontId' => 5, 'fontWeight' => '700');
+        $plain = array('fontId' => 5);
+        return array(
+            'removes the weight'                => array($bold, array('fontWeight' => ''), 'Fraunces[I]', 'None[O]'),
+            'own font, removes the weight'      => array($bold, array('fontId' => 6, 'fontWeight' => ''), 'Inter[O]', 'None[O]'),
+            'own font, the parent has none'     => array($plain, array('fontId' => 6), 'Inter[O]', null),
+            'nothing own, the parent has none'  => array($plain, array('lineHeight' => 1.4), 'Fraunces[I]', null),
+            'nothing own, inherits the weight'  => array($bold, array('lineHeight' => 1.4), 'Fraunces (700)[I]', null),
+            'own font, inherits the weight'     => array($bold, array('fontId' => 6), 'Inter[O] (700)[I]', null),
+            'own weight, the parent has none'   => array($plain, array('fontWeight' => '600'), 'Fraunces[I] (600)[O]', null),
+        );
+    }
+
     public function test_a_style_without_a_parent_has_no_labels() {
         $styles = $this->useCaseStyles();
         $html = \Typost_Paragraph_Styles::render_admin_card_parts(

@@ -287,6 +287,10 @@ msgstr ""
 msgid "Font:"
 msgstr ""
 
+#: paragraph-styles.php:3893
+msgid "Weight:"
+msgstr ""
+
 #: paragraph-styles.php:1725
 #: paragraph-styles.php:1727
 msgid "Style:"

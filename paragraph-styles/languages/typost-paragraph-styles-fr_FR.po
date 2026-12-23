@@ -140,6 +140,10 @@ msgstr "Supprimer"
 msgid "Font:"
 msgstr "Police :"
 
+#: paragraph-styles.php:3893
+msgid "Weight:"
+msgstr "Graisse :"
+
 #: paragraph-styles.php:1627
 #: paragraph-styles.php:1629
 msgid "Style:"
