@@ -2840,13 +2840,20 @@
 	 * a setting goes only while it still has the value that was sent: one
 	 * the author changed while the request ran is their new edit and stays.
 	 *
-	 * @param {Object}   attributes The block's attributes now.
-	 * @param {string[]} keys       readCoreBlockTypography().keys.
-	 * @param {Object}   [sent]     style.typography as it was read for the request.
+	 * With `savedStyle`, nothing goes from a block that no longer uses that
+	 * style (#629): the author detached it or picked another style while the
+	 * request ran, so the block's own settings are what the text shows. The
+	 * block's class can name the style by its id or its legacy id.
+	 *
+	 * @param {Object}   attributes   The block's attributes now.
+	 * @param {string[]} keys         readCoreBlockTypography().keys.
+	 * @param {Object}   [sent]       style.typography as it was read for the request.
+	 * @param {Object}   [savedStyle] The style that was saved ({id, legacyId}).
 	 * @return {?Object} { style } for updateBlockAttributes().
 	 */
-	function buildCoreBlockClearUpdate(attributes, keys, sent) {
+	function buildCoreBlockClearUpdate(attributes, keys, sent, savedStyle) {
 		var a = attributes && typeof attributes === 'object' ? attributes : {};
+		if (savedStyle && !findStyleByRef([savedStyle], getCoreBlockStyleRef(a.className))) return null;
 		var style = a.style && typeof a.style === 'object' ? a.style : null;
 		if (!style || !style.typography || !Array.isArray(keys) || !keys.length) return null;
 		var names = {

@@ -15,7 +15,8 @@
  * - A core Paragraph block: its own weight and line height go into the
  *   style and leave the block; a preset size stays. They leave the block
  *   also when the author selects another block while the request runs
- *   (the panel unmounts then).
+ *   (the panel unmounts then), but not when the author detaches the style
+ *   or picks another one in that time (#629).
  *
  * Each test makes its own style (named "ZZ #452 …") and draft post, and
  * deletes both. The lock is set in the page only (the site option is not
@@ -262,6 +263,95 @@ test('A core block loses its copied settings also when another block is selected
 	}, ids[0])).toBe(false);
 	// The result is still announced
 	await expect.poll(() => page.evaluate(() => document.getElementById('a11y-speak-polite').textContent)).toContain(`“${style.name}” is updated.`);
+});
+
+// #629: "Update Style…" of a core Paragraph with its own weight, confirmed,
+// with its request held until release(). The confirmation takes the place of
+// "Browse styles…" and "Detach Style" while the request runs; they are back
+// when the author selects another block and then this one again.
+async function holdCoreUpdate(page, style) {
+	const ids = await page.evaluate((id) => {
+		const styled = wp.blocks.createBlock('core/paragraph', {
+			content: 'Core block with its own weight',
+			className: `typost-styled typost-ps-${id}`,
+			style: { typography: { fontWeight: '700' } },
+		});
+		const other = wp.blocks.createBlock('core/paragraph', { content: 'Another block' });
+		wp.data.dispatch('core/block-editor').insertBlocks([styled, other]);
+		wp.data.dispatch('core/block-editor').selectBlock(styled.clientId);
+		wp.data.dispatch('core/edit-post').openGeneralSidebar('edit-post/block');
+		return [styled.clientId, other.clientId];
+	}, style.id);
+	// The save ends with this event, and the block changes in the same task
+	await page.evaluate((id) => {
+		window.__zz629Saved = false;
+		document.addEventListener('typost-paragraph-styles-updated', (e) => {
+			if (e.detail && String(e.detail.styleId) === String(id)) {
+				window.__zz629Saved = true;
+			}
+		});
+	}, style.id);
+	let release;
+	const released = new Promise((resolve) => {
+		release = resolve;
+	});
+	let requested = false;
+	await page.route(/paragraph-styles(%2F|\/)\d+/, async (route) => {
+		const request = route.request();
+		const method = (request.headers()['x-http-method-override'] || request.method()).toUpperCase();
+		if (method === 'PATCH') {
+			requested = true;
+			await released;
+		}
+		return route.continue();
+	});
+	const panel = page.locator('.typost-ps-core-panel');
+	await panel.getByRole('button', { name: 'Update Style…' }).click();
+	await panel.getByRole('button', { name: 'Yes, Update Style' }).click();
+	await expect.poll(() => requested).toBe(true);
+	await expect(panel.getByRole('button', { name: /Browse styles|Detach Style/ })).toHaveCount(0);
+	await page.evaluate((id) => wp.data.dispatch('core/block-editor').selectBlock(id), ids[1]);
+	await expect(panel.locator('.typost-ps-confirm')).toHaveCount(0);
+	await page.evaluate((id) => wp.data.dispatch('core/block-editor').selectBlock(id), ids[0]);
+	return { clientId: ids[0], panel, release };
+}
+
+// The block's own weight and its class, once the held update has ended
+async function coreBlockAfterUpdate(page, clientId) {
+	await page.waitForFunction(() => window.__zz629Saved, null, { timeout: 30000 });
+	return page.evaluate((id) => {
+		const { className, style: own } = wp.data.select('core/block-editor').getBlockAttributes(id);
+		return { className: className || '', fontWeight: own && own.typography ? own.typography.fontWeight : undefined };
+	}, clientId);
+}
+
+test('A core block keeps its own settings when the author detaches the style while the update runs', async ({ page }) => {
+	await openNewPost(page);
+	const style = await createStyle(page, 'core detach', { fontWeight: '300' });
+	const { clientId, panel, release } = await holdCoreUpdate(page, style);
+	await panel.getByRole('button', { name: 'Detach Style' }).click();
+	await expect(panel.locator('.typost-ps-badge')).toHaveCount(0);
+	release();
+
+	expect(await coreBlockAfterUpdate(page, clientId)).toEqual({ className: '', fontWeight: '700' });
+	expect((await storedStyle(page, style.id)).properties.fontWeight).toBe('700');
+});
+
+test('A core block keeps its own settings when the author picks another style while the update runs', async ({ page }) => {
+	await openNewPost(page);
+	const style = await createStyle(page, 'core pick', { fontWeight: '300' });
+	const other = await createStyle(page, 'core picked', { fontWeight: '900' });
+	const { clientId, panel, release } = await holdCoreUpdate(page, style);
+	await panel.getByRole('button', { name: 'Browse styles…' }).click();
+	const browser = page.getByRole('dialog', { name: 'Paragraph Styles' });
+	await browser.getByLabel('Search styles').fill(other.name);
+	await browser.getByRole('option').filter({ hasText: other.name }).click();
+	await expect(panel.locator('.typost-ps-badge-name')).toHaveText(other.name);
+	release();
+
+	expect(await coreBlockAfterUpdate(page, clientId)).toEqual({ className: `typost-styled typost-ps-${other.id}`, fontWeight: '700' });
+	expect((await storedStyle(page, style.id)).properties.fontWeight).toBe('700');
+	expect((await storedStyle(page, other.id)).properties.fontWeight).toBe('900');
 });
 
 test('A core Paragraph block gives its own weight and line height to its style', async ({ page }) => {

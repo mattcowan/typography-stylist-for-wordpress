@@ -1347,8 +1347,12 @@
 				// Only while the panel is mounted (onSuccess, not onSaved): the
 				// apply goes to the host's saved selection, which is gone once
 				// its dialog closed, and an apply then would land on whatever
-				// text is selected by now.
-				if (scope.applyTo === 'selection' || source === 'inline') {
+				// text is selected by now. Nor when the style of the text is
+				// not the one it had when the author confirmed (#629): "Clear
+				// All" in the Quick Feature Toggles took the style off while
+				// the request ran, and an apply would bring it back.
+				if ((scope.applyTo === 'selection' || source === 'inline') &&
+					resolvePanelScope(source, getCurrentState(source)).activeStyleId === scope.activeStyleId) {
 					// A cancelled apply puts this style back on the badge
 					rememberActive();
 					dispatchApply(result.style, source, undefined, scope.applyTo, true);
@@ -2504,9 +2508,11 @@
 				// Also when the author selected another block while the
 				// request ran, which unmounts this panel: by clientId, through
 				// the store, so the block does not keep values that would pin
-				// those settings with no visible difference.
+				// those settings with no visible difference. Not when the
+				// block no longer uses this style (#629): its own settings
+				// are then what the text shows.
 				var attributes = store.getBlockAttributes(clientId);
-				var clear = attributes ? utils.buildCoreBlockClearUpdate(attributes, fresh.keys, sentTypography) : null;
+				var clear = attributes ? utils.buildCoreBlockClearUpdate(attributes, fresh.keys, sentTypography, target) : null;
 				if (clear) {
 					wp.data.dispatch('core/block-editor').updateBlockAttributes(clientId, clear);
 				}
