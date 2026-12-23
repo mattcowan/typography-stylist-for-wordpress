@@ -50,6 +50,7 @@ Each rule protects saved content, block validity or a release. The link names th
 | Case, `text-transform`, small caps, or the attributes registered on the format type | [text-case.md](docs/decisions/text-case.md) |
 | how inline spans are written, merged, nested, or rebuilt on apply | [inline-styling-architecture.md](docs/decisions/inline-styling-architecture.md), [font-size-units-and-zoom.md](docs/decisions/font-size-units-and-zoom.md) |
 | a block support in `block.json`, the `render_block` filters, or the Line indent | [block-supports-at-render-time.md](docs/decisions/block-supports-at-render-time.md) |
+| a link in the block, the text or tags of the screen reader copy, or `data-typost-link` | [links-in-the-block.md](docs/decisions/links-in-the-block.md) |
 | any CSS property written into post content | [kses.md](docs/decisions/kses.md) |
 | the settings page, `admin-page.js`, or a REST call or localized string in an admin script | [admin-settings-page.md](docs/decisions/admin-settings-page.md) |
 | which fonts load on the frontend or in the editor, or the detection caches | [font-loading.md](docs/decisions/font-loading.md) |

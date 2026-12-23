@@ -5,7 +5,8 @@
  * the two agree, or checks a value the block writes against the code that
  * reads it back (the fit line sizes and the fit letter spacing, shared with
  * PHP through tests/fixtures/fit-line-sizes.json and
- * tests/fixtures/fit-letter-spacing.json). docs/twins.md lists every twin.
+ * tests/fixtures/fit-letter-spacing.json), or a rule against the numbers PHP
+ * writes (the links of the block). docs/twins.md lists every twin.
  */
 
 import { create } from 'react-test-renderer';
@@ -73,6 +74,27 @@ describe('fit lines that grow with zoom (style.css and buildFitFontSize)', () =>
 		expect(styleCss).toMatch(new RegExp(rule[1] + ':\\s*32rem'));
 		expect(buildFitFontSize(0.25, 0, 'rem', 0.4)).toContain('var(' + rule[1] + ', 100cqi)');
 		expect(buildFitFontSize(0.25, 0, 'px')).not.toContain(rule[1]);
+	});
+});
+
+describe('focus on a link of the block (style.css and Typost::add_links_to_screen_reader_copy(), #613)', () => {
+	// PHP gives both copies of a link the same number, 1 to
+	// Typost::LINK_FOCUS_NUMBERS. The stylesheet has one selector for each:
+	// the focused link in the screen reader copy, and the link it marks.
+	const php = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'typography-stylist.php'), 'utf8');
+	const SELECTOR = /\.wp-block-typost:has\(> :not\(\[aria-hidden\]\) > a\[data-typost-link="(\d+)"\]:focus\) \.typost-styled a\[data-typost-link="(\d+)"\]/g;
+	const pairs = Array.from(styleCss.matchAll(SELECTOR), (m) => [Number(m[1]), Number(m[2])]);
+
+	test('the stylesheet has a selector for each number that PHP writes', () => {
+		const count = Number((php.match(/const LINK_FOCUS_NUMBERS = (\d+);/) || [])[1]);
+		expect(count).toBeGreaterThan(0);
+		expect(pairs).toEqual(Array.from({ length: count }, (_, i) => [i + 1, i + 1]));
+	});
+
+	test('the rule shows an outline, also in a browser without :has()', () => {
+		const clean = styleCss.replace(/\/\*[\s\S]*?\*\//g, '');
+		expect(clean).toMatch(/:focus\) \.typost-styled a\[data-typost-link="\d+"\] \{\s*outline: 3px auto/);
+		expect(clean).toMatch(/@supports not selector\(:has\(a\)\) \{\s*\.wp-block-typost > :not\(\[aria-hidden\]\):focus-within \+ \.typost-styled a\[data-typost-link\] \{\s*outline: 3px auto/);
 	});
 });
 

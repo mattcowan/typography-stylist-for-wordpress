@@ -22,6 +22,7 @@ These files hold post content as the editor saved it, one file for each save for
 | `fit-rem-word-sizes.html` | Fit to width in rem with two lines, `fitLineSizes` and `fitWordSizes` (#235). | current |
 | `first-letter-hang.html` | First Letter Hang 0.12 (#242). | current |
 | `case.html` | Small Caps with fake small caps off (#214). | current |
+| `link.html` | Two links, one with a styled word. The saved links are in the visual copy only: a `render_block` filter writes them into the screen reader copy (#613). `tests/Unit/LinkedBlockRenderTest.php` reads this file too. | current |
 | `style-class.html` | A block with a paragraph style class. | current |
 | `style-override.html` | The same block after Font Weight 400 and Discretionary Ligatures off in the sidebar: `"overrideKeys":["features","fontWeight"]`, and the visual copy keeps the class and has `font-feature-settings:normal;font-weight:400` only (#451). | current |
 | `after-detach.html` | The same block after Detach Style. | current |

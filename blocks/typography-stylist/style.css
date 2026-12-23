@@ -46,8 +46,43 @@
 	pointer-events: none; /* Don't block clicks on the styled text below */
 	z-index: 1;
 	/* No :focus rule. The copy has no tabindex, so it cannot take focus, and
-	   the clip would hide a focus outline anyway (#476). Never remove the clip
-	   rules for any state: the copy would then show as duplicate text. */
+	   the clip would hide a focus outline anyway (#476). A link in it can take
+	   focus: the styled copy shows that (#613, the next rule). Never remove the
+	   clip rules for any state: the copy would then show as duplicate text. */
+}
+
+/* Focus on a link of the block (#613).
+ * Typost::add_links_to_screen_reader_copy() (render_block) writes each link
+ * into the screen reader copy, which takes the keyboard focus, and takes the
+ * same link in the styled copy out of the Tab order. The clip hides the
+ * focused link, so the styled one shows the browser's own focus ring. Both
+ * have the same data-typost-link number, 1 to Typost::LINK_FOCUS_NUMBERS: one
+ * selector for each. The ring is the browser's and not currentColor, because
+ * display type can have a transparent fill. A theme can restyle it with
+ * .typost-styled a[data-typost-link] and the same :has() condition. */
+.wp-block-typost:has(> :not([aria-hidden]) > a[data-typost-link="1"]:focus) .typost-styled a[data-typost-link="1"],
+.wp-block-typost:has(> :not([aria-hidden]) > a[data-typost-link="2"]:focus) .typost-styled a[data-typost-link="2"],
+.wp-block-typost:has(> :not([aria-hidden]) > a[data-typost-link="3"]:focus) .typost-styled a[data-typost-link="3"],
+.wp-block-typost:has(> :not([aria-hidden]) > a[data-typost-link="4"]:focus) .typost-styled a[data-typost-link="4"],
+.wp-block-typost:has(> :not([aria-hidden]) > a[data-typost-link="5"]:focus) .typost-styled a[data-typost-link="5"],
+.wp-block-typost:has(> :not([aria-hidden]) > a[data-typost-link="6"]:focus) .typost-styled a[data-typost-link="6"],
+.wp-block-typost:has(> :not([aria-hidden]) > a[data-typost-link="7"]:focus) .typost-styled a[data-typost-link="7"],
+.wp-block-typost:has(> :not([aria-hidden]) > a[data-typost-link="8"]:focus) .typost-styled a[data-typost-link="8"],
+.wp-block-typost:has(> :not([aria-hidden]) > a[data-typost-link="9"]:focus) .typost-styled a[data-typost-link="9"],
+.wp-block-typost:has(> :not([aria-hidden]) > a[data-typost-link="10"]:focus) .typost-styled a[data-typost-link="10"] {
+	outline: 3px auto Highlight;
+	outline: 3px auto -webkit-focus-ring-color;
+	outline-offset: 2px;
+}
+
+/* A browser without :has() cannot tell which link has the focus. It shows the
+ * ring on every link of the block. */
+@supports not selector(:has(a)) {
+	.wp-block-typost > :not([aria-hidden]):focus-within + .typost-styled a[data-typost-link] {
+		outline: 3px auto Highlight;
+		outline: 3px auto -webkit-focus-ring-color;
+		outline-offset: 2px;
+	}
 }
 
 /* Styled content */

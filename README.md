@@ -120,6 +120,7 @@ Typography Stylist is a WordPress plugin. It adds OpenType features, variable fo
 - If you style part of a word, a notice tells you that a screen reader can read the word in pieces. The notice has a button that converts the block to a Typography Stylist block. The notice does not stop your change. If the block cannot be converted (for example, in a locked pattern), the notice says why. You can turn off the notice in Settings → Typography Stylist → Accessibility.
 - The Typography Stylist block keeps correct heading semantics. It writes a plain heading for screen readers and a styled copy for the screen.
 - The styled copy has `aria-hidden="true"`.
+- A link in the block works with screen readers and with the keyboard. Tab stops on each link one time.
 - The block lets you choose the class that hides the plain heading: `visually-hidden`, `sr-only`, `screen-reader-text`, or your own class.
 
 ### Font Management
@@ -280,6 +281,7 @@ In a core heading, Enter splits the heading. To join the two parts again, put th
 - Screen readers get a plain copy of the text.
 - You can choose the class that hides the plain copy.
 - The styled copy has `aria-hidden="true"`.
+- The plain copy keeps the links of the text.
 
 ### Recommended Fonts
 
@@ -479,6 +481,8 @@ The block writes two copies of your content:
 ```
 
 Screen readers read the plain text in a semantic heading. Thus the document outline and heading navigation stay correct. Sighted readers see the styled copy.
+
+If the text has a link, the page also has the link in the plain heading. Screen readers announce it there, and Tab stops on it one time. The styled copy of the link shows the focus. WordPress adds this when it shows the page, so the posts that you published before get it without a new save.
 
 ### Will my text show two times if I deactivate the plugin?
 

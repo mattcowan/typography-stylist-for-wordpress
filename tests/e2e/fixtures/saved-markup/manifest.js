@@ -96,6 +96,11 @@ const FIXTURES = [
 		paths: [ 'current' ],
 	},
 	{
+		file: 'link.html',
+		title: 'links: in the visual copy only (#613)',
+		paths: [ 'current' ],
+	},
+	{
 		file: 'style-class.html',
 		title: 'block with a paragraph style class',
 		paths: [ 'current' ],
