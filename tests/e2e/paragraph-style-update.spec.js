@@ -169,6 +169,9 @@ test('A refused update keeps the confirmation, the error, the focus and the chan
 
 	await panel.getByRole('button', { name: 'Edit Style' }).click();
 	await panel.getByRole('button', { name: 'Save Style…' }).click();
+	// The confirmation moves focus to "Cancel" with a timer, which can run
+	// after the next step on a busy computer (#624)
+	await expect.poll(() => focused(page)).toContain('typost-ps-confirm-cancel');
 	const yes = panel.getByRole('button', { name: 'Yes, Update Style' });
 	await yes.focus();
 	await page.keyboard.press('Enter');

@@ -327,6 +327,9 @@ test('Block sidebar: Escape while the save request runs changes nothing, and the
 	await panel.getByRole('button', { name: 'Edit Style' }).click();
 	await setSidebarNumber(page, 'Letter Spacing', 70);
 	await panel.getByRole('button', { name: 'Save Style…' }).click();
+	// The confirmation moves focus to "Cancel" with a timer, which can run
+	// after the next step on a busy computer (#624)
+	await expect.poll(() => focused(page)).toContain('typost-ps-confirm-cancel');
 	const yes = panel.getByRole('button', { name: 'Yes, Update Style' });
 	await yes.click();
 	await expect(yes).toHaveAttribute('aria-disabled', 'true');
