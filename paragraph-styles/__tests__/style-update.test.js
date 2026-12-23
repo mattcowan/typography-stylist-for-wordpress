@@ -12,7 +12,8 @@
  *   preset font family, a preset or fluid size and values that cannot be
  *   converted (a case included) stay on the block and are reported as
  *   skipped; after the save the copied settings are
- *   removed from the block, and nothing else.
+ *   removed from the block, and nothing else. A block that no longer uses
+ *   the saved style keeps them (#629).
  */
 
 const {
@@ -298,6 +299,37 @@ describe('buildCoreBlockClearUpdate', () => {
 			.toEqual({ style: undefined });
 		// Only the changed one is left: nothing to remove
 		expect(buildCoreBlockClearUpdate({ style: { typography: { fontWeight: '900' } } }, ['fontWeight'], sent)).toBeNull();
+	});
+
+	describe('with the saved style (#629)', () => {
+		const sent = { fontWeight: '700' };
+		const clear = (className, saved) => buildCoreBlockClearUpdate(
+			{ className, style: { typography: { fontWeight: '700' } } }, ['fontWeight'], sent, saved);
+
+		test.each([
+			['its id', 'typost-styled typost-ps-5', { id: 5 }],
+			['its id as a string', 'typost-styled typost-ps-5', { id: '5' }],
+			['its id, with other classes', 'is-style-x typost-styled typost-ps-5 wide', { id: 5 }],
+			['its id, when the style also has a legacy id', 'typost-styled typost-ps-5', { id: 5, legacyId: 'ps_1709312345_123' }],
+			['its legacy id', 'typost-styled typost-ps-ps_1709312345_123', { id: 5, legacyId: 'ps_1709312345_123' }],
+		])('a block that names the style by %s loses the settings', (_, className, saved) => {
+			expect(clear(className, saved)).toEqual({ style: undefined });
+		});
+
+		test.each([
+			['has no class', undefined],
+			['has only other classes', 'is-style-x'],
+			['has another style', 'typost-styled typost-ps-6'],
+			['has a style whose id starts with the same digit', 'typost-styled typost-ps-50'],
+			['has another legacy id', 'typost-styled typost-ps-ps_1709312345_999'],
+		])('a block that %s keeps the settings', (_, className) => {
+			expect(clear(className, { id: 5, legacyId: 'ps_1709312345_123' })).toBeNull();
+		});
+
+		test('a value changed while the request ran stays also when the style is the same', () => {
+			expect(buildCoreBlockClearUpdate(
+				{ className: 'typost-styled typost-ps-5', style: { typography: { fontWeight: '900' } } }, ['fontWeight'], sent, { id: 5 })).toBeNull();
+		});
 	});
 
 	test('nothing to remove', () => {

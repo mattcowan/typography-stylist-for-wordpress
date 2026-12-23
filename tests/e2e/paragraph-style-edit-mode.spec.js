@@ -8,7 +8,8 @@
  *   change the saved post.
  * - "Save Style…" asks first and sends one request (busy while it runs);
  *   the result is spoken and focus goes to the badge. A style based on
- *   another sends only what differs from its parent.
+ *   another sends only what differs from its parent. A style that "Clear
+ *   All" took off the text while the request ran does not come back (#629).
  * - "Cancel", Escape, closing the dialog and selecting another block end
  *   the mode and put the block's attributes (or its content) back.
  * - The block sidebar and the Quick Feature Toggles of one block show the
@@ -50,7 +51,8 @@ async function fakeStyle(page, name, properties, parent) {
 }
 
 // Answer the style update with a made-up success, after a delay that lets
-// the test see the busy state. Records each request's properties.
+// the test see the busy state (milliseconds, or a promise the test resolves).
+// Records each request's properties.
 async function fakeUpdates(page, delay = 600) {
 	const sent = [];
 	await page.route(/paragraph-styles(%2F|\/)\d+/, async (route) => {
@@ -63,7 +65,7 @@ async function fakeUpdates(page, delay = 600) {
 		const body = request.postDataJSON() || {};
 		sent.push(body.properties);
 		const style = await page.evaluate((styleId) => window.typostData.paragraphStyles.find((s) => s.id === styleId), id);
-		await new Promise((resolve) => setTimeout(resolve, delay));
+		await (typeof delay === 'number' ? new Promise((resolve) => setTimeout(resolve, delay)) : delay);
 		const answer = Object.assign({}, style, { properties: body.properties });
 		if (style.basedOn) {
 			answer.ownProperties = body.properties;
@@ -497,6 +499,42 @@ test('Quick Feature Toggles with text selected: the text changes in the mode; Ca
 	await page.evaluate(() => document.querySelector('.typost-block-modal .typost-ps-edit-cancel').click());
 	await page.waitForTimeout(1200);
 	expect(await attributesOf(page, clientId)).toEqual(before);
+});
+
+test('Quick Feature Toggles with text selected: a style that the author clears while the save runs does not come back', async ({ page }) => {
+	await openNewPost(page);
+	let release;
+	const sent = await fakeUpdates(page, new Promise((resolve) => {
+		release = resolve;
+	}));
+	const style = await fakeStyle(page, 'qft clear', { fontWeight: '300', letterSpacing: 20 });
+	const clientId = await page.evaluate((id) => {
+		const block = wp.blocks.createBlock('typost/block', { content: `Lead <span class="typost-styled" data-style-id="${id}">styled words</span> tail` });
+		wp.data.dispatch('core/block-editor').insertBlocks(block);
+		return block.clientId;
+	}, style.id);
+	await select(page, clientId, 5, 17);
+	const modal = await openQuickFeatureToggles(page);
+	await modal.getByRole('button', { name: 'Edit Style' }).click();
+	const category = modal.locator('.typost-feature-category-panel').first();
+	await category.getByRole('button').first().click();
+	await category.getByRole('checkbox').first().click();
+	await expect.poll(async () => (await attributesOf(page, clientId)).content).toContain('data-features');
+	await modal.getByRole('button', { name: 'Save Style…' }).click();
+	await modal.getByRole('button', { name: 'Yes, Update Style' }).click();
+	await expect.poll(() => sent.length).toBe(1);
+
+	// "Clear All" beside the active features takes the span off the text. With
+	// the keyboard: every position that a Playwright click scrolls to can put
+	// the button below the sticky panel or on the dialog's resize edge
+	await modal.getByRole('button', { name: 'Clear All', exact: true }).press('Enter');
+	await expect.poll(async () => (await attributesOf(page, clientId)).content).toBe('Lead styled words tail');
+	release();
+	await expect(modal.getByRole('button', { name: 'Yes, Update Style' })).toHaveCount(0);
+	// An apply writes the content a moment after the save ends
+	await page.waitForTimeout(800);
+	expect((await attributesOf(page, clientId)).content).toBe('Lead styled words tail');
+	expect(sent[0].features).toHaveLength(1);
 });
 
 test('Inline dialog: Edit Style, Cancel puts the text back; Save Style… sends one request; Escape closes and puts it back @firefox', async ({ page }) => {
