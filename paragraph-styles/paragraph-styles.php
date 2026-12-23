@@ -3871,7 +3871,8 @@ final class Typost_Paragraph_Styles {
 		$props     = is_array( $props ) ? $props : array();
 		$own       = is_array( $inheritance ) && isset( $inheritance['own'] ) && is_array( $inheritance['own'] ) ? $inheritance['own'] : null;
 		$font_name = self::font_display_name( $font );
-		$weight    = ! empty( $props['fontWeight'] ) ? $props['fontWeight'] : '400';
+		// No weight = the theme's weight, which the card cannot know (#615)
+		$weight    = ! empty( $props['fontWeight'] ) ? ' (' . $props['fontWeight'] . ')' : '';
 		$features  = isset( $props['features'] ) && is_array( $props['features'] ) ? $props['features'] : array();
 		$none      = __( 'None', 'typost-paragraph-styles' );
 		// A value the style unsets: it stores the key, and nothing resolved
@@ -3884,11 +3885,17 @@ final class Typost_Paragraph_Styles {
 
 		// One label for the font and its weight, or one each when only one of
 		// them is the style's own (a child that sets only the weight still
-		// follows its parent's font)
-		if ( null !== $own && array_key_exists( 'fontId', $own ) !== array_key_exists( 'fontWeight', $own ) ) {
-			$rows[] = array( __( 'Font:', 'typost-paragraph-styles' ), $font_name, array( 'fontId' ), array( '(' . $weight . ')', array( 'fontWeight' ) ) );
+		// follows its parent's font). Without a weight, the font alone, and
+		// "Weight: None" for a child that removes its parent's weight.
+		if ( '' === $weight ) {
+			$rows[] = array( __( 'Font:', 'typost-paragraph-styles' ), $font_name, array( 'fontId' ) );
+			if ( $unsets( 'fontWeight' ) ) {
+				$rows[] = array( __( 'Weight:', 'typost-paragraph-styles' ), $none, array( 'fontWeight' ) );
+			}
+		} elseif ( null !== $own && array_key_exists( 'fontId', $own ) !== array_key_exists( 'fontWeight', $own ) ) {
+			$rows[] = array( __( 'Font:', 'typost-paragraph-styles' ), $font_name, array( 'fontId' ), array( ltrim( $weight ), array( 'fontWeight' ) ) );
 		} else {
-			$rows[] = array( __( 'Font:', 'typost-paragraph-styles' ), $font_name . ' (' . $weight . ')', array( 'fontId', 'fontWeight' ) );
+			$rows[] = array( __( 'Font:', 'typost-paragraph-styles' ), $font_name . $weight, array( 'fontId', 'fontWeight' ) );
 		}
 
 		// Font style — absent means inherit, so only real choices get a label

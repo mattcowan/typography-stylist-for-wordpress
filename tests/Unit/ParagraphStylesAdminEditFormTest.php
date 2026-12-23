@@ -237,9 +237,26 @@ class ParagraphStylesAdminEditFormTest extends TestCase {
         $this->freshInstance();
         $html = \Typost_Paragraph_Styles::render_card_details(array(), array('status' => 'default', 'name' => '', 'font_id' => 0));
         $this->assertStringContainsString('data-font-label="Default"', $html);
-        $this->assertStringContainsString('Default (400)', $html);
+        // No weight of its own: the text takes the theme's, which the card cannot know (#615)
+        $this->assertStringContainsString('<strong>Font:</strong> Default</span>', $html);
+        $this->assertStringNotContainsString('400', $html);
+        $this->assertStringNotContainsString('Weight:', $html);
         $this->assertStringNotContainsString('Size:', $html);
         $this->assertStringNotContainsString('Axes:', $html);
+    }
+
+    public function test_details_show_the_weight_only_when_the_style_has_one() {
+        $this->freshInstance();
+        $font = array('status' => 'found', 'name' => 'Fraunces', 'font_id' => 36);
+        $with = \Typost_Paragraph_Styles::render_card_details(array('fontId' => 36, 'fontWeight' => '400'), $font);
+        $this->assertStringContainsString('<strong>Font:</strong> Fraunces (400)</span>', $with);
+
+        foreach (array(array('fontId' => 36), array('fontId' => 36, 'fontWeight' => '')) as $props) {
+            $without = \Typost_Paragraph_Styles::render_card_details($props, $font);
+            $this->assertStringContainsString('<strong>Font:</strong> Fraunces</span>', $without);
+            $this->assertStringNotContainsString('(400)', $without);
+            $this->assertStringNotContainsString('Weight:', $without);
+        }
     }
 
     public function test_details_name_a_deleted_font_for_the_form() {
