@@ -12,6 +12,18 @@
 			"package": "plist",
 			"reason": "Uncontrolled recursion in a binary property-list parser. plist 4 comes through @guidepup/guidepup 0.41, which uses it only for the macOS VoiceOver preferences; the screen reader tests here use NVDA on Windows. Nothing that ships in the plugin uses it. The fix (plist 5.0.1) needs a @guidepup/guidepup release that depends on plist 5: remove this entry then.",
 			"recheck": "2027-03-22"
+		},
+		{
+			"id": "GHSA-42h4-gpjh-8xhf",
+			"package": "domutils",
+			"reason": "Slow removeSubsets() on many nodes of an untrusted document. domutils 3 comes through css-select 5 and svgo 3, which the block build of @wordpress/scripts loads (@svgr/webpack for an imported .svg file, postcss-svgo for an SVG data URI in CSS). That build reads only files from this repository, and the block has no such input now, so svgo loads but does not run. svgo also gives css-select its own removeSubsets(). Nothing that ships in the plugin uses domutils. The fix (domutils 4.1.0) has no 3.x version, and css-select 5 needs domutils 3: remove this entry when @wordpress/scripts no longer installs domutils 3.",
+			"recheck": "2027-03-22"
+		},
+		{
+			"id": "GHSA-67qx-9g9r-35qr",
+			"package": "domutils",
+			"reason": "Memory use of getFeed() on an untrusted RSS or Atom feed. domutils 3 comes through css-select 5 and svgo 3 in the block build of @wordpress/scripts (see GHSA-42h4-gpjh-8xhf). css-select is the only package here that uses domutils, and it does not call getFeed(); no tool here reads a feed. Nothing that ships in the plugin uses domutils. The fix (domutils 4.1.0) has no 3.x version, and css-select 5 needs domutils 3: remove this entry when @wordpress/scripts no longer installs domutils 3.",
+			"recheck": "2027-03-22"
 		}
 	]
 }
