@@ -7,83 +7,84 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-10-05T19:52:23+00:00\n"
+"POT-Creation-Date: 2026-12-23T19:07:55+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: typost-glyphs-panel\n"
 
-#: glyphs-panel.php:185
+#: glyphs-panel.php:220
 msgid "Glyphs Toolbar Button"
 msgstr ""
 
-#: glyphs-panel.php:197
+#: glyphs-panel.php:232
+#: glyphs-panel.php:264
 msgid "Add a Glyphs button to the block toolbar"
 msgstr ""
 
-#: glyphs-panel.php:200
+#: glyphs-panel.php:235
 msgid "Puts a Glyphs button next to the “Typography Stylist Features” button in the block toolbar. The glyph browser then opens in one click, not through the Typography Stylist panel. The Glyphs button inside that panel does not change."
 msgstr ""
 
-#: glyphs-panel.php:327
-#: assets/js/editor.js:214
-#: assets/js/glyphs-modal.js:883
-#: assets/js/glyphs-modal.js:1053
+#: glyphs-panel.php:378
+#: assets/js/editor.js:426
+#: assets/js/glyphs-modal.js:946
+#: assets/js/glyphs-modal.js:1133
 msgid "Glyphs"
 msgstr ""
 
-#: glyphs-panel.php:341
+#: glyphs-panel.php:392
 msgid "Glyph Browser"
 msgstr ""
 
-#: glyphs-panel.php:345
+#: glyphs-panel.php:396
 msgid "The Glyph Browser cannot work on this installation: the bundled font-parsing libraries are missing. Reinstall the plugin to restore them."
 msgstr ""
 
-#: glyphs-panel.php:351
+#: glyphs-panel.php:402
 msgid "Explore every character and OpenType feature in your fonts. Click a glyph to copy it to the clipboard. To insert glyphs into content, use the Glyphs button inside the editor."
 msgstr ""
 
-#: glyphs-panel.php:354
+#: glyphs-panel.php:405
 msgid "Open Glyph Browser"
 msgstr ""
 
-#: glyphs-panel.php:357
+#: glyphs-panel.php:408
 msgid "Your browser reads the font data when you need it, and reads only the metadata. No glyph outlines are extracted or stored."
 msgstr ""
 
-#: assets/js/editor.js:182
+#: assets/js/editor.js:393
 msgid "Glyphs…"
 msgstr ""
 
-#: assets/js/glyphs-modal.js:109
+#: assets/js/glyphs-modal.js:119
 msgid "WP Font Library"
 msgstr ""
 
-#: assets/js/glyphs-modal.js:195
+#: assets/js/glyphs-modal.js:205
 msgid "No readable font file is available for this font source. Glyph browsing works best with uploaded webfont kits."
 msgstr ""
 
-#: assets/js/glyphs-modal.js:196
+#: assets/js/glyphs-modal.js:206
 msgid "The font file could not be fetched (cross-origin restriction). Glyph browsing is unavailable for this font."
 msgstr ""
 
-#: assets/js/glyphs-modal.js:197
+#: assets/js/glyphs-modal.js:207
 msgid "The font file could not be downloaded. Please try again."
 msgstr ""
 
-#: assets/js/glyphs-modal.js:198
+#: assets/js/glyphs-modal.js:208
 msgid "This font kit only contains formats that cannot be read for glyph browsing (for example, EOT)."
 msgstr ""
 
-#: assets/js/glyphs-modal.js:199
+#: assets/js/glyphs-modal.js:209
 msgid "The font-parsing libraries bundled with the plugin could not be loaded. This is an installation problem, not a problem with the font. The plugin’s vendor files may be missing. Try reinstalling the plugin."
 msgstr ""
 
-#: assets/js/glyphs-modal.js:200
+#: assets/js/glyphs-modal.js:210
 msgid "The font file could not be decompressed. The file may be damaged."
 msgstr ""
 
-#: assets/js/glyphs-modal.js:201
+#: assets/js/glyphs-modal.js:211
 msgid "The font file could not be read. It may be malformed or use unsupported features."
 msgstr ""
 
@@ -91,209 +92,209 @@ msgstr ""
 msgid "Reading the font file took more than 30 seconds, so it was stopped. The file may be very large or damaged."
 msgstr ""
 
-#: assets/js/glyphs-modal.js:240
-#: assets/js/glyphs-modal.js:907
+#: assets/js/glyphs-modal.js:251
+#: assets/js/glyphs-modal.js:970
 msgid "Accessibility Notice"
 msgstr ""
 
 #. translators: %s: comma-separated file paths
-#: assets/js/glyphs-modal.js:446
+#: assets/js/glyphs-modal.js:466
 #, js-format
 msgid "Missing files: %s"
 msgstr ""
 
 #. translators: %d: glyph count
-#: assets/js/glyphs-modal.js:605
-#: assets/js/glyphs-modal.js:1149
+#: assets/js/glyphs-modal.js:625
+#: assets/js/glyphs-modal.js:1230
 #, js-format
 msgid "%d glyph"
 msgid_plural "%d glyphs"
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/js/glyphs-modal.js:645
+#: assets/js/glyphs-modal.js:666
 msgid "ligature"
 msgstr ""
 
 #. translators: 1: alternate number, 2: total alternates
-#: assets/js/glyphs-modal.js:656
+#: assets/js/glyphs-modal.js:677
 #, js-format
 msgid "#%1$d of %2$d"
 msgstr ""
 
-#: assets/js/glyphs-modal.js:660
+#: assets/js/glyphs-modal.js:681
 msgid "base glyph"
 msgstr ""
 
 #. translators: %s: character
-#: assets/js/glyphs-modal.js:681
+#: assets/js/glyphs-modal.js:702
 #, js-format
 msgid "Copied “%s” to clipboard"
 msgstr ""
 
-#: assets/js/glyphs-modal.js:684
+#: assets/js/glyphs-modal.js:705
 msgid "Could not copy to clipboard."
 msgstr ""
 
 #. translators: 1: character, 2: OpenType feature tag
-#: assets/js/glyphs-modal.js:763
+#: assets/js/glyphs-modal.js:784
 #, js-format
 msgid "Inserted “%1$s” (%2$s)"
 msgstr ""
 
 #. translators: %s: character
-#: assets/js/glyphs-modal.js:764
+#: assets/js/glyphs-modal.js:785
 #, js-format
 msgid "Inserted “%s”"
 msgstr ""
 
-#: assets/js/glyphs-modal.js:768
-#: assets/js/glyphs-modal.js:1004
+#: assets/js/glyphs-modal.js:791
+msgid "Small"
+msgstr ""
+
+#: assets/js/glyphs-modal.js:792
+msgid "Medium (default)"
+msgstr ""
+
+#: assets/js/glyphs-modal.js:793
+msgid "Large"
+msgstr ""
+
+#: assets/js/glyphs-modal.js:794
+msgid "Extra large"
+msgstr ""
+
+#: assets/js/glyphs-modal.js:795
+msgid "Largest"
+msgstr ""
+
+#: assets/js/glyphs-modal.js:802
+#: assets/js/glyphs-modal.js:1067
 msgid "All glyphs"
 msgstr ""
 
 #. translators: %d: glyph count
-#: assets/js/glyphs-modal.js:785
+#: assets/js/glyphs-modal.js:819
 #, js-format
 msgid "All blocks (%d)"
 msgstr ""
 
-#: assets/js/glyphs-modal.js:793
+#: assets/js/glyphs-modal.js:827
 msgid "Other"
 msgstr ""
 
-#: assets/js/glyphs-modal.js:870
+#: assets/js/glyphs-modal.js:933
 msgid "Search: character, U+0041, or glyph name"
 msgstr ""
 
-#: assets/js/glyphs-modal.js:871
+#: assets/js/glyphs-modal.js:934
 msgid "Search: character or U+0041"
 msgstr ""
 
-#: assets/js/glyphs-modal.js:875
+#: assets/js/glyphs-modal.js:938
 msgid "Browse only: click a glyph to copy it"
 msgstr ""
 
 #. translators: %s: selected text
-#: assets/js/glyphs-modal.js:877
+#: assets/js/glyphs-modal.js:940
 #, js-format
 msgid "Replaces selection: “%s”"
 msgstr ""
 
-#: assets/js/glyphs-modal.js:879
+#: assets/js/glyphs-modal.js:942
 msgid "Inserts at cursor"
 msgstr ""
 
-#: assets/js/glyphs-modal.js:917
+#: assets/js/glyphs-modal.js:980
 msgid "Convert to Typography Stylist Block"
 msgstr ""
 
-#: assets/js/glyphs-modal.js:925
+#: assets/js/glyphs-modal.js:988
 msgid "Manage accessibility settings"
 msgstr ""
 
-#: assets/js/glyphs-modal.js:932
+#: assets/js/glyphs-modal.js:995
 msgid "Font"
 msgstr ""
 
-#: assets/js/glyphs-modal.js:946
+#: assets/js/glyphs-modal.js:1009
 msgid "No fonts are configured in Typography Stylist. Upload a webfont kit to browse glyphs."
 msgstr ""
 
-#: assets/js/glyphs-modal.js:948
+#: assets/js/glyphs-modal.js:1011
 msgid "Reading font data…"
 msgstr ""
 
-#: assets/js/glyphs-modal.js:953
+#: assets/js/glyphs-modal.js:1016
 msgid "Try again"
 msgstr ""
 
-#: assets/js/glyphs-modal.js:961
+#: assets/js/glyphs-modal.js:1024
 msgid "Adobe Fonts serves dynamically subset files, so this glyph list may be incomplete."
 msgstr ""
 
-#: assets/js/glyphs-modal.js:974
+#: assets/js/glyphs-modal.js:1037
 msgid "Alternates for character"
 msgstr ""
 
-#: assets/js/glyphs-modal.js:977
+#: assets/js/glyphs-modal.js:1040
 msgid "Alternates for…"
 msgstr ""
 
 #. translators: %s: character(s)
-#: assets/js/glyphs-modal.js:997
+#: assets/js/glyphs-modal.js:1060
 #, js-format
 msgid "Use “%s”"
 msgstr ""
 
-#: assets/js/glyphs-modal.js:1008
+#: assets/js/glyphs-modal.js:1071
 msgid "Search"
 msgstr ""
 
-#: assets/js/glyphs-modal.js:1018
+#: assets/js/glyphs-modal.js:1081
 msgid "OpenType feature"
 msgstr ""
 
-#: assets/js/glyphs-modal.js:1035
+#: assets/js/glyphs-modal.js:1098
 msgid "Unicode block"
 msgstr ""
 
-#: assets/js/glyphs-modal.js:1090
+#: assets/js/glyphs-modal.js:1110
 msgid "Glyph size"
 msgstr ""
 
-#: assets/js/glyphs-modal.js:789
-msgid "Small"
-msgstr ""
-
-#: assets/js/glyphs-modal.js:790
-msgid "Medium (default)"
-msgstr ""
-
-#: assets/js/glyphs-modal.js:791
-msgid "Large"
-msgstr ""
-
-#: assets/js/glyphs-modal.js:792
-msgid "Extra large"
-msgstr ""
-
-#: assets/js/glyphs-modal.js:793
-msgid "Largest"
-msgstr ""
-
 #. translators: %s: the characters typed
-#: assets/js/glyphs-modal.js:1110
+#: assets/js/glyphs-modal.js:1191
 #, js-format
 msgid "This font has no ligature for “%s”. Type one character to browse its alternates."
 msgstr ""
 
-#: assets/js/glyphs-modal.js:1112
+#: assets/js/glyphs-modal.js:1193
 msgid "This character is not available in the selected font."
 msgstr ""
 
-#: assets/js/glyphs-modal.js:1113
+#: assets/js/glyphs-modal.js:1194
 msgid "No glyphs match the current search and filters."
 msgstr ""
 
 #. translators: %d: number of alternates
-#: assets/js/glyphs-modal.js:1134
+#: assets/js/glyphs-modal.js:1215
 #, js-format
 msgid "%d alternate"
 msgid_plural "%d alternates"
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/js/glyphs-modal.js:1137
+#: assets/js/glyphs-modal.js:1218
 msgid "Hover over a glyph, or move to it with the arrow keys, to see its details."
 msgstr ""
 
-#: assets/js/glyphs-modal.js:1145
+#: assets/js/glyphs-modal.js:1226
 msgid "Re-read font"
 msgstr ""
 
 #. translators: %d: number of skipped lookups
-#: assets/js/glyphs-modal.js:1147
+#: assets/js/glyphs-modal.js:1228
 #, js-format
 msgid "%d contextual substitution rule is not browsable."
 msgid_plural "%d contextual substitution rules are not browsable."

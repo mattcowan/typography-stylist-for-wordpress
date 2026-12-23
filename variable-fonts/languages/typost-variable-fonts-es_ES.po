@@ -162,17 +162,17 @@ msgstr[1] "Se detectaron %d ejes y se reemplazaron las filas de arriba. Revísal
 msgid "Variable font axes detected and saved for %1$d of %2$d new fonts."
 msgstr "Se detectaron y guardaron ejes de fuente variable para %1$d de %2$d fuentes nuevas."
 
-#: assets/js/editor.js:318
+#: assets/js/editor.js:442
 msgid "Reset to defaults"
 msgstr "Restablecer valores predeterminados"
 
-#: assets/js/editor.js:432
+#: assets/js/editor.js:758
 msgid "Variable Font Axes"
 msgstr "Ejes de fuente variable"
 
 #: includes/class-typost-vf-transfer.php:58
 #: includes/class-typost-vf-transfer.php:171
-#: includes/class-typost-vf-transfer.php:250
+#: includes/class-typost-vf-transfer.php:258
 msgid "Variable font axes"
 msgstr "Ejes de fuente variable"
 
@@ -180,14 +180,14 @@ msgstr "Ejes de fuente variable"
 msgid "The variable font settings in this file cannot be read. Nothing was saved."
 msgstr "No se pueden leer los ajustes de fuente variable de este archivo. No se ha guardado nada."
 
-#: includes/class-typost-vf-transfer.php:198
+#: includes/class-typost-vf-transfer.php:203
 msgid "None"
 msgstr "Ninguno"
 
-#: includes/class-typost-vf-transfer.php:275
+#: includes/class-typost-vf-transfer.php:283
 msgid "Not variable"
 msgstr "No variable"
 
-#: includes/class-typost-vf-transfer.php:278
+#: includes/class-typost-vf-transfer.php:286
 msgid "Variable, no axes defined"
 msgstr "Variable, sin ejes definidos"

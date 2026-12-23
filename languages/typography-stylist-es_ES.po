@@ -15,10 +15,10 @@ msgstr ""
 
 #. Plugin Name of the plugin
 #: typography-stylist.php
-#: typography-stylist.php:1356
-#: typography-stylist.php:1357
-#: assets/js/block-editor.js:3689
-#: assets/js/block-editor.js:4284
+#: typography-stylist.php:657
+#: typography-stylist.php:658
+#: assets/js/block-editor.js:2847
+#: assets/js/inline-editor/modal-chrome.js:74
 msgid "Typography Stylist"
 msgstr "Typography Stylist"
 
@@ -43,56 +43,56 @@ msgid "https://mnc4.com"
 msgstr "https://mnc4.com"
 
 #: includes/admin-page.php:34
-#: assets/js/block-editor.js:3227
-#: blocks/typography-stylist/build/index.js:5
+#: assets/js/inline-editor/feature-options.js:79
+#: blocks/typography-stylist/build/index.js:6
 msgid "100 (Thin)"
 msgstr "100 (Fina)"
 
 #: includes/admin-page.php:35
-#: assets/js/block-editor.js:3228
-#: blocks/typography-stylist/build/index.js:5
+#: assets/js/inline-editor/feature-options.js:80
+#: blocks/typography-stylist/build/index.js:6
 msgid "200 (Extra Light)"
 msgstr "200 (Extra Ligera)"
 
 #: includes/admin-page.php:36
-#: assets/js/block-editor.js:3229
-#: blocks/typography-stylist/build/index.js:5
+#: assets/js/inline-editor/feature-options.js:81
+#: blocks/typography-stylist/build/index.js:6
 msgid "300 (Light)"
 msgstr "300 (Ligera)"
 
 #: includes/admin-page.php:37
-#: assets/js/block-editor.js:3230
-#: blocks/typography-stylist/build/index.js:5
+#: assets/js/inline-editor/feature-options.js:82
+#: blocks/typography-stylist/build/index.js:6
 msgid "400 (Normal)"
 msgstr "400 (Normal)"
 
 #: includes/admin-page.php:38
-#: assets/js/block-editor.js:3231
-#: blocks/typography-stylist/build/index.js:5
+#: assets/js/inline-editor/feature-options.js:83
+#: blocks/typography-stylist/build/index.js:6
 msgid "500 (Medium)"
 msgstr "500 (Media)"
 
 #: includes/admin-page.php:39
-#: assets/js/block-editor.js:3232
-#: blocks/typography-stylist/build/index.js:5
+#: assets/js/inline-editor/feature-options.js:84
+#: blocks/typography-stylist/build/index.js:6
 msgid "600 (Semi Bold)"
 msgstr "600 (Semi Negrita)"
 
 #: includes/admin-page.php:40
-#: assets/js/block-editor.js:3233
-#: blocks/typography-stylist/build/index.js:5
+#: assets/js/inline-editor/feature-options.js:85
+#: blocks/typography-stylist/build/index.js:6
 msgid "700 (Bold)"
 msgstr "700 (Negrita)"
 
 #: includes/admin-page.php:41
-#: assets/js/block-editor.js:3234
-#: blocks/typography-stylist/build/index.js:5
+#: assets/js/inline-editor/feature-options.js:86
+#: blocks/typography-stylist/build/index.js:6
 msgid "800 (Extra Bold)"
 msgstr "800 (Extra Negrita)"
 
 #: includes/admin-page.php:42
-#: assets/js/block-editor.js:3235
-#: blocks/typography-stylist/build/index.js:5
+#: assets/js/inline-editor/feature-options.js:87
+#: blocks/typography-stylist/build/index.js:6
 msgid "900 (Black)"
 msgstr "900 (Negra)"
 
@@ -112,2848 +112,2862 @@ msgstr "Detectados automáticamente desde la hoja de estilos de Adobe Fonts."
 msgid "Auto-detected from font files."
 msgstr "Detectado automáticamente de los archivos de fuente."
 
-#: includes/admin-page.php:113
+#: includes/admin-page.php:122
 #: includes/class-typost-export-settings.php:61
 #: includes/class-typost-export-settings.php:620
 #: includes/class-typost-export-settings.php:703
 msgid "Feature Visibility"
 msgstr "Visibilidad de características"
 
-#: includes/admin-page.php:114
+#: includes/admin-page.php:123
 msgid "Control which features appear in the editor for this font"
 msgstr "Controlar qué características aparecen en el editor para esta fuente"
 
-#: includes/admin-page.php:119
-#: typography-stylist.php:1495
+#: includes/admin-page.php:128
+#: includes/class-typost-assets.php:344
 msgid "Enable All"
 msgstr "Activar todo"
 
-#: includes/admin-page.php:122
-#: typography-stylist.php:1496
+#: includes/admin-page.php:131
+#: includes/class-typost-assets.php:345
 msgid "Disable All"
 msgstr "Desactivar todo"
 
-#: includes/admin-page.php:145
+#: includes/admin-page.php:164
 msgid "Default (system font)"
 msgstr "Predeterminada (fuente del sistema)"
 
-#: includes/admin-page.php:149
+#: includes/admin-page.php:168
 msgid "MyFonts Uploads"
 msgstr "Subidas de MyFonts"
 
-#: includes/admin-page.php:167
-#: includes/admin-page.php:417
+#: includes/admin-page.php:186
+#: includes/admin-page.php:436
 #: includes/class-typost-export-fonts.php:566
 msgid "Adobe Fonts"
 msgstr "Adobe Fonts"
 
-#: includes/admin-page.php:186
-#: includes/admin-page.php:710
-#: includes/admin-page.php:1007
+#: includes/admin-page.php:205
+#: includes/admin-page.php:729
+#: includes/admin-page.php:1028
 msgid "Custom Fonts"
 msgstr "Fuentes Personalizadas"
 
-#: includes/admin-page.php:201
-#: includes/admin-page.php:419
-#: typography-stylist.php:1500
+#: includes/admin-page.php:220
+#: includes/admin-page.php:438
+#: includes/class-typost-assets.php:349
 msgid "WP Library"
 msgstr "Biblioteca de WP"
 
-#: includes/admin-page.php:278
+#: includes/admin-page.php:297
 msgid "WordPress Font Library integration available."
 msgstr "Integración con la biblioteca de fuentes de WordPress disponible."
 
 #. translators: %d: number of uploaded fonts not yet registered
-#: includes/admin-page.php:282
+#: includes/admin-page.php:301
 #, php-format
 msgid "%d uploaded font is not registered in the WordPress Font Library. When you register it, WordPress can use it like any other Library font. Existing content does not change, and you can undo the registration for each font at any time."
 msgid_plural "%d uploaded fonts are not registered in the WordPress Font Library. When you register them, WordPress can use them like any other Library font. Existing content does not change, and you can undo the registration for each font at any time."
 msgstr[0] "%d fuente subida no está registrada en la Biblioteca de fuentes de WordPress. Si la registras, WordPress puede usarla como cualquier otra fuente de la Biblioteca. El contenido existente no cambia, y puedes deshacer el registro de cada fuente en cualquier momento."
 msgstr[1] "%d fuentes subidas no están registradas en la Biblioteca de fuentes de WordPress. Si las registras, WordPress puede usarlas como cualquier otra fuente de la Biblioteca. El contenido existente no cambia, y puedes deshacer el registro de cada fuente en cualquier momento."
 
-#: includes/admin-page.php:294
+#: includes/admin-page.php:313
 msgid "Register all in Font Library"
 msgstr "Registrar todo en la biblioteca de fuentes"
 
-#: includes/admin-page.php:320
+#: includes/admin-page.php:339
 msgid "Font weight auto-detection available."
 msgstr "Detección automática de pesos de fuente disponible."
 
 #. translators: %d: number of fonts without detected weights
-#: includes/admin-page.php:324
+#: includes/admin-page.php:343
 #, php-format
 msgid "%d font was added before weight detection existed, so all nine weights are turned on for it. Auto-detection selects only the weights that each font includes. It reads uploaded fonts from their font files, and Adobe Fonts from their kit stylesheet. You can change the selected weights at any time."
 msgid_plural "%d fonts were added before weight detection existed, so all nine weights are turned on for them. Auto-detection selects only the weights that each font includes. It reads uploaded fonts from their font files, and Adobe Fonts from their kit stylesheet. You can change the selected weights at any time."
 msgstr[0] "%d fuente se añadió antes de que existiera la detección de pesos, por lo que los nueve pesos están activados para ella. La detección automática selecciona solo los pesos que incluye cada fuente. Lee las fuentes subidas a partir de sus archivos de fuente, y las de Adobe Fonts a partir de la hoja de estilos de su kit. Puedes cambiar los pesos seleccionados en cualquier momento."
 msgstr[1] "%d fuentes se añadieron antes de que existiera la detección de pesos, por lo que los nueve pesos están activados para ellas. La detección automática selecciona solo los pesos que incluye cada fuente. Lee las fuentes subidas a partir de sus archivos de fuente, y las de Adobe Fonts a partir de la hoja de estilos de su kit. Puedes cambiar los pesos seleccionados en cualquier momento."
 
-#: includes/admin-page.php:336
+#: includes/admin-page.php:355
 msgid "Auto-detect weights for existing fonts"
 msgstr "Detectar automáticamente los pesos de las fuentes existentes"
 
-#: includes/admin-page.php:406
+#: includes/admin-page.php:425
 msgid "Font list (drag to reorder)"
 msgstr "Lista de fuentes (arrastrar para reordenar)"
 
-#: includes/admin-page.php:416
+#: includes/admin-page.php:435
 msgid "Uploaded"
 msgstr "Subida"
 
-#: includes/admin-page.php:418
-#: blocks/typography-stylist/build/index.js:9
+#: includes/admin-page.php:437
+#: blocks/typography-stylist/build/index.js:13
 msgid "Custom"
 msgstr "Personalizada"
 
-#: includes/admin-page.php:439
-#: includes/admin-page.php:533
-#: includes/admin-page.php:595
-#: includes/admin-page.php:645
+#: includes/admin-page.php:458
+#: includes/admin-page.php:552
+#: includes/admin-page.php:614
+#: includes/admin-page.php:664
 msgid "Drag to reorder"
 msgstr "Arrastrar para reordenar"
 
-#: includes/admin-page.php:448
+#: includes/admin-page.php:467
 msgid "Registered in the WordPress Font Library"
 msgstr "Registrada en la biblioteca de fuentes de WordPress"
 
-#: includes/admin-page.php:448
+#: includes/admin-page.php:467
 msgid "In WP Library"
 msgstr "En la biblioteca de WP"
 
-#: includes/admin-page.php:453
+#: includes/admin-page.php:472
 msgid "Font Families:"
 msgstr "Familias de Fuentes:"
 
-#: includes/admin-page.php:456
-#: includes/admin-page.php:547
+#: includes/admin-page.php:475
+#: includes/admin-page.php:566
 msgid "Fallback Fonts (optional):"
 msgstr "Fuentes de respaldo (opcional):"
 
-#: includes/admin-page.php:460
-#: includes/admin-page.php:551
+#: includes/admin-page.php:479
+#: includes/admin-page.php:570
 msgid "e.g., Georgia, serif"
 msgstr "p. ej., Georgia, serif"
 
-#: includes/admin-page.php:463
-#: includes/admin-page.php:554
+#: includes/admin-page.php:482
+#: includes/admin-page.php:573
 msgid "Enter fallback fonts, separated by commas. The browser uses them if this font does not load."
 msgstr "Introduce las fuentes de respaldo, separadas por comas. El navegador las usa si esta fuente no se carga."
 
-#: includes/admin-page.php:473
-#: includes/admin-page.php:564
+#: includes/admin-page.php:492
+#: includes/admin-page.php:583
 msgid "Load on all pages"
 msgstr "Cargar en todas las páginas"
 
-#: includes/admin-page.php:476
-#: includes/admin-page.php:567
+#: includes/admin-page.php:495
+#: includes/admin-page.php:586
 msgid "When unchecked, this font will only load on pages where it is actually used. This improves performance."
 msgstr "Si no está marcada, esta fuente solo se carga en las páginas donde se usa. Esto mejora el rendimiento."
 
-#: includes/admin-page.php:481
+#: includes/admin-page.php:500
 msgid "WordPress Font Library:"
 msgstr "Biblioteca de fuentes de WordPress:"
 
 #. translators: %s: font family slug in the WP Font Library
-#: includes/admin-page.php:487
+#: includes/admin-page.php:506
 #, php-format
 msgid "Registered as %s"
 msgstr "Registrada como %s"
 
-#: includes/admin-page.php:493
+#: includes/admin-page.php:512
 msgid "Remove from Font Library"
 msgstr "Quitar de la biblioteca de fuentes"
 
-#: includes/admin-page.php:496
+#: includes/admin-page.php:515
 msgid "Plugin-managed"
 msgstr "Gestionada por el plugin"
 
-#: includes/admin-page.php:498
+#: includes/admin-page.php:517
 msgid "Register in Font Library"
 msgstr "Registrar en la biblioteca de fuentes"
 
-#: includes/admin-page.php:502
+#: includes/admin-page.php:521
 msgid "Registered fonts appear in the WordPress Font Library. The font files stay in the plugin’s upload folder. Either way, the plugin’s --font-N variables keep working, so existing content does not change."
 msgstr "Las fuentes registradas aparecen en la Biblioteca de fuentes de WordPress. Los archivos de fuente se quedan en la carpeta de subidas del plugin. En ambos casos, las variables --font-N del plugin siguen funcionando, por lo que el contenido existente no cambia."
 
-#: includes/admin-page.php:509
-#: includes/admin-page.php:573
-#: includes/admin-page.php:629
-#: typography-stylist.php:1487
+#: includes/admin-page.php:528
+#: includes/admin-page.php:592
+#: includes/admin-page.php:648
+#: includes/class-typost-assets.php:327
 msgid "Save Changes"
 msgstr "Guardar los cambios"
 
-#: includes/admin-page.php:510
-#: includes/admin-page.php:574
-#: includes/admin-page.php:630
-#: includes/admin-page.php:1758
-#: includes/class-typost-export.php:630
-#: assets/js/block-editor.js:4162
-#: blocks/typography-stylist/build/index.js:9
+#: includes/admin-page.php:529
+#: includes/admin-page.php:593
+#: includes/admin-page.php:649
+#: includes/admin-page.php:1846
+#: includes/class-typost-export.php:670
+#: assets/js/inline-editor/modal-panels.js:536
+#: blocks/typography-stylist/build/index.js:6
+#: blocks/typography-stylist/build/index.js:13
 msgid "Cancel"
 msgstr "Cancelar"
 
-#: includes/admin-page.php:512
-#: includes/admin-page.php:576
+#. translators: %s: font name
+#: includes/admin-page.php:531
+#: includes/admin-page.php:595
 #, php-format
 msgid "Delete font: %s"
 msgstr "Eliminar fuente: %s"
 
-#: includes/admin-page.php:514
-#: includes/admin-page.php:578
-#: includes/admin-page.php:634
+#: includes/admin-page.php:533
+#: includes/admin-page.php:597
+#: includes/admin-page.php:653
 msgid "Delete"
 msgstr "Eliminar"
 
-#: includes/admin-page.php:544
+#: includes/admin-page.php:563
 msgid "Font Family:"
 msgstr "Familia de Fuentes:"
 
-#: includes/admin-page.php:607
-#: includes/admin-page.php:1172
+#: includes/admin-page.php:626
+#: includes/admin-page.php:1193
 msgid "CSS Font Family:"
 msgstr "Familia de fuentes CSS:"
 
-#: includes/admin-page.php:608
-#: includes/admin-page.php:1113
-#: includes/admin-page.php:1126
-#: includes/admin-page.php:1161
-#: includes/admin-page.php:1173
+#: includes/admin-page.php:627
+#: includes/admin-page.php:1134
+#: includes/admin-page.php:1147
+#: includes/admin-page.php:1182
+#: includes/admin-page.php:1194
 msgid "required"
 msgstr "requerido"
 
-#: includes/admin-page.php:613
-#: includes/admin-page.php:1176
+#: includes/admin-page.php:632
+#: includes/admin-page.php:1197
 msgid "e.g., 'Playfair Display', Georgia, serif"
 msgstr "p. ej., 'Playfair Display', Georgia, serif"
 
 #. translators: %s: an example CSS font-family value, shown as code.
-#: includes/admin-page.php:620
-#: includes/admin-page.php:1182
+#: includes/admin-page.php:639
+#: includes/admin-page.php:1203
 #, php-format
 msgid "Enter the exact CSS font-family value, with any fallback fonts. For example: %s"
 msgstr "Introduce el valor CSS font-family exacto, con las fuentes de respaldo que quieras. Por ejemplo: %s"
 
-#: includes/admin-page.php:632
+#. translators: %s: font name
+#: includes/admin-page.php:651
 #, php-format
 msgid "Delete custom font: %s"
 msgstr "Eliminar fuente personalizada: %s"
 
-#: includes/admin-page.php:659
+#: includes/admin-page.php:678
 msgid "Manage fonts in the WordPress Font Library (opens in a new tab)"
 msgstr "Gestionar las fuentes en la Biblioteca de fuentes de WordPress (se abre en una nueva pestaña)"
 
-#: includes/admin-page.php:661
+#: includes/admin-page.php:680
 msgid "Manage in Font Library"
 msgstr "Gestionar en la Biblioteca de fuentes"
 
-#: includes/admin-page.php:676
+#: includes/admin-page.php:695
 msgid "No fonts added yet."
 msgstr "Aún no se han añadido fuentes."
 
-#: includes/admin-page.php:677
+#: includes/admin-page.php:696
 msgid "Use the “Add Font” section below to upload a font kit, add an Adobe Fonts project, or define a custom font."
 msgstr "Usa la sección «Añadir fuente» de abajo para subir un kit de fuentes, añadir un proyecto de Adobe Fonts o definir una fuente personalizada."
 
-#: includes/admin-page.php:690
+#: includes/admin-page.php:709
 msgid "Skip to main content"
 msgstr "Saltar al contenido principal"
 
-#: includes/admin-page.php:711
-#: includes/admin-page.php:773
+#: includes/admin-page.php:730
+#: includes/admin-page.php:794
 msgid "Font Features"
 msgstr "Características de Fuente"
 
-#: includes/admin-page.php:712
-#: includes/admin-page.php:1225
+#: includes/admin-page.php:731
+#: includes/admin-page.php:1246
 #: includes/class-typost-export-settings.php:82
 msgid "Options"
 msgstr "Opciones"
 
-#: includes/admin-page.php:713
-#: blocks/typography-stylist/build/index.js:9
+#: includes/admin-page.php:732
+#: blocks/typography-stylist/build/index.js:13
 msgid "Accessibility"
 msgstr "Accesibilidad"
 
-#: includes/admin-page.php:714
-#: includes/admin-page.php:1532
+#: includes/admin-page.php:733
+#: includes/admin-page.php:1620
 msgid "Replacement Fonts"
 msgstr "Fuentes de reemplazo"
 
-#: includes/admin-page.php:715
+#: includes/admin-page.php:734
 msgid "Help"
 msgstr "Ayuda"
 
-#: includes/admin-page.php:749
+#: includes/admin-page.php:771
 msgid "Settings sections"
 msgstr "Secciones de configuración"
 
-#: includes/admin-page.php:776
+#: includes/admin-page.php:797
 msgid "About Font Features"
 msgstr "Acerca de las características tipográficas"
 
-#: includes/admin-page.php:778
+#: includes/admin-page.php:799
 msgid "OpenType features are advanced typographic capabilities built into font files. They include ligatures (connected letter pairs), stylistic sets (alternate character designs), swashes, small caps, and more."
 msgstr "Las características OpenType son capacidades tipográficas avanzadas integradas en los archivos de fuentes. Incluyen ligaduras (pares de letras conectadas), conjuntos estilísticos (diseños alternativos de caracteres), ornamentos, versalitas y más."
 
-#: includes/admin-page.php:779
+#: includes/admin-page.php:800
 msgid "Use this page to preview how each feature changes your fonts. Select one of your fonts from the list to see real results. Different fonts support different features."
 msgstr "Usa esta página para previsualizar cómo cambia cada función tus fuentes. Selecciona una de tus fuentes en la lista para ver resultados reales. Cada fuente admite funciones diferentes."
 
-#: includes/admin-page.php:781
+#: includes/admin-page.php:802
 msgid "The features are grouped by category, such as ligatures, stylistic sets, and numerals."
 msgstr "Las funciones se agrupan por categoría, como ligaduras, conjuntos estilísticos y numerales."
 
-#: includes/admin-page.php:782
+#: includes/admin-page.php:803
 msgid "Use the “Card Width” slider to change the width of the preview cards, so you can compare them more easily."
 msgstr "Usa el control deslizante «Ancho de tarjetas» para cambiar el ancho de las tarjetas de vista previa y compararlas más fácilmente."
 
-#: includes/admin-page.php:783
+#: includes/admin-page.php:804
 msgid "When you select a font, you can choose which features the editor shows for that font."
 msgstr "Cuando seleccionas una fuente, puedes elegir qué funciones muestra el editor para esa fuente."
 
-#: includes/admin-page.php:788
+#: includes/admin-page.php:809
 msgid "Explore OpenType features with live previews. Type custom text or use the default samples to see how each feature affects your typography."
 msgstr "Explora las características de OpenType con vistas previas en vivo. Escribe texto personalizado o usa las muestras predeterminadas para ver cómo cada característica afecta tu tipografía."
 
-#: includes/admin-page.php:799
+#: includes/admin-page.php:820
 msgid "Preview with Font:"
 msgstr "Vista previa con fuente:"
 
-#: includes/admin-page.php:805
+#: includes/admin-page.php:826
 msgid "Select a custom font to preview how features will look with that font."
 msgstr "Selecciona una fuente personalizada para previsualizar cómo se verán las características con esa fuente."
 
-#: includes/admin-page.php:809
+#: includes/admin-page.php:830
 msgid "Enable All Features"
 msgstr "Activar todas las características"
 
-#: includes/admin-page.php:812
+#: includes/admin-page.php:833
 msgid "Disable All Features"
 msgstr "Desactivar todas las características"
 
-#: includes/admin-page.php:820
+#: includes/admin-page.php:841
 msgid "Preview Size:"
 msgstr "Tamaño de Vista Previa:"
 
-#: includes/admin-page.php:831
+#: includes/admin-page.php:852
 msgid "Adjust preview text size"
 msgstr "Ajustar tamaño del texto de vista previa"
 
-#: includes/admin-page.php:837
+#: includes/admin-page.php:858
 msgid "Adjust the size of the preview text to better see typography features."
 msgstr "Ajusta el tamaño del texto de vista previa para ver mejor las características tipográficas."
 
-#: includes/admin-page.php:843
+#: includes/admin-page.php:864
 msgid "Custom Preview Text:"
 msgstr "Texto de Vista Previa Personalizado:"
 
-#: includes/admin-page.php:849
+#: includes/admin-page.php:870
 msgid "Type your own text to preview features…"
 msgstr "Escribe tu propio texto para previsualizar las funciones…"
 
-#: includes/admin-page.php:850
+#: includes/admin-page.php:871
 msgid "Enter custom text to preview features"
 msgstr "Introduce texto personalizado para previsualizar características"
 
-#: includes/admin-page.php:856
+#: includes/admin-page.php:877
 msgid "Reset to Defaults"
 msgstr "Restablecer a Valores Predeterminados"
 
-#: includes/admin-page.php:859
+#: includes/admin-page.php:880
 msgid "Type your own text to see how each feature affects it, or leave blank to use default samples."
 msgstr "Escribe tu propio texto para ver cómo cada característica lo afecta, o déjalo en blanco para usar las muestras predeterminadas."
 
-#: includes/admin-page.php:865
+#: includes/admin-page.php:886
 msgid "Card Width:"
 msgstr "Ancho de tarjetas:"
 
-#: includes/admin-page.php:876
+#: includes/admin-page.php:897
 msgid "Adjust feature card width"
 msgstr "Ajustar el ancho de las tarjetas de características"
 
-#: includes/admin-page.php:882
+#: includes/admin-page.php:903
 msgid "Adjust the minimum width of feature preview cards."
 msgstr "Ajusta el ancho mínimo de las tarjetas de vista previa de características."
 
-#: includes/admin-page.php:889
+#: includes/admin-page.php:910
 msgid "Font Preview (No Features Applied)"
 msgstr "Vista Previa de Fuente (Sin Características Aplicadas)"
 
-#: includes/admin-page.php:891
+#: includes/admin-page.php:912
 msgid "This shows how the selected font looks without any OpenType features applied."
 msgstr "Esto muestra cómo se ve la fuente seleccionada sin ninguna característica OpenType aplicada."
 
 #. translators: %d: number of features in category
-#: includes/admin-page.php:926
+#: includes/admin-page.php:947
 #, php-format
 msgid "%d feature"
 msgid_plural "%d features"
 msgstr[0] "%d función"
 msgstr[1] "%d funciones"
 
-#: includes/admin-page.php:943
+#: includes/admin-page.php:964
 msgid "With Feature:"
 msgstr "Con Característica:"
 
 #. translators: %s: OpenType feature name e.g. "Standard Ligatures"
-#: includes/admin-page.php:962
+#: includes/admin-page.php:983
 #, php-format
 msgid "Enable %s in editor for this font"
 msgstr "Habilitar %s en el editor para esta fuente"
 
-#: includes/admin-page.php:976
+#: includes/admin-page.php:997
 msgid "Your Saved Presets"
 msgstr "Tus Preajustes Guardados"
 
-#: includes/admin-page.php:977
+#: includes/admin-page.php:998
 msgid "These presets are saved on this site. The editor shows them under “Quick Presets” in the Typography Stylist panel."
 msgstr "Estos preajustes se guardan en este sitio. El editor los muestra en «Preajustes Rápidos» en el panel de Typography Stylist."
 
-#: includes/admin-page.php:985
+#: includes/admin-page.php:1006
 msgid "Features:"
 msgstr "Características:"
 
-#: includes/admin-page.php:1018
+#: includes/admin-page.php:1039
 msgid "Why & How to Use Custom Fonts"
 msgstr "Por qué y cómo usar fuentes personalizadas"
 
-#: includes/admin-page.php:1020
+#: includes/admin-page.php:1041
 msgid "Why use custom fonts?"
 msgstr "¿Por qué usar fuentes personalizadas?"
 
-#: includes/admin-page.php:1020
+#: includes/admin-page.php:1041
 msgid "OpenType features, such as ligatures, swashes, and stylistic sets, are built into the font files. System fonts and many web fonts have few OpenType features. Fonts from sources such as MyFonts, Adobe Fonts, or Font Squirrel often include many more."
 msgstr "Las funciones OpenType, como ligaduras, florituras y conjuntos estilísticos, están integradas en los archivos de fuente. Las fuentes del sistema y muchas fuentes web tienen pocas funciones OpenType. Las fuentes de proveedores como MyFonts, Adobe Fonts o Font Squirrel suelen incluir muchas más."
 
-#: includes/admin-page.php:1021
+#: includes/admin-page.php:1042
 msgid "Performance benefit:"
 msgstr "Beneficio de rendimiento:"
 
-#: includes/admin-page.php:1021
+#: includes/admin-page.php:1042
 msgid "By default, a font that you add here loads only on the pages that use it. If you use a decorative font on one page, it does not make the other pages on your site slower."
 msgstr "De forma predeterminada, una fuente que añades aquí solo se carga en las páginas que la usan. Si usas una fuente decorativa en una página, no hace más lentas las demás páginas de tu sitio."
 
-#: includes/admin-page.php:1022
+#: includes/admin-page.php:1043
 msgid "Three ways to add fonts:"
 msgstr "Tres formas de agregar fuentes:"
 
-#: includes/admin-page.php:1024
+#: includes/admin-page.php:1045
 msgid "Upload Font Kit:"
 msgstr "Subir kit de fuentes:"
 
-#: includes/admin-page.php:1024
+#: includes/admin-page.php:1045
 msgid "Upload a ZIP file from a font provider, such as MyFonts, Fontspring, or Google Fonts. Use this for font files that you have downloaded."
 msgstr "Sube un archivo ZIP de un proveedor de fuentes, como MyFonts, Fontspring o Google Fonts. Usa esta opción para archivos de fuente que hayas descargado."
 
-#: includes/admin-page.php:1025
+#: includes/admin-page.php:1046
 msgid "Adobe Fonts:"
 msgstr "Adobe Fonts:"
 
-#: includes/admin-page.php:1025
+#: includes/admin-page.php:1046
 msgid "Paste the embed code from your Adobe Fonts (Typekit) project. Use this if you have an Adobe Creative Cloud subscription."
 msgstr "Pega el código de inserción de tu proyecto de Adobe Fonts (Typekit). Usa esta opción si tienes una suscripción a Adobe Creative Cloud."
 
-#: includes/admin-page.php:1026
+#: includes/admin-page.php:1047
 msgid "Custom Font Definition:"
 msgstr "Definición de fuente personalizada:"
 
-#: includes/admin-page.php:1026
+#: includes/admin-page.php:1047
 msgid "Use a font that your theme, a plugin, or a CDN already loads. Typography Stylist then shows it in the editor font list."
 msgstr "Usa una fuente que tu tema, un plugin o una CDN ya cargan. Typography Stylist la muestra entonces en la lista de fuentes del editor."
 
-#: includes/admin-page.php:1031
+#: includes/admin-page.php:1052
 msgid "Manage the fonts that the block editor can use. Drag a font to change its position. The editor font list uses the same order."
 msgstr "Gestiona las fuentes que puede usar el editor de bloques. Arrastra una fuente para cambiar su posición. La lista de fuentes del editor usa el mismo orden."
 
-#: includes/admin-page.php:1033
+#: includes/admin-page.php:1054
 msgid "Font list"
 msgstr "Lista de fuentes"
 
-#: includes/admin-page.php:1041
+#: includes/admin-page.php:1062
 msgid "Add Font"
 msgstr "Añadir fuente"
 
-#: includes/admin-page.php:1047
-#: includes/admin-page.php:1078
-#: typography-stylist.php:1463
+#: includes/admin-page.php:1068
+#: includes/admin-page.php:1099
+#: includes/class-typost-assets.php:303
 msgid "Upload Font Kit"
 msgstr "Subir kit de fuentes"
 
-#: includes/admin-page.php:1049
+#: includes/admin-page.php:1070
 msgid "Upload a complete webfont kit as a ZIP file, for example MyWebfontsKit.zip. The ZIP can contain a CSS file and font files, or only font files (for example, a Google Fonts download). If the ZIP has no stylesheet, the plugin makes one from the metadata in the font files."
 msgstr "Sube un kit de fuentes web completo como archivo ZIP, por ejemplo MyWebfontsKit.zip. El ZIP puede contener un archivo CSS y archivos de fuente, o solo archivos de fuente (por ejemplo, una descarga de Google Fonts). Si el ZIP no tiene hoja de estilos, el plugin crea una a partir de los metadatos de los archivos de fuente."
 
-#: includes/admin-page.php:1053
+#: includes/admin-page.php:1074
 msgid "ZIP File:"
 msgstr "Archivo ZIP:"
 
-#: includes/admin-page.php:1055
+#: includes/admin-page.php:1076
 msgid "Choose ZIP file containing webfont kit"
 msgstr "Elige el archivo ZIP que contiene el kit de fuentes web"
 
-#: includes/admin-page.php:1060
+#: includes/admin-page.php:1081
 msgid "Choose ZIP File"
 msgstr "Elegir Archivo ZIP"
 
-#: includes/admin-page.php:1066
+#: includes/admin-page.php:1087
 msgid "Upload a webfont kit as a ZIP file. The ZIP can contain a CSS file and font files, or only font files."
 msgstr "Carga un kit de fuentes web como archivo ZIP. El ZIP puede contener un archivo CSS y archivos de fuentes, o solo archivos de fuentes."
 
-#: includes/admin-page.php:1072
+#: includes/admin-page.php:1093
 msgid "Clear selected file"
 msgstr "Limpiar archivo seleccionado"
 
-#: includes/admin-page.php:1085
+#: includes/admin-page.php:1106
 msgid "Uploading…"
 msgstr "Subiendo…"
 
-#: includes/admin-page.php:1091
+#: includes/admin-page.php:1112
 msgid "How to use:"
 msgstr "Cómo usar:"
 
-#: includes/admin-page.php:1093
+#: includes/admin-page.php:1114
 msgid "Download your webfont kit from your font provider."
 msgstr "Descarga tu kit de fuentes web desde tu proveedor de fuentes."
 
-#: includes/admin-page.php:1094
+#: includes/admin-page.php:1115
 msgid "If the kit is not a ZIP file, make a ZIP file of the whole kit folder. A CSS file is recommended, but not necessary. A ZIP of font files only also works."
 msgstr "Si el kit no es un archivo ZIP, crea un archivo ZIP de toda la carpeta del kit. Se recomienda un archivo CSS, pero no es necesario. Un ZIP solo con archivos de fuente también funciona."
 
-#: includes/admin-page.php:1095
+#: includes/admin-page.php:1116
 msgid "Click “Choose ZIP File”, then select the ZIP file of your webfont kit."
 msgstr "Haz clic en «Elegir Archivo ZIP» y selecciona el archivo ZIP de tu kit de fuentes web."
 
-#: includes/admin-page.php:1096
+#: includes/admin-page.php:1117
 msgid "Click “Upload Font Kit”. The plugin reads the font names from the kit."
 msgstr "Haz clic en «Subir kit de fuentes». El plugin lee los nombres de las fuentes del kit."
 
-#: includes/admin-page.php:1097
+#: includes/admin-page.php:1118
 msgid "The plugin extracts the ZIP, processes the fonts, and adds them to the block editor."
 msgstr "El plugin extrae el ZIP, procesa las fuentes y las añade al editor de bloques."
 
-#: includes/admin-page.php:1099
+#: includes/admin-page.php:1120
 msgid "Compatibility Note:"
 msgstr "Nota de Compatibilidad:"
 
-#: includes/admin-page.php:1099
+#: includes/admin-page.php:1120
 msgid "This plugin was tested with webfont kits from MyFonts and with font-only downloads from Google Fonts. Kits from other providers should also work. If a kit has a CSS file, the plugin uses it. For a ZIP of font files only, the plugin makes a stylesheet. The server cannot read WOFF2 metadata. For a ZIP of WOFF2 files only, the plugin gets the family and weight from the filenames. Check the result, and upload TTF files instead if something is wrong."
 msgstr "Este plugin se ha probado con kits de fuentes web de MyFonts y con descargas de Google Fonts que solo contienen fuentes. Los kits de otros proveedores también deberían funcionar. Si un kit tiene un archivo CSS, el plugin lo usa. Para un ZIP solo con archivos de fuente, el plugin crea una hoja de estilos. El servidor no puede leer los metadatos WOFF2. Para un ZIP solo con archivos WOFF2, el plugin obtiene la familia y el peso de los nombres de archivo. Comprueba el resultado, y sube archivos TTF en su lugar si algo está mal."
 
-#: includes/admin-page.php:1107
-#: includes/admin-page.php:1136
-#: typography-stylist.php:1472
+#: includes/admin-page.php:1128
+#: includes/admin-page.php:1157
+#: includes/class-typost-assets.php:312
 msgid "Add Adobe Fonts Project"
 msgstr "Añadir Proyecto de Adobe Fonts"
 
-#: includes/admin-page.php:1112
+#: includes/admin-page.php:1133
 msgid "Adobe Fonts Embed Code:"
 msgstr "Código de inserción de Adobe Fonts:"
 
-#: includes/admin-page.php:1117
+#: includes/admin-page.php:1138
 msgid "<link rel=&quot;stylesheet&quot; href=&quot;https://use.typekit.net/abc1234.css&quot;>"
 msgstr "<link rel=&quot;stylesheet&quot; href=&quot;https://use.typekit.net/abc1234.css&quot;>"
 
-#: includes/admin-page.php:1120
+#: includes/admin-page.php:1141
 msgid "Paste the complete embed code from your Adobe Fonts project, including the <link> tag."
 msgstr "Pega el código de inserción completo de tu proyecto de Adobe Fonts, incluida la etiqueta <link>."
 
-#: includes/admin-page.php:1125
+#: includes/admin-page.php:1146
 msgid "Font Family Names:"
 msgstr "Nombres de las familias de fuentes:"
 
-#: includes/admin-page.php:1129
+#: includes/admin-page.php:1150
 msgid "e.g., proxima-nova, futura-pt"
 msgstr "p. ej., proxima-nova, futura-pt"
 
-#: includes/admin-page.php:1132
+#: includes/admin-page.php:1153
 msgid "Enter the exact font family names, separated by commas. You can find them in your Adobe Fonts project settings."
 msgstr "Introduce los nombres exactos de las familias de fuentes, separados por comas. Puedes encontrarlos en los ajustes de tu proyecto de Adobe Fonts."
 
-#: includes/admin-page.php:1141
+#: includes/admin-page.php:1162
 msgid "How to use Adobe Fonts:"
 msgstr "Cómo usar Adobe Fonts:"
 
-#: includes/admin-page.php:1143
+#: includes/admin-page.php:1164
 msgid "Go to fonts.adobe.com, then create or open your web project."
 msgstr "Ve a fonts.adobe.com y crea o abre tu proyecto web."
 
-#: includes/admin-page.php:1144
+#: includes/admin-page.php:1165
 msgid "Add the fonts that you want to use to your project."
 msgstr "Añade a tu proyecto las fuentes que quieres usar."
 
-#: includes/admin-page.php:1145
+#: includes/admin-page.php:1166
 msgid "Copy the embed code (the <link> tag) from the project."
 msgstr "Copia el código de inserción (la etiqueta <link>) del proyecto."
 
-#: includes/admin-page.php:1146
+#: includes/admin-page.php:1167
 msgid "Paste the embed code above, then enter the font family names."
 msgstr "Pega el código de inserción arriba y luego introduce los nombres de las familias de fuentes."
 
-#: includes/admin-page.php:1148
-#: includes/admin-page.php:1201
+#: includes/admin-page.php:1169
+#: includes/admin-page.php:1222
 msgid "Note:"
 msgstr "Nota:"
 
-#: includes/admin-page.php:1148
+#: includes/admin-page.php:1169
 msgid "Adobe Fonts loads directly from Adobe’s servers. Make sure that your domain is authorized in your Adobe Fonts project settings."
 msgstr "Adobe Fonts se carga directamente desde los servidores de Adobe. Asegúrate de que tu dominio está autorizado en los ajustes de tu proyecto de Adobe Fonts."
 
-#: includes/admin-page.php:1155
+#: includes/admin-page.php:1176
 msgid "Add Custom Font Definition"
 msgstr "Añadir definición de fuente personalizada"
 
-#: includes/admin-page.php:1160
+#: includes/admin-page.php:1181
 msgid "Font Name:"
 msgstr "Nombre de la fuente:"
 
-#: includes/admin-page.php:1164
+#: includes/admin-page.php:1185
 msgid "e.g., Playfair Display"
 msgstr "p. ej., Playfair Display"
 
-#: includes/admin-page.php:1167
+#: includes/admin-page.php:1188
 msgid "Enter a display name for this font."
 msgstr "Introduce un nombre visible para esta fuente."
 
-#: includes/admin-page.php:1189
-#: typography-stylist.php:1480
+#: includes/admin-page.php:1210
+#: includes/class-typost-assets.php:320
 msgid "Add Custom Font"
 msgstr "Añadir Fuente Personalizada"
 
-#: includes/admin-page.php:1194
+#: includes/admin-page.php:1215
 msgid "How to use custom font definitions:"
 msgstr "Cómo usar las definiciones de fuentes personalizadas:"
 
-#: includes/admin-page.php:1196
+#: includes/admin-page.php:1217
 msgid "Make sure that your site already loads the font, for example through your theme, a plugin, or an @font-face rule."
 msgstr "Asegúrate de que tu sitio ya carga la fuente, por ejemplo mediante tu tema, un plugin o una regla @font-face."
 
-#: includes/admin-page.php:1197
+#: includes/admin-page.php:1218
 msgid "Find the exact font-family name that the CSS uses. Look in your theme’s stylesheet, or use the browser developer tools."
 msgstr "Busca el nombre font-family exacto que usa el CSS. Mira en la hoja de estilos de tu tema o usa las herramientas de desarrollo del navegador."
 
-#: includes/admin-page.php:1198
+#: includes/admin-page.php:1219
 msgid "Enter the font name and the CSS font-family value above, with any fallback fonts."
 msgstr "Introduce arriba el nombre de la fuente y el valor CSS font-family, con las fuentes de respaldo que quieras."
 
-#: includes/admin-page.php:1199
+#: includes/admin-page.php:1220
 msgid "The font then appears in the block editor font list."
 msgstr "La fuente aparece entonces en la lista de fuentes del editor de bloques."
 
-#: includes/admin-page.php:1201
+#: includes/admin-page.php:1222
 msgid "The plugin does not load these fonts. It can style only fonts that your site already loads."
 msgstr "El plugin no carga estas fuentes. Solo puede dar estilo a fuentes que tu sitio ya carga."
 
-#: includes/admin-page.php:1228
+#: includes/admin-page.php:1249
 msgid "About Options"
 msgstr "Acerca de las opciones"
 
-#: includes/admin-page.php:1230
+#: includes/admin-page.php:1251
 msgid "These settings control plugin behavior across your site. Changes take effect immediately."
 msgstr "Estos ajustes controlan el comportamiento del complemento en todo tu sitio. Los cambios surten efecto inmediatamente."
 
-#: includes/admin-page.php:1232
+#: includes/admin-page.php:1253
 msgid "Clear confirmation:"
 msgstr "Confirmación de limpieza:"
 
-#: includes/admin-page.php:1232
+#: includes/admin-page.php:1253
 msgid "Controls whether a confirmation dialog appears when clearing typography formatting in the editor."
 msgstr "Controla si aparece un cuadro de diálogo de confirmación al limpiar el formato tipográfico en el editor."
 
-#: includes/admin-page.php:1233
+#: includes/admin-page.php:1254
 msgid "Archive font detection:"
 msgstr "Detección de fuentes en archivos:"
 
-#: includes/admin-page.php:1233
+#: includes/admin-page.php:1254
 msgid "When enabled, the plugin scans full post content on archive pages to detect fonts. This ensures fonts load correctly but may impact performance on sites with many posts per page."
 msgstr "Cuando está activado, el complemento analiza el contenido completo de las entradas en las páginas de archivo para detectar fuentes. Esto garantiza que las fuentes se carguen correctamente pero puede afectar el rendimiento en sitios con muchas entradas por página."
 
-#: includes/admin-page.php:1234
+#: includes/admin-page.php:1255
 msgid "Cache management:"
 msgstr "Gestión de caché:"
 
-#: includes/admin-page.php:1234
+#: includes/admin-page.php:1255
 msgid "The plugin caches font detection results for performance. Clear the cache after making significant changes to fonts or content."
 msgstr "El complemento almacena en caché los resultados de detección de fuentes para mejorar el rendimiento. Limpia la caché después de realizar cambios significativos en las fuentes o el contenido."
 
-#: includes/admin-page.php:1239
+#: includes/admin-page.php:1260
 msgid "Configure general plugin settings and user experience preferences."
 msgstr "Configura los ajustes generales del plugin y las preferencias de experiencia de usuario."
 
-#: includes/admin-page.php:1249
-#: includes/class-typost-admin-options.php:40
+#: includes/admin-page.php:1270
+#: includes/class-typost-admin-options.php:51
 msgid "Admin Color Scheme"
 msgstr "Esquema de colores del admin"
 
-#: includes/admin-page.php:1256
-#: includes/class-typost-admin-options.php:162
-#: assets/js/block-editor.js:3916
-#: blocks/typography-stylist/build/index.js:5
+#: includes/admin-page.php:1277
+#: includes/class-typost-admin-options.php:198
+#: assets/js/inline-editor/modal-panels.js:206
 #: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:10
 msgid "Default"
 msgstr "Predeterminado"
 
-#: includes/admin-page.php:1259
-#: includes/class-typost-admin-options.php:163
+#: includes/admin-page.php:1280
+#: includes/class-typost-admin-options.php:199
 msgid "Match Admin Theme"
 msgstr "Coincidir con el tema del admin"
 
-#: includes/admin-page.php:1262
-#: includes/class-typost-admin-options.php:164
+#: includes/admin-page.php:1283
+#: includes/class-typost-admin-options.php:200
 msgid "Alice Blue"
 msgstr "Azul Alice"
 
-#: includes/admin-page.php:1265
-#: includes/class-typost-admin-options.php:165
+#: includes/admin-page.php:1286
+#: includes/class-typost-admin-options.php:201
 msgid "Dark Mode"
 msgstr "Modo oscuro"
 
-#: includes/admin-page.php:1268
-#: includes/class-typost-admin-options.php:166
+#: includes/admin-page.php:1289
+#: includes/class-typost-admin-options.php:202
 msgid "High Contrast"
 msgstr "Alto contraste"
 
-#: includes/admin-page.php:1272
+#: includes/admin-page.php:1293
 msgid "Choose a color scheme for the Typography Stylist admin page. “Match Admin Theme” uses the colors of your WordPress admin color scheme."
 msgstr "Elige un esquema de colores para la página de administración de Typography Stylist. «Coincidir con el tema del admin» usa los colores del esquema de colores de tu administración de WordPress."
 
-#: includes/admin-page.php:1278
+#: includes/admin-page.php:1299
 msgid "Clear Button Confirmation"
 msgstr "Confirmación del botón Limpiar"
 
-#: includes/admin-page.php:1289
-#: includes/class-typost-admin-options.php:45
+#: includes/admin-page.php:1310
+#: includes/class-typost-admin-options.php:56
 msgid "Show confirmation when clearing typography features"
 msgstr "Mostrar una confirmación al limpiar las funciones tipográficas"
 
-#: includes/admin-page.php:1292
+#: includes/admin-page.php:1313
 msgid "When enabled, the Clear button in the block editor will show a confirmation dialog before removing all formatting. This helps prevent accidental data loss. Users can disable this on a per-session basis."
 msgstr "Si está activado, el botón Limpiar del editor de bloques muestra un diálogo de confirmación antes de eliminar todo el formato. Esto ayuda a evitar la pérdida accidental de datos. Los usuarios pueden desactivarlo para cada sesión."
 
-#: includes/admin-page.php:1298
+#: includes/admin-page.php:1319
 msgid "Enter Key in Typography Stylist Blocks"
 msgstr "Tecla Intro en los bloques Typography Stylist"
 
-#: includes/admin-page.php:1309
-#: includes/class-typost-admin-options.php:50
+#: includes/admin-page.php:1330
+#: includes/class-typost-admin-options.php:61
 msgid "Enter adds a line break inside the block"
 msgstr "Intro inserta un salto de línea dentro del bloque"
 
-#: includes/admin-page.php:1312
+#: includes/admin-page.php:1333
 msgid "When enabled (the default), pressing Enter inside a Typography Stylist block adds a line break to the same block, so a multi-line headline stays one block with one set of typography settings. Turn this off to match the rest of the editor, where Enter starts a new block. Shift+Enter always adds a line break either way. Existing content is not changed by this setting."
 msgstr "Cuando está activada (por defecto), al pulsar Intro dentro de un bloque Typography Stylist se inserta un salto de línea en el mismo bloque, de modo que un titular de varias líneas sigue siendo un solo bloque con un único conjunto de ajustes tipográficos. Desactiva esta opción para que coincida con el resto del editor, donde Intro crea un bloque nuevo. Mayús+Intro siempre inserta un salto de línea en ambos casos. Este ajuste no cambia el contenido existente."
 
-#: includes/admin-page.php:1318
+#: includes/admin-page.php:1339
 msgid "Font Size Unit for New Content"
 msgstr "Unidad de tamaño de fuente para el contenido nuevo"
 
-#: includes/admin-page.php:1330
-#: includes/class-typost-admin-options.php:55
+#: includes/admin-page.php:1351
+#: includes/class-typost-admin-options.php:66
 msgid "Write new font sizes in px"
 msgstr "Escribir los nuevos tamaños de fuente en px"
 
-#: includes/admin-page.php:1333
+#: includes/admin-page.php:1354
 msgid "You always enter font sizes in px. By default, new content writes them in rem (the px value divided by 16), so headings grow when a reader sets a larger default font size in the browser. If your theme changes the root font size (for example html { font-size: 62.5% }), rem sizes render smaller than the px value you enter. Turn this on to write new font sizes in px instead. It applies to new Typography Stylist blocks, new inline font sizes and new paragraph styles. Content saved before you change this setting keeps its unit."
 msgstr "Los tamaños de fuente siempre se introducen en px. De forma predeterminada, el contenido nuevo los escribe en rem (el valor en px dividido entre 16), de modo que los títulos crecen cuando un lector elige un tamaño de fuente predeterminado mayor en el navegador. Si tu tema cambia el tamaño de fuente raíz (por ejemplo html { font-size: 62.5% }), los tamaños en rem se muestran más pequeños que el valor en px introducido. Activa esta opción para escribir los nuevos tamaños de fuente en px. Se aplica a los nuevos bloques de Typography Stylist, a los nuevos tamaños de fuente en línea y a los nuevos estilos de párrafo. El contenido guardado antes de cambiar este ajuste conserva su unidad."
 
-#: includes/admin-page.php:1340
+#: includes/admin-page.php:1382
 msgid "Archive Page Font Detection"
 msgstr "Detección de fuentes en páginas de archivo"
 
-#: includes/admin-page.php:1351
-#: includes/class-typost-admin-options.php:60
+#: includes/admin-page.php:1393
+#: includes/class-typost-admin-options.php:76
 msgid "Check full post content on archive pages (recommended)"
 msgstr "Verificar el contenido completo de las entradas en páginas de archivo (recomendado)"
 
-#: includes/admin-page.php:1354
+#: includes/admin-page.php:1396
 msgid "When enabled, the plugin checks the full post content on blog archives, category pages, and tag pages to find custom fonts. The fonts then load correctly, even when posts do not have manual excerpts or “Read More” tags. The results are cached for 12 hours, so the cost is small: approximately 250–600 ms on the first page load, then less than 1 ms. Turn this off only if you have a specific performance problem, or if your theme shows plain text excerpts."
 msgstr "Si está activado, el plugin comprueba el contenido completo de las entradas en los archivos del blog, las páginas de categorías y las páginas de etiquetas para encontrar fuentes personalizadas. Así las fuentes se cargan correctamente, incluso cuando las entradas no tienen extractos manuales ni etiquetas «Leer más». Los resultados se guardan en caché durante 12 horas, por lo que el coste es pequeño: unos 250–600 ms en la primera carga de página y luego menos de 1 ms. Desactívalo solo si tienes un problema de rendimiento concreto o si tu tema muestra extractos en texto sin formato."
 
-#: includes/admin-page.php:1361
+#: includes/admin-page.php:1403
 msgid "WordPress Font Library"
 msgstr "Biblioteca de fuentes de WordPress"
 
-#: includes/admin-page.php:1372
-#: includes/class-typost-admin-options.php:65
+#: includes/admin-page.php:1414
+#: includes/class-typost-admin-options.php:81
 msgid "Automatically register newly uploaded fonts in the WordPress Font Library (recommended)"
 msgstr "Registrar automáticamente las fuentes recién subidas en la biblioteca de fuentes de WordPress (recomendado)"
 
-#: includes/admin-page.php:1375
+#: includes/admin-page.php:1417
 msgid "When enabled, the plugin also registers fonts from new webfont kits in the WordPress Font Library, so WordPress can use them like any other Library font. Either way, the plugin’s --font-N variables keep working, so existing content does not change. To register fonts that you uploaded before, go to the Custom Fonts tab. You can register them one at a time or all together."
 msgstr "Si está activado, el plugin también registra las fuentes de los nuevos kits de fuentes web en la Biblioteca de fuentes de WordPress, para que WordPress pueda usarlas como cualquier otra fuente de la Biblioteca. En ambos casos, las variables --font-N del plugin siguen funcionando, por lo que el contenido existente no cambia. Para registrar las fuentes que subiste antes, ve a la pestaña Fuentes Personalizadas. Puedes registrarlas de una en una o todas juntas."
 
-#: includes/admin-page.php:1384
+#: includes/admin-page.php:1424
 msgid "Adobe Fonts Loading"
 msgstr "Carga de Adobe Fonts"
 
-#: includes/admin-page.php:1389
-#: includes/class-typost-admin-options.php:81
+#: includes/admin-page.php:1429
+#: includes/class-typost-admin-options.php:86
 msgid "Adobe Fonts loading"
 msgstr "Carga de Adobe Fonts"
 
-#: includes/admin-page.php:1392
-#: includes/class-typost-admin-options.php:85
+#: includes/admin-page.php:1432
+#: includes/class-typost-admin-options.php:90
 msgid "Wait for the font"
 msgstr "Esperar a la fuente"
 
-#: includes/admin-page.php:1397
-#: includes/class-typost-admin-options.php:86
+#: includes/admin-page.php:1437
+#: includes/class-typost-admin-options.php:91
 msgid "Show text first"
 msgstr "Mostrar primero el texto"
 
-#: includes/admin-page.php:1401
+#: includes/admin-page.php:1441
 msgid "“Wait for the font” (the default): the browser shows a page only after its Adobe Fonts stylesheets have loaded. “Show text first”: the browser shows the page before they load. Text in an Adobe font then shows in its fallback font and changes to the Adobe font when the font loads. A page that uses an Adobe font for fit-to-width text or a First Letter Hang still waits for that font, because those sizes were measured with the real font."
 msgstr "«Esperar a la fuente» (por defecto): el navegador muestra una página solo cuando se han cargado sus hojas de estilos de Adobe Fonts. «Mostrar primero el texto»: el navegador muestra la página antes de que se carguen. El texto en una fuente de Adobe se muestra entonces con su fuente de respaldo y cambia a la fuente de Adobe cuando esta se carga. Una página que usa una fuente de Adobe para texto ajustado al ancho o para un Desborde de la Primera Letra sigue esperando a esa fuente, porque esos tamaños se midieron con la fuente real."
 
-#: includes/admin-page.php:1402
+#: includes/admin-page.php:1442
 msgid "The font-display setting of each project in Adobe Fonts also has an effect. With “auto” or “block”, the browser can hide text in that font for up to 3 seconds. With “swap” or “fallback”, it shows the fallback font immediately."
 msgstr "El ajuste font-display de cada proyecto en Adobe Fonts también influye. Con «auto» o «block», el navegador puede ocultar el texto en esa fuente hasta 3 segundos. Con «swap» o «fallback», muestra la fuente de respaldo de inmediato."
 
-#: includes/admin-page.php:1403
+#: includes/admin-page.php:1443
 msgid "“Show text first” adds a one-line JavaScript handler (an onload attribute) to each Adobe Fonts stylesheet link. A strict Content Security Policy blocks inline handlers, and then the Adobe fonts do not show. Do not use this choice on such a site."
 msgstr "«Mostrar primero el texto» añade un controlador JavaScript de una línea (un atributo onload) a cada enlace de hoja de estilos de Adobe Fonts. Una política de seguridad de contenido (Content Security Policy) estricta bloquea los controladores en línea, y entonces las fuentes de Adobe no se muestran. No uses esta opción en un sitio así."
 
-#: includes/admin-page.php:1403
+#: includes/admin-page.php:1491
 msgid "Save Options"
 msgstr "Guardar opciones"
 
-#: includes/admin-page.php:1411
+#: includes/admin-page.php:1499
 msgid "Cache Management"
 msgstr "Gestión de caché"
 
-#: includes/admin-page.php:1412
+#: includes/admin-page.php:1500
 msgid "Typography Stylist caches font detection data for 12–24 hours to make pages faster. If fonts do not load correctly after you make changes, clear the cache here."
 msgstr "Typography Stylist guarda en caché los datos de detección de fuentes durante 12–24 horas para que las páginas carguen más rápido. Si las fuentes no cargan correctamente después de hacer cambios, vacía la caché aquí."
 
-#: includes/admin-page.php:1418
+#: includes/admin-page.php:1506
 msgid "Clear Font Cache"
 msgstr "Borrar caché de fuentes"
 
-#: includes/admin-page.php:1426
+#: includes/admin-page.php:1514
 msgid "Editor Tips"
 msgstr "Consejos del editor"
 
-#: includes/admin-page.php:1427
+#: includes/admin-page.php:1515
 msgid "The editor panels open with a dismissible tips notice. Dismissing it is remembered in this browser only. Use this button to show the tips again in this browser."
 msgstr "Los paneles del editor se abren con un aviso de consejos que se puede cerrar. Cerrarlo se recuerda solo en este navegador. Usa este botón para volver a mostrar los consejos en este navegador."
 
-#: includes/admin-page.php:1432
+#: includes/admin-page.php:1520
 msgid "Show Editor Tips Again"
 msgstr "Volver a mostrar los consejos del editor"
 
-#: includes/admin-page.php:1448
+#: includes/admin-page.php:1536
 msgid "Accessibility Settings"
 msgstr "Configuración de Accesibilidad"
 
-#: includes/admin-page.php:1451
+#: includes/admin-page.php:1539
 msgid "About Accessibility"
 msgstr "Acerca de la accesibilidad"
 
-#: includes/admin-page.php:1453
+#: includes/admin-page.php:1541
 msgid "The Typography Stylist block is built for accessibility. It makes two versions of each heading: a plain text version for screen readers and a styled version for sighted readers."
 msgstr "El bloque Typography Stylist está diseñado para la accesibilidad. Crea dos versiones de cada encabezado: una versión de texto sin formato para los lectores de pantalla y una versión con estilo para los lectores videntes."
 
-#: includes/admin-page.php:1454
+#: includes/admin-page.php:1542
 msgid "The settings below control how screen readers and other assistive technologies handle styled text. The defaults suit most sites. Change them only if your site has specific accessibility requirements."
 msgstr "Los ajustes de abajo controlan cómo los lectores de pantalla y otras tecnologías de asistencia tratan el texto con estilo. Los valores predeterminados sirven para la mayoría de los sitios. Cámbialos solo si tu sitio tiene requisitos de accesibilidad específicos."
 
-#: includes/admin-page.php:1459
+#: includes/admin-page.php:1547
 msgid "Built-in Accessibility Features"
 msgstr "Funciones de accesibilidad integradas"
 
-#: includes/admin-page.php:1460
+#: includes/admin-page.php:1548
 msgid "These features work with no setup:"
 msgstr "Estas funciones no necesitan configuración:"
 
-#: includes/admin-page.php:1462
+#: includes/admin-page.php:1550
 msgid "Typography Stylist Block:"
 msgstr "Bloque Typography Stylist:"
 
 #. translators: %s: the attribute aria-hidden="true", shown as code.
-#: includes/admin-page.php:1465
+#: includes/admin-page.php:1553
 #, php-format
 msgid "Makes two headings. Screen readers get a plain text version that is visually hidden. Sighted readers get the styled version, which %s hides from screen readers."
 msgstr "Crea dos encabezados. Los lectores de pantalla reciben una versión de texto sin formato que está oculta visualmente. Los lectores videntes reciben la versión con estilo, que %s oculta a los lectores de pantalla."
 
-#: includes/admin-page.php:1469
+#: includes/admin-page.php:1557
 msgid "Inline Format (Rich Text Blocks):"
 msgstr "Formato en línea (bloques de texto enriquecido):"
 
-#: includes/admin-page.php:1469
+#: includes/admin-page.php:1557
 msgid "Applies the styling directly to the text. Screen readers read the text as it is."
 msgstr "Aplica el estilo directamente al texto. Los lectores de pantalla leen el texto tal cual."
 
-#: includes/admin-page.php:1476
+#: includes/admin-page.php:1564
 msgid "Inline Format Settings"
 msgstr "Ajustes del formato en línea"
 
-#: includes/admin-page.php:1477
+#: includes/admin-page.php:1565
 msgid "This setting applies to text styled with the inline format in standard blocks, such as headings and paragraphs."
 msgstr "Este ajuste se aplica al texto con estilo del formato en línea en los bloques estándar, como los encabezados y los párrafos."
 
-#: includes/admin-page.php:1483
+#: includes/admin-page.php:1571
 msgid "Disable Word Boundary Warning"
 msgstr "Desactivar advertencia de límite de palabra"
 
-#: includes/admin-page.php:1494
-#: includes/class-typost-admin-options.php:70
+#: includes/admin-page.php:1582
+#: includes/class-typost-admin-options.php:100
 msgid "Skip the warning when applying features to partial words"
 msgstr "Omitir la advertencia al aplicar características a palabras parciales"
 
-#: includes/admin-page.php:1497
+#: includes/admin-page.php:1585
 msgid "When you style part of a word (for example, one letter) with the inline format, the editor shows a warning and offers to convert the text to a Typography Stylist block. Turn this on to skip the warning and apply the styling directly."
 msgstr "Cuando aplicas estilo a parte de una palabra (por ejemplo, una letra) con el formato en línea, el editor muestra un aviso y ofrece convertir el texto en un bloque Typography Stylist. Activa esta opción para omitir el aviso y aplicar el estilo directamente."
 
-#: includes/admin-page.php:1506
+#: includes/admin-page.php:1594
 msgid "Save Accessibility Settings"
 msgstr "Guardar Configuración de Accesibilidad"
 
-#: includes/admin-page.php:1513
+#: includes/admin-page.php:1601
 msgid "Accessibility Best Practices"
 msgstr "Mejores Prácticas de Accesibilidad"
 
-#: includes/admin-page.php:1515
+#: includes/admin-page.php:1603
 msgid "To style part of a word, use the Typography Stylist block, not the inline format."
 msgstr "Para aplicar estilo a parte de una palabra, usa el bloque Typography Stylist, no el formato en línea."
 
-#: includes/admin-page.php:1516
+#: includes/admin-page.php:1604
 msgid "With the inline format, select complete words or phrases. A styled part of a word can make a screen reader read the word in pieces."
 msgstr "Con el formato en línea, selecciona palabras o frases completas. Una parte de palabra con estilo puede hacer que un lector de pantalla lea la palabra en fragmentos."
 
-#: includes/admin-page.php:1517
+#: includes/admin-page.php:1605
 msgid "Test styled headings with a screen reader, such as NVDA on Windows or VoiceOver on macOS."
 msgstr "Prueba los encabezados con estilo con un lector de pantalla, como NVDA en Windows o VoiceOver en macOS."
 
-#: includes/admin-page.php:1518
+#: includes/admin-page.php:1606
 msgid "If you style part of a word with the inline format, the editor warns you and offers to convert the text to a Typography Stylist block. You can turn off this warning above."
 msgstr "Si aplicas estilo a parte de una palabra con el formato en línea, el editor te avisa y ofrece convertir el texto en un bloque Typography Stylist. Puedes desactivar este aviso arriba."
 
-#: includes/admin-page.php:1535
+#: includes/admin-page.php:1623
 msgid "About Replacement Fonts"
 msgstr "Acerca de las fuentes de reemplazo"
 
-#: includes/admin-page.php:1537
+#: includes/admin-page.php:1625
 msgid "Font replacements ensure your content looks correct even after deleting a font. When a font is removed, any content that used it would normally lose its styling. Replacement mappings redirect that content to display with a different font instead."
 msgstr "Los reemplazos de fuentes garantizan que tu contenido se vea correcto incluso después de eliminar una fuente. Cuando se elimina una fuente, cualquier contenido que la usara perdería normalmente su estilo. Los mapeos de reemplazo redirigen ese contenido para que se muestre con una fuente diferente."
 
-#: includes/admin-page.php:1538
+#: includes/admin-page.php:1626
 msgid "Replacements are created automatically when you delete a font and choose a replacement. You can also create them manually for fonts that were deleted before this feature was available."
 msgstr "Los reemplazos se crean automáticamente cuando eliminas una fuente y eliges un reemplazo. También puedes crearlos manualmente para fuentes que se eliminaron antes de que esta función estuviera disponible."
 
-#: includes/admin-page.php:1542
+#: includes/admin-page.php:1630
 msgid "When a font is deleted, you can map it to a replacement font. Content using the deleted font will automatically display with the replacement."
 msgstr "Cuando se elimina una fuente, puedes asignarle una fuente de reemplazo. El contenido que usa la fuente eliminada se mostrará automáticamente con la fuente de reemplazo."
 
-#: includes/admin-page.php:1546
-#: typography-stylist.php:1541
+#: includes/admin-page.php:1634
+#: includes/class-typost-assets.php:390
 msgid "No font replacements configured."
 msgstr "No hay reemplazos de fuente configurados."
 
-#: includes/admin-page.php:1550
+#: includes/admin-page.php:1638
 msgid "Add New Replacement Mapping"
 msgstr "Agregar Nuevo Mapeo de Reemplazo"
 
-#: includes/admin-page.php:1551
+#: includes/admin-page.php:1639
 msgid "Manually create a replacement mapping for a font ID that was previously deleted."
 msgstr "Crear manualmente un mapeo de reemplazo para un ID de fuente que fue eliminado previamente."
 
-#: includes/admin-page.php:1556
+#: includes/admin-page.php:1644
 msgid "Deleted Font ID:"
 msgstr "ID de Fuente Eliminada:"
 
-#: includes/admin-page.php:1559
+#: includes/admin-page.php:1647
 msgid "Select a deleted font ID…"
 msgstr "Selecciona el ID de una fuente eliminada…"
 
-#: includes/admin-page.php:1563
+#: includes/admin-page.php:1651
 msgid "Select the ID of a deleted font. The list shows only the IDs that do not have a replacement yet."
 msgstr "Selecciona el ID de una fuente eliminada. La lista muestra solo los ID que aún no tienen una fuente de reemplazo."
 
-#: includes/admin-page.php:1569
-#: includes/admin-page.php:1741
+#: includes/admin-page.php:1657
+#: includes/admin-page.php:1829
 msgid "Replacement Font:"
 msgstr "Fuente de Reemplazo:"
 
-#: includes/admin-page.php:1572
+#: includes/admin-page.php:1660
 msgid "Select a replacement font…"
 msgstr "Selecciona una fuente de reemplazo…"
 
-#: includes/admin-page.php:1576
+#: includes/admin-page.php:1664
 msgid "Select the active font that replaces the deleted font."
 msgstr "Selecciona la fuente activa que reemplaza a la fuente eliminada."
 
-#: includes/admin-page.php:1582
-#: typography-stylist.php:1557
+#: includes/admin-page.php:1670
+#: includes/class-typost-assets.php:406
 msgid "Add Replacement"
 msgstr "Agregar Reemplazo"
 
-#: includes/admin-page.php:1591
+#: includes/admin-page.php:1679
 msgid "Unassigned Font IDs"
 msgstr "ID de fuente sin asignar"
 
-#: includes/admin-page.php:1592
+#: includes/admin-page.php:1680
 msgid "These font IDs are referenced in your replacement mappings but no longer have active fonts. Assign replacements to restore functionality."
 msgstr "Estos ID de fuente aparecen en tus asignaciones de reemplazo, pero ya no tienen fuentes activas. Asigna fuentes de reemplazo para restablecer el funcionamiento."
 
-#: includes/admin-page.php:1608
+#: includes/admin-page.php:1696
 msgid "How to Use"
 msgstr "Cómo usar"
 
-#: includes/admin-page.php:1611
+#: includes/admin-page.php:1699
 msgid "Method 1: Inline Format (Quick Styling)"
 msgstr "Método 1: Formato en línea (Estilo rápido)"
 
-#: includes/admin-page.php:1612
+#: includes/admin-page.php:1700
 msgid "Use the inline format to style complete words or phrases in a heading, paragraph, or other text block."
 msgstr "Usa el formato en línea para aplicar estilo a palabras o frases completas en un encabezado, un párrafo u otro bloque de texto."
 
-#: includes/admin-page.php:1614
+#: includes/admin-page.php:1702
 msgid "Add or select a heading or paragraph block."
 msgstr "Añade o selecciona un bloque de encabezado o de párrafo."
 
-#: includes/admin-page.php:1615
+#: includes/admin-page.php:1703
 msgid "Select the complete words that you want to style."
 msgstr "Selecciona las palabras completas a las que quieres aplicar estilo."
 
-#: includes/admin-page.php:1616
+#: includes/admin-page.php:1704
 msgid "Click “Typography Stylist Features” in the block toolbar."
 msgstr "Haz clic en «Funciones de Typography Stylist» en la barra de herramientas del bloque."
 
-#: includes/admin-page.php:1617
+#: includes/admin-page.php:1705
 msgid "Choose a preset, or turn on individual features."
 msgstr "Elige un preajuste, o activa funciones individuales."
 
-#: includes/admin-page.php:1618
+#: includes/admin-page.php:1706
 msgid "The text changes as you work. Click “Close” when you are done."
 msgstr "El texto cambia mientras trabajas. Haz clic en «Cerrar» cuando termines."
 
-#: includes/admin-page.php:1621
+#: includes/admin-page.php:1709
 msgid "Method 2: Typography Stylist Block (Advanced)"
 msgstr "Método 2: Bloque Typography Stylist (Avanzado)"
 
-#: includes/admin-page.php:1622
+#: includes/admin-page.php:1710
 msgid "Use the block for complex typography, for styling single letters, or when you need its built-in accessibility features."
 msgstr "Usa el bloque para tipografía compleja, para aplicar estilo a letras sueltas o cuando necesites sus funciones de accesibilidad integradas."
 
-#: includes/admin-page.php:1624
+#: includes/admin-page.php:1712
 msgid "Add the “Typography Stylist” block from the block inserter."
 msgstr "Añade el bloque «Typography Stylist» desde el insertador de bloques."
 
-#: includes/admin-page.php:1625
+#: includes/admin-page.php:1713
 msgid "Choose the heading level (H1–H6) in the block toolbar."
 msgstr "Elige el nivel de encabezado (H1–H6) en la barra de herramientas del bloque."
 
-#: includes/admin-page.php:1626
+#: includes/admin-page.php:1714
 msgid "Use the sidebar controls to set the font family, size, and OpenType features for the whole block."
 msgstr "Usa los controles de la barra lateral para definir la familia de fuentes, el tamaño y las funciones OpenType de todo el bloque."
 
-#: includes/admin-page.php:1627
+#: includes/admin-page.php:1715
 msgid "To style only part of the text, select it, then click “Typography Stylist Features” in the block toolbar."
 msgstr "Para aplicar estilo solo a parte del texto, selecciónala y luego haz clic en «Funciones de Typography Stylist» en la barra de herramientas del bloque."
 
-#: includes/admin-page.php:1632
+#: includes/admin-page.php:1720
 msgid "Line Breaks and the Enter Key"
 msgstr "Saltos de línea y tecla Intro"
 
-#: includes/admin-page.php:1633
+#: includes/admin-page.php:1721
 msgid "The Enter key works differently in a Typography Stylist block than in a regular heading or paragraph."
 msgstr "La tecla Intro funciona de forma diferente en un bloque Typography Stylist que en un encabezado o párrafo normal."
 
-#: includes/admin-page.php:1635
+#: includes/admin-page.php:1723
 msgid "In a Typography Stylist block:"
 msgstr "En un bloque Typography Stylist:"
 
-#: includes/admin-page.php:1635
+#: includes/admin-page.php:1723
 msgid "Enter adds a line break and keeps you in the same block, so a multi-line headline shares one set of typography settings. You can change this on the Options tab so Enter starts a new block instead."
 msgstr "Intro inserta un salto de línea y te mantiene en el mismo bloque, de modo que un titular de varias líneas comparte un único conjunto de ajustes tipográficos. Puedes cambiarlo en la pestaña Opciones para que Intro cree un bloque nuevo."
 
-#: includes/admin-page.php:1636
+#: includes/admin-page.php:1724
 msgid "In a regular heading or paragraph:"
 msgstr "En un encabezado o párrafo normal:"
 
-#: includes/admin-page.php:1636
+#: includes/admin-page.php:1724
 msgid "Enter ends the block and starts a new paragraph. This is standard WordPress behavior, and the plugin does not change it."
 msgstr "Intro termina el bloque y empieza un párrafo nuevo. Este es el comportamiento estándar de WordPress, y el plugin no lo cambia."
 
-#: includes/admin-page.php:1638
+#: includes/admin-page.php:1726
 msgid "To add a line break in a regular heading, press Shift+Enter. If a heading has already split in two, put the cursor at the start of the paragraph below it and press Backspace. This joins the text back into the heading. Then press Shift+Enter where you want the line break."
 msgstr "Para añadir un salto de línea en un encabezado normal, pulsa Mayús+Intro. Si un encabezado ya se ha dividido en dos, coloca el cursor al principio del párrafo de abajo y pulsa Retroceso. Esto une el texto de nuevo al encabezado. Luego pulsa Mayús+Intro donde quieras el salto de línea."
 
-#: includes/admin-page.php:1639
+#: includes/admin-page.php:1727
 msgid "Shift+Enter also adds a line break in a Typography Stylist block, whatever the Options setting is."
 msgstr "Mayús+Intro también añade un salto de línea en un bloque Typography Stylist, sea cual sea el ajuste de Opciones."
 
-#: includes/admin-page.php:1643
+#: includes/admin-page.php:1731
 msgid "Choosing Fonts for OpenType Features"
 msgstr "Elegir fuentes para características OpenType"
 
-#: includes/admin-page.php:1644
+#: includes/admin-page.php:1732
 msgid "A feature works only when the font includes it. Look for fonts with alternate glyphs and advanced OpenType features."
 msgstr "Una función solo funciona cuando la fuente la incluye. Busca fuentes con glifos alternativos y funciones OpenType avanzadas."
 
-#: includes/admin-page.php:1646
+#: includes/admin-page.php:1734
 msgid "Font types that often include OpenType features"
 msgstr "Tipos de fuentes que suelen incluir funciones OpenType"
 
-#: includes/admin-page.php:1648
+#: includes/admin-page.php:1736
 msgid "Script and calligraphy fonts:"
 msgstr "Fuentes de escritura y caligrafía:"
 
-#: includes/admin-page.php:1648
+#: includes/admin-page.php:1736
 msgid "Often include contextual alternates, swashes, and stylistic sets."
 msgstr "Suelen incluir alternativas contextuales, rasgos caligráficos y conjuntos estilísticos."
 
-#: includes/admin-page.php:1649
+#: includes/admin-page.php:1737
 msgid "Serif display fonts:"
 msgstr "Fuentes display con serifa:"
 
-#: includes/admin-page.php:1649
+#: includes/admin-page.php:1737
 msgid "Can include titling alternates and ligatures."
 msgstr "Pueden incluir alternativas de titulares y ligaduras."
 
-#: includes/admin-page.php:1650
+#: includes/admin-page.php:1738
 msgid "Professional typefaces:"
 msgstr "Tipografías profesionales:"
 
-#: includes/admin-page.php:1650
+#: includes/admin-page.php:1738
 msgid "Many include discretionary ligatures and stylistic alternates."
 msgstr "Muchas incluyen ligaduras discrecionales y alternativas estilísticas."
 
-#: includes/admin-page.php:1651
+#: includes/admin-page.php:1739
 msgid "Ornamental fonts:"
 msgstr "Fuentes ornamentales:"
 
-#: includes/admin-page.php:1651
+#: includes/admin-page.php:1739
 msgid "Can include ornaments and special character sets."
 msgstr "Pueden incluir ornamentos y conjuntos de caracteres especiales."
 
-#: includes/admin-page.php:1654
+#: includes/admin-page.php:1742
 msgid "Add fonts on the Custom Fonts tab. You can upload a font kit, connect Adobe Fonts, or define a font that your theme or a font service already loads."
 msgstr "Añade fuentes en la pestaña Fuentes personalizadas. Puedes subir un kit de fuentes, conectar Adobe Fonts o definir una fuente que tu tema o un servicio de fuentes ya carga."
 
-#: includes/admin-page.php:1658
+#: includes/admin-page.php:1746
 msgid "Tips for Using OpenType Features"
 msgstr "Consejos para usar características OpenType"
 
-#: includes/admin-page.php:1660
+#: includes/admin-page.php:1748
 msgid "Start with contextual alternates (calt). They change letters automatically, based on the letters around them."
 msgstr "Empieza con las alternativas contextuales (calt). Cambian las letras automáticamente, según las letras que las rodean."
 
-#: includes/admin-page.php:1661
+#: includes/admin-page.php:1749
 msgid "Use swashes sparingly, on first or last letters only."
 msgstr "Usa los rasgos caligráficos con moderación, solo en la primera o la última letra."
 
-#: includes/admin-page.php:1662
+#: includes/admin-page.php:1750
 msgid "Try the stylistic sets (ss01–ss20) to find alternate letter designs."
 msgstr "Prueba los conjuntos estilísticos (ss01–ss20) para encontrar diseños de letras alternativos."
 
-#: includes/admin-page.php:1663
+#: includes/admin-page.php:1751
 msgid "Standard ligatures (liga) suit most text. Use discretionary ligatures (dlig) with care."
 msgstr "Las ligaduras estándar (liga) sirven para la mayoría de los textos. Usa las ligaduras discrecionales (dlig) con cuidado."
 
-#: includes/admin-page.php:1664
+#: includes/admin-page.php:1752
 msgid "Preview the text at the size it will display. Features can look different at other sizes."
 msgstr "Previsualiza el texto en el tamaño en que se mostrará. Las funciones pueden verse diferentes en otros tamaños."
 
-#: includes/admin-page.php:1665
+#: includes/admin-page.php:1753
 msgid "Not every font supports every feature. Read the font’s documentation, and test each feature."
 msgstr "No todas las fuentes admiten todas las funciones. Lee la documentación de la fuente y prueba cada función."
 
-#: includes/admin-page.php:1666
+#: includes/admin-page.php:1754
 msgid "To style part of a word, use the Typography Stylist block. This keeps the text accessible."
 msgstr "Para aplicar estilo a parte de una palabra, usa el bloque Typography Stylist. Así el texto sigue siendo accesible."
 
-#: includes/admin-page.php:1671
+#: includes/admin-page.php:1759
 msgid "Technical Notes"
 msgstr "Notas técnicas"
 
-#: includes/admin-page.php:1672
+#: includes/admin-page.php:1760
 msgid "The plugin stores features in the post content, as CSS font-feature-settings in inline styles and data attributes. It adds no database tables."
 msgstr "El plugin guarda las funciones en el contenido de la entrada, como CSS font-feature-settings en estilos en línea y atributos de datos. No añade tablas a la base de datos."
 
-#: includes/admin-page.php:1673
+#: includes/admin-page.php:1761
 msgid "All modern browsers (Chrome, Firefox, Safari, and Edge) support OpenType features."
 msgstr "Todos los navegadores modernos (Chrome, Firefox, Safari y Edge) admiten las funciones OpenType."
 
-#: includes/admin-page.php:1674
+#: includes/admin-page.php:1762
 msgid "The pages that visitors see use only CSS. The plugin adds no JavaScript to them."
 msgstr "Las páginas que ven los visitantes usan solo CSS. El plugin no les añade JavaScript."
 
-#: includes/admin-page.php:1679
+#: includes/admin-page.php:1767
 msgid "Looking for high-fidelity implementation?"
 msgstr "¿Busca una implementación de alta fidelidad?"
 
-#: includes/admin-page.php:1681
+#: includes/admin-page.php:1769
 msgid "Beyond this plugin, I specialize in pixel-perfect WordPress builds that strictly adhere to accessibility standards and advanced typographic systems. If you need a partner for custom block development or complex design integration:"
 msgstr "Más allá de este plugin, me especializo en construcciones WordPress perfectas al píxel que se adhieren estrictamente a los estándares de accesibilidad y sistemas tipográficos avanzados. Si necesitas un socio para desarrollo de bloques personalizados o integración de diseño complejo:"
 
-#: includes/admin-page.php:1685
+#: includes/admin-page.php:1773
 msgid "Contact me at matt@mnc4.com"
 msgstr "Contáctame en matt@mnc4.com"
 
-#: includes/admin-page.php:1689
+#: includes/admin-page.php:1777
 msgid "Buy me a coffee ☕"
 msgstr "Cómprame un café ☕"
 
-#: includes/admin-page.php:1732
-#: includes/admin-page.php:1759
+#: includes/admin-page.php:1820
+#: includes/admin-page.php:1847
 msgid "Delete Font"
 msgstr "Eliminar fuente"
 
-#: includes/admin-page.php:1733
-#: assets/js/block-editor.js:3698
-#: assets/js/block-editor.js:4190
-#: blocks/typography-stylist/build/index.js:5
+#: includes/admin-page.php:1821
+#: assets/js/inline-editor/modal-chrome.js:83
+#: assets/js/inline-editor/modal-panels.js:566
+#: blocks/typography-stylist/build/index.js:7
 msgid "Close"
 msgstr "Cerrar"
 
-#: includes/admin-page.php:1736
+#: includes/admin-page.php:1824
 msgid "Assign a fallback for existing uses of this font?"
 msgstr "¿Asignar una fuente de respaldo a los usos existentes de esta fuente?"
 
-#: includes/admin-page.php:1737
+#: includes/admin-page.php:1825
 msgid "Content will automatically use the replacement font. You can change this later in Replacement Fonts."
 msgstr "El contenido usará automáticamente la fuente de reemplazo. Puedes cambiarlo más tarde en Fuentes de reemplazo."
 
-#: includes/admin-page.php:1744
+#: includes/admin-page.php:1832
 msgid "No Replacement (Skip)"
 msgstr "Sin reemplazo (omitir)"
 
-#: includes/admin-page.php:1752
+#: includes/admin-page.php:1840
 msgid "Load replacement globally"
 msgstr "Cargar el reemplazo en todo el sitio"
 
-#: includes/admin-page.php:1754
+#: includes/admin-page.php:1842
 msgid "Forces this replacement to load on all pages, even if the deleted font is not detected."
 msgstr "Obliga a cargar este reemplazo en todas las páginas, aunque no se detecte la fuente eliminada."
 
-#: typography-stylist.php:1394
+#: typography-stylist.php:695
 msgid "Settings"
 msgstr "Ajustes"
 
-#: typography-stylist.php:1448
+#: includes/class-typost-assets.php:288
 msgid "Are you sure you want to delete this font kit?"
 msgstr "¿Estás seguro de que quieres eliminar este kit de fuentes?"
 
-#: typography-stylist.php:1449
+#: includes/class-typost-assets.php:289
 msgid "Failed to upload font kit."
 msgstr "Error al cargar el kit de fuentes."
 
-#: typography-stylist.php:1450
+#: includes/class-typost-assets.php:290
 msgid "Please select a ZIP file (.zip)"
 msgstr "Por favor, selecciona un archivo ZIP (.zip)"
 
-#: typography-stylist.php:1451
+#: includes/class-typost-assets.php:291
 msgid "Please select a ZIP file."
 msgstr "Por favor, selecciona un archivo ZIP."
 
-#: typography-stylist.php:1452
+#: includes/class-typost-assets.php:292
 msgid "Font kit uploaded and processed successfully!"
 msgstr "¡Kit de fuentes cargado y procesado correctamente!"
 
-#: typography-stylist.php:1453
+#: includes/class-typost-assets.php:293
 msgid "Failed to delete font kit."
 msgstr "Error al eliminar el kit de fuentes."
 
-#: typography-stylist.php:1454
+#: includes/class-typost-assets.php:294
 msgid "Font deleted successfully!"
 msgstr "¡Fuente eliminada con éxito!"
 
-#: typography-stylist.php:1455
+#: includes/class-typost-assets.php:295
 msgid "Failed to delete font."
 msgstr "Error al eliminar la fuente."
 
-#: typography-stylist.php:1456
+#: includes/class-typost-assets.php:296
 msgid "Failed to create font replacement."
 msgstr "Error al crear el reemplazo de fuente."
 
-#: typography-stylist.php:1457
+#: includes/class-typost-assets.php:297
 msgid "Deleting…"
 msgstr "Eliminando…"
 
-#: typography-stylist.php:1458
+#: includes/class-typost-assets.php:298
 msgid "No custom fonts uploaded yet."
 msgstr "Aún no se han cargado fuentes personalizadas."
 
-#: typography-stylist.php:1459
+#: includes/class-typost-assets.php:299
 msgid "Upload a webfont kit using the form below to add custom fonts with OpenType features."
 msgstr "Carga un kit de fuentes web usando el formulario a continuación para añadir fuentes personalizadas con características OpenType."
 
-#: typography-stylist.php:1460
+#: includes/class-typost-assets.php:300
 msgid "Uploading"
 msgstr "Cargando"
 
-#: typography-stylist.php:1461
+#: includes/class-typost-assets.php:301
 msgid "Uploading ZIP file…"
 msgstr "Subiendo archivo ZIP…"
 
-#: typography-stylist.php:1462
+#: includes/class-typost-assets.php:302
 msgid "Processing…"
 msgstr "Procesando…"
 
-#: typography-stylist.php:1465
+#: includes/class-typost-assets.php:305
 msgid "Please paste the Adobe Fonts embed code."
 msgstr "Por favor, pega el código de inserción de Adobe Fonts."
 
-#: typography-stylist.php:1466
+#: includes/class-typost-assets.php:306
 msgid "Please enter at least one font family name."
 msgstr "Introduce al menos un nombre de familia de fuentes."
 
-#: typography-stylist.php:1467
+#: includes/class-typost-assets.php:307
 msgid "Adding…"
 msgstr "Añadiendo…"
 
-#: typography-stylist.php:1468
+#: includes/class-typost-assets.php:308
 msgid "Adobe Fonts project added."
 msgstr "Proyecto de Adobe Fonts añadido."
 
 #. translators: %d: number of fonts in the project (two or more). Worded as "Fonts: %d" so no plural form is needed; the admin script has no _n().
-#: typography-stylist.php:1470
+#: includes/class-typost-assets.php:310
 #, php-format
 msgid "Adobe Fonts project added. Fonts: %d."
 msgstr "Proyecto de Adobe Fonts añadido. Fuentes: %d."
 
-#: typography-stylist.php:1471
+#: includes/class-typost-assets.php:311
 msgid "Failed to add Adobe Fonts project."
 msgstr "Error al añadir el proyecto de Adobe Fonts."
 
-#: typography-stylist.php:1473
+#: includes/class-typost-assets.php:313
 msgid "Are you sure you want to delete this Adobe Fonts project?"
 msgstr "¿Estás seguro de que quieres eliminar este proyecto de Adobe Fonts?"
 
-#: typography-stylist.php:1474
+#: includes/class-typost-assets.php:314
 msgid "Failed to delete Adobe Fonts project."
 msgstr "Error al eliminar el proyecto de Adobe Fonts."
 
-#: typography-stylist.php:1476
+#: includes/class-typost-assets.php:316
 msgid "Please enter a font name."
 msgstr "Por favor, introduce un nombre de fuente."
 
-#: typography-stylist.php:1477
+#: includes/class-typost-assets.php:317
 msgid "Please enter a CSS font-family value."
 msgstr "Por favor, introduce un valor CSS font-family."
 
-#: typography-stylist.php:1478
+#: includes/class-typost-assets.php:318
 msgid "Custom font added successfully!"
 msgstr "¡Fuente personalizada añadida con éxito!"
 
-#: typography-stylist.php:1479
+#: includes/class-typost-assets.php:319
 msgid "Failed to add custom font."
 msgstr "Error al añadir la fuente personalizada."
 
-#: typography-stylist.php:1481
+#: includes/class-typost-assets.php:321
 msgid "Are you sure you want to delete this custom font?"
 msgstr "¿Estás seguro de que quieres eliminar esta fuente personalizada?"
 
-#: typography-stylist.php:1482
+#: includes/class-typost-assets.php:322
 msgid "Failed to delete custom font."
 msgstr "Error al eliminar la fuente personalizada."
 
-#: typography-stylist.php:1484
+#: includes/class-typost-assets.php:324
 msgid "Failed to update font loading setting."
 msgstr "Error al actualizar la configuración de carga de fuentes."
 
-#: typography-stylist.php:1486
-#: typography-stylist.php:1522
+#: includes/class-typost-assets.php:326
+#: includes/class-typost-assets.php:371
 msgid "Saving…"
 msgstr "Guardando…"
 
-#: typography-stylist.php:1488
+#: includes/class-typost-assets.php:328
 msgid "Fallback fonts updated successfully!"
 msgstr "¡Fuentes de respaldo actualizadas con éxito!"
 
-#: typography-stylist.php:1489
+#: includes/class-typost-assets.php:329
 msgid "Failed to update fallback fonts."
 msgstr "No se han podido actualizar las fuentes de respaldo."
 
-#: typography-stylist.php:1490
+#: includes/class-typost-assets.php:330
 msgid "Font updated successfully!"
 msgstr "¡Fuente actualizada con éxito!"
 
-#: typography-stylist.php:1491
+#: includes/class-typost-assets.php:331
 msgid "Failed to update font."
 msgstr "No se ha podido actualizar la fuente."
 
-#: typography-stylist.php:1493
+#: includes/class-typost-assets.php:333
 msgid "Saved"
 msgstr "Guardado"
 
-#: typography-stylist.php:1494
+#: includes/class-typost-assets.php:334
 msgid "Failed to save feature visibility."
 msgstr "Error al guardar la visibilidad de características."
 
-#: typography-stylist.php:1498
+#: includes/class-typost-assets.php:347
 msgid "Failed to save font order."
 msgstr "Error al guardar el orden de las fuentes."
 
-#: typography-stylist.php:1501
+#: includes/class-typost-assets.php:350
 msgid "Manage in Appearance → Editor"
 msgstr "Gestionar en Apariencia → Editor"
 
-#: typography-stylist.php:1503
+#: includes/class-typost-assets.php:352
 msgid "Registering…"
 msgstr "Registrando…"
 
-#: typography-stylist.php:1504
+#: includes/class-typost-assets.php:353
 msgid "Font registered in the Font Library!"
 msgstr "¡Fuente registrada en la biblioteca de fuentes!"
 
-#: typography-stylist.php:1505
+#: includes/class-typost-assets.php:354
 msgid "Failed to register the font in the Font Library."
 msgstr "No se pudo registrar la fuente en la biblioteca de fuentes."
 
-#: typography-stylist.php:1506
+#: includes/class-typost-assets.php:355
 msgid "Removing…"
 msgstr "Quitando…"
 
-#: typography-stylist.php:1507
+#: includes/class-typost-assets.php:356
 msgid "Font removed from the Font Library!"
 msgstr "¡Fuente quitada de la biblioteca de fuentes!"
 
-#: typography-stylist.php:1508
+#: includes/class-typost-assets.php:357
 msgid "Failed to remove the font from the Font Library."
 msgstr "No se pudo quitar la fuente de la biblioteca de fuentes."
 
-#: typography-stylist.php:1509
+#: includes/class-typost-assets.php:358
 msgid "Remove this font from the WordPress Font Library? Existing content does not change, because the plugin then loads the font files itself."
 msgstr "¿Quitar esta fuente de la Biblioteca de fuentes de WordPress? El contenido existente no cambia, porque el plugin carga entonces los archivos de la fuente por sí mismo."
 
 #. translators: 1: number of registered fonts, 2: number of failed fonts
-#: typography-stylist.php:1511
+#: includes/class-typost-assets.php:360
 #, php-format
 msgid "Registered %1$s font(s) in the Font Library (%2$s failed)."
 msgstr "%1$s fuente(s) registrada(s) en la biblioteca de fuentes (%2$s con errores)."
 
-#: typography-stylist.php:1513
+#: includes/class-typost-assets.php:362
 msgid "Detecting weights…"
 msgstr "Detectando pesos…"
 
 #. translators: 1: fonts with detected weights, 2: fonts left with all weights, 3: fonts that could not be checked
-#: typography-stylist.php:1515
+#: includes/class-typost-assets.php:364
 #, php-format
 msgid "Weights detected for %1$s font(s); %2$s kept all weights; %3$s could not be checked."
 msgstr "Pesos detectados para %1$s fuente(s); %2$s conservaron todos los pesos; %3$s no se pudieron comprobar."
 
-#: typography-stylist.php:1516
+#: includes/class-typost-assets.php:365
 msgid "Weight detection failed. Please try again."
 msgstr "Falló la detección de pesos. Inténtalo de nuevo."
 
-#: typography-stylist.php:1518
+#: includes/class-typost-assets.php:367
 msgid "Font list updated."
 msgstr "Lista de fuentes actualizada."
 
-#: typography-stylist.php:1519
+#: includes/class-typost-assets.php:368
 msgid "Could not refresh the font list. Reloading the page instead."
 msgstr "No se pudo actualizar la lista de fuentes. Recargando la página en su lugar."
 
-#: typography-stylist.php:1520
+#: includes/class-typost-assets.php:369
 msgid "Dismiss this notice."
 msgstr "Descartar este aviso."
 
-#: typography-stylist.php:1523
-#: typography-stylist.php:7520
+#: includes/class-typost-assets.php:372
+#: typography-stylist.php:4715
 msgid "Options saved successfully."
 msgstr "Opciones guardadas correctamente."
 
-#: typography-stylist.php:1524
+#: includes/class-typost-assets.php:373
 msgid "Failed to save options."
 msgstr "Error al guardar las opciones."
 
-#: typography-stylist.php:1525
-#: typography-stylist.php:7536
+#: includes/class-typost-assets.php:374
+#: typography-stylist.php:4731
 msgid "Accessibility settings saved successfully."
 msgstr "Configuración de accesibilidad guardada correctamente."
 
-#: typography-stylist.php:1526
+#: includes/class-typost-assets.php:375
 msgid "Failed to save accessibility settings."
 msgstr "Error al guardar los ajustes de accesibilidad."
 
-#: typography-stylist.php:1527
-#: typography-stylist.php:7477
+#: includes/class-typost-assets.php:376
+#: typography-stylist.php:4664
 msgid "Font cache cleared successfully. Fonts will be re-detected on the next page load."
 msgstr "Caché de fuentes borrado correctamente. Las fuentes se volverán a detectar en la próxima carga de página."
 
-#: typography-stylist.php:1528
+#: includes/class-typost-assets.php:377
 msgid "Failed to clear the font cache."
 msgstr "Error al vaciar la caché de fuentes."
 
-#: typography-stylist.php:1529
+#: includes/class-typost-assets.php:378
 msgid "Editor tips will show again the next time you open a Typography Stylist panel in this browser."
 msgstr "Los consejos del editor volverán a mostrarse la próxima vez que abras un panel de Typography Stylist en este navegador."
 
-#: typography-stylist.php:1530
+#: includes/class-typost-assets.php:379
 msgid "Could not reset the editor tips. Your browser blocks site storage."
 msgstr "No se pudieron restablecer los consejos del editor. Tu navegador bloquea el almacenamiento del sitio."
 
-#: typography-stylist.php:1532
+#: includes/class-typost-assets.php:381
 msgid "Unknown Font"
 msgstr "Fuente desconocida"
 
-#: typography-stylist.php:1533
+#: includes/class-typost-assets.php:382
 msgid "Deleted Font"
 msgstr "Fuente eliminada"
 
-#: typography-stylist.php:1534
+#: includes/class-typost-assets.php:383
 msgid "Replacement Font"
 msgstr "Fuente de reemplazo"
 
-#: typography-stylist.php:1535
+#: includes/class-typost-assets.php:384
 msgid "Global Load"
 msgstr "Carga global"
 
-#: typography-stylist.php:1536
+#: includes/class-typost-assets.php:385
 msgid "Actions"
 msgstr "Acciones"
 
 #. translators: %s: numeric font ID
-#: typography-stylist.php:1538
+#: includes/class-typost-assets.php:387
 #, php-format
 msgid "ID: %s"
 msgstr "ID: %s"
 
 #. translators: 1: font name, 2: numeric font ID
-#: typography-stylist.php:1540
+#: includes/class-typost-assets.php:389
 #, php-format
 msgid "%1$s (ID: %2$s)"
 msgstr "%1$s (ID: %2$s)"
 
 #. translators: %s: comma-separated list of font IDs
-#: typography-stylist.php:1543
+#: includes/class-typost-assets.php:392
 #, php-format
 msgid "Unassigned IDs: %s"
 msgstr "ID sin asignar: %s"
 
-#: typography-stylist.php:1544
+#: includes/class-typost-assets.php:393
 msgid "Edit"
 msgstr "Editar"
 
-#: typography-stylist.php:1545
+#: includes/class-typost-assets.php:394
 msgid "Remove"
 msgstr "Quitar"
 
-#: typography-stylist.php:1546
+#: includes/class-typost-assets.php:395
 msgid "Edit Font Replacement"
 msgstr "Editar reemplazo de fuente"
 
-#: typography-stylist.php:1547
+#: includes/class-typost-assets.php:396
 msgid "Update Replacement"
 msgstr "Actualizar reemplazo"
 
 #. translators: %s: numeric font ID
-#: typography-stylist.php:1549
+#: includes/class-typost-assets.php:398
 #, php-format
 msgid "Select a new replacement font for ID %s."
 msgstr "Seleccione una nueva fuente de reemplazo para el ID %s."
 
-#: typography-stylist.php:1550
+#: includes/class-typost-assets.php:399
 msgid "Invalid font ID. Please refresh the page and try again."
 msgstr "ID de fuente no válido. Recargue la página e inténtelo de nuevo."
 
-#: typography-stylist.php:1551
+#: includes/class-typost-assets.php:400
 msgid "Remove this font replacement mapping?"
 msgstr "¿Quitar esta asignación de reemplazo de fuente?"
 
-#: typography-stylist.php:1552
+#: includes/class-typost-assets.php:401
 msgid "Failed to remove replacement."
 msgstr "No se pudo quitar el reemplazo."
 
-#: typography-stylist.php:1553
+#: includes/class-typost-assets.php:402
 msgid "Failed to update global load setting."
 msgstr "No se pudo actualizar el ajuste de carga global."
 
-#: typography-stylist.php:1554
+#: includes/class-typost-assets.php:403
 msgid "Please select a deleted font ID."
 msgstr "Seleccione el ID de una fuente eliminada."
 
-#: typography-stylist.php:1555
+#: includes/class-typost-assets.php:404
 msgid "Please select a replacement font."
 msgstr "Seleccione una fuente de reemplazo."
 
-#: typography-stylist.php:1556
+#: includes/class-typost-assets.php:405
 msgid "Invalid font ID (0). Please select a valid ID."
 msgstr "ID de fuente no válido (0). Seleccione un ID válido."
 
-#: typography-stylist.php:1558
+#: includes/class-typost-assets.php:407
 msgid "Replacement mapping added successfully!"
 msgstr "¡Asignación de reemplazo añadida correctamente!"
 
-#: typography-stylist.php:1559
+#: includes/class-typost-assets.php:408
 msgid "Failed to add replacement mapping."
 msgstr "No se pudo añadir la asignación de reemplazo."
 
-#: typography-stylist.php:2687
+#: includes/class-typost-rest-controller.php:1893
 msgid "Too many requests. Please try again later."
 msgstr "Demasiadas solicitudes. Por favor, inténtalo de nuevo más tarde."
 
-#: typography-stylist.php:2815
-#: assets/js/block-editor.js:4265
-#: blocks/typography-stylist/build/index.js:5
+#: typography-stylist.php:1740
+#: assets/js/inline-editor/feature-options.js:54
+#: blocks/typography-stylist/build/index.js:6
 msgid "Ligatures"
 msgstr "Ligaduras"
 
-#: typography-stylist.php:2816
-#: assets/js/block-editor.js:4266
-#: blocks/typography-stylist/build/index.js:5
+#: typography-stylist.php:1741
+#: assets/js/inline-editor/feature-options.js:55
+#: blocks/typography-stylist/build/index.js:6
 msgid "Stylistic Sets"
 msgstr "Conjuntos Estilísticos"
 
-#: typography-stylist.php:2817
-#: assets/js/block-editor.js:4267
-#: blocks/typography-stylist/build/index.js:5
+#: typography-stylist.php:1742
+#: assets/js/inline-editor/feature-options.js:56
+#: blocks/typography-stylist/build/index.js:6
 msgid "Swashes & Alternates"
 msgstr "Florituras y Alternativas"
 
-#: typography-stylist.php:2818
-#: assets/js/block-editor.js:4268
-#: blocks/typography-stylist/build/index.js:5
+#: typography-stylist.php:1743
+#: assets/js/inline-editor/feature-options.js:57
+#: blocks/typography-stylist/build/index.js:6
 msgid "Decorative"
 msgstr "Decorativo"
 
-#: typography-stylist.php:2819
-#: assets/js/block-editor.js:4269
-#: blocks/typography-stylist/build/index.js:5
+#: typography-stylist.php:1744
+#: assets/js/inline-editor/feature-options.js:58
+#: blocks/typography-stylist/build/index.js:6
 msgid "Numerals & Figures"
 msgstr "Números y cifras"
 
-#: typography-stylist.php:2820
-#: assets/js/block-editor.js:4270
-#: blocks/typography-stylist/build/index.js:5
+#: typography-stylist.php:1745
+#: assets/js/inline-editor/feature-options.js:59
+#: blocks/typography-stylist/build/index.js:6
 msgid "Capitals & Case"
 msgstr "Capitales y caja"
 
-#: typography-stylist.php:2821
-#: assets/js/block-editor.js:4271
-#: blocks/typography-stylist/build/index.js:5
+#: typography-stylist.php:1746
+#: assets/js/inline-editor/feature-options.js:60
+#: blocks/typography-stylist/build/index.js:6
 msgid "Positional Forms"
 msgstr "Formas posicionales"
 
-#: typography-stylist.php:2822
-#: assets/js/block-editor.js:4272
-#: blocks/typography-stylist/build/index.js:5
+#: typography-stylist.php:1747
+#: assets/js/inline-editor/feature-options.js:61
+#: blocks/typography-stylist/build/index.js:6
 msgid "Superscript & Ordinals"
 msgstr "Superíndices y ordinales"
 
-#: typography-stylist.php:2823
-#: assets/js/block-editor.js:4273
-#: blocks/typography-stylist/build/index.js:5
+#: typography-stylist.php:1748
+#: assets/js/inline-editor/feature-options.js:62
+#: blocks/typography-stylist/build/index.js:6
 msgid "Other Features"
 msgstr "Otras Características"
 
-#: typography-stylist.php:2835
+#: includes/available-features.php:26
 msgid "Standard Ligatures"
 msgstr "Ligaduras Estándar"
 
-#: typography-stylist.php:2837
+#: includes/available-features.php:28
 msgid "Common letter combinations like fi, fl"
 msgstr "Combinaciones comunes de letras como fi, fl"
 
-#: typography-stylist.php:2841
+#: includes/available-features.php:32
 msgid "Discretionary Ligatures"
 msgstr "Ligaduras Discrecionales"
 
-#: typography-stylist.php:2843
+#: includes/available-features.php:34
 msgid "Optional decorative ligatures"
 msgstr "Ligaduras decorativas opcionales"
 
-#: typography-stylist.php:2847
+#: includes/available-features.php:38
 msgid "Contextual Alternates"
 msgstr "Alternativas Contextuales"
 
-#: typography-stylist.php:2849
+#: includes/available-features.php:40
 msgid "Context-aware letter forms"
 msgstr "Formas de letras según el contexto"
 
-#: typography-stylist.php:2853
+#: includes/available-features.php:44
 msgid "Contextual Ligatures"
 msgstr "Ligaduras contextuales"
 
-#: typography-stylist.php:2855
+#: includes/available-features.php:46
 msgid "Context-dependent ligature substitutions"
 msgstr "Sustituciones de ligaduras dependientes del contexto"
 
-#: typography-stylist.php:2859
+#: includes/available-features.php:50
 msgid "Historical Ligatures"
 msgstr "Ligaduras históricas"
 
-#: typography-stylist.php:2861
+#: includes/available-features.php:52
 msgid "Archaic and historical ligature forms"
 msgstr "Formas de ligaduras arcaicas e históricas"
 
-#: typography-stylist.php:2865
+#: includes/available-features.php:56
 msgid "Stylistic Set 1"
 msgstr "Conjunto Estilístico 1"
 
-#: typography-stylist.php:2867
-#: typography-stylist.php:2873
-#: typography-stylist.php:2879
-#: typography-stylist.php:2885
-#: typography-stylist.php:2891
-#: typography-stylist.php:2897
-#: typography-stylist.php:2903
-#: typography-stylist.php:2909
-#: typography-stylist.php:2915
-#: typography-stylist.php:2921
-#: typography-stylist.php:2927
-#: typography-stylist.php:2933
-#: typography-stylist.php:2939
-#: typography-stylist.php:2945
-#: typography-stylist.php:2951
-#: typography-stylist.php:2957
-#: typography-stylist.php:2963
-#: typography-stylist.php:2969
-#: typography-stylist.php:2975
-#: typography-stylist.php:2981
+#: includes/available-features.php:58
+#: includes/available-features.php:64
+#: includes/available-features.php:70
+#: includes/available-features.php:76
+#: includes/available-features.php:82
+#: includes/available-features.php:88
+#: includes/available-features.php:94
+#: includes/available-features.php:100
+#: includes/available-features.php:106
+#: includes/available-features.php:112
+#: includes/available-features.php:118
+#: includes/available-features.php:124
+#: includes/available-features.php:130
+#: includes/available-features.php:136
+#: includes/available-features.php:142
+#: includes/available-features.php:148
+#: includes/available-features.php:154
+#: includes/available-features.php:160
+#: includes/available-features.php:166
+#: includes/available-features.php:172
 msgid "Alternate character designs"
 msgstr "Diseños alternativos de caracteres"
 
-#: typography-stylist.php:2871
+#: includes/available-features.php:62
 msgid "Stylistic Set 2"
 msgstr "Conjunto Estilístico 2"
 
-#: typography-stylist.php:2877
+#: includes/available-features.php:68
 msgid "Stylistic Set 3"
 msgstr "Conjunto Estilístico 3"
 
-#: typography-stylist.php:2883
+#: includes/available-features.php:74
 msgid "Stylistic Set 4"
 msgstr "Conjunto Estilístico 4"
 
-#: typography-stylist.php:2889
+#: includes/available-features.php:80
 msgid "Stylistic Set 5"
 msgstr "Conjunto Estilístico 5"
 
-#: typography-stylist.php:2895
+#: includes/available-features.php:86
 msgid "Stylistic Set 6"
 msgstr "Conjunto Estilístico 6"
 
-#: typography-stylist.php:2901
+#: includes/available-features.php:92
 msgid "Stylistic Set 7"
 msgstr "Conjunto Estilístico 7"
 
-#: typography-stylist.php:2907
+#: includes/available-features.php:98
 msgid "Stylistic Set 8"
 msgstr "Conjunto Estilístico 8"
 
-#: typography-stylist.php:2913
+#: includes/available-features.php:104
 msgid "Stylistic Set 9"
 msgstr "Conjunto Estilístico 9"
 
-#: typography-stylist.php:2919
+#: includes/available-features.php:110
 msgid "Stylistic Set 10"
 msgstr "Conjunto Estilístico 10"
 
-#: typography-stylist.php:2925
+#: includes/available-features.php:116
 msgid "Stylistic Set 11"
 msgstr "Conjunto Estilístico 11"
 
-#: typography-stylist.php:2931
+#: includes/available-features.php:122
 msgid "Stylistic Set 12"
 msgstr "Conjunto Estilístico 12"
 
-#: typography-stylist.php:2937
+#: includes/available-features.php:128
 msgid "Stylistic Set 13"
 msgstr "Conjunto Estilístico 13"
 
-#: typography-stylist.php:2943
+#: includes/available-features.php:134
 msgid "Stylistic Set 14"
 msgstr "Conjunto Estilístico 14"
 
-#: typography-stylist.php:2949
+#: includes/available-features.php:140
 msgid "Stylistic Set 15"
 msgstr "Conjunto Estilístico 15"
 
-#: typography-stylist.php:2955
+#: includes/available-features.php:146
 msgid "Stylistic Set 16"
 msgstr "Conjunto Estilístico 16"
 
-#: typography-stylist.php:2961
+#: includes/available-features.php:152
 msgid "Stylistic Set 17"
 msgstr "Conjunto Estilístico 17"
 
-#: typography-stylist.php:2967
+#: includes/available-features.php:158
 msgid "Stylistic Set 18"
 msgstr "Conjunto Estilístico 18"
 
-#: typography-stylist.php:2973
+#: includes/available-features.php:164
 msgid "Stylistic Set 19"
 msgstr "Conjunto Estilístico 19"
 
-#: typography-stylist.php:2979
+#: includes/available-features.php:170
 msgid "Stylistic Set 20"
 msgstr "Conjunto Estilístico 20"
 
-#: typography-stylist.php:2985
+#: includes/available-features.php:176
 msgid "Swashes"
 msgstr "Florituras"
 
-#: typography-stylist.php:2987
+#: includes/available-features.php:178
 msgid "Decorative flourishes"
 msgstr "Adornos decorativos"
 
-#: typography-stylist.php:2991
+#: includes/available-features.php:182
 msgid "Contextual Swashes"
 msgstr "Florituras Contextuales"
 
-#: typography-stylist.php:2993
+#: includes/available-features.php:184
 msgid "Context-aware decorative flourishes"
 msgstr "Adornos decorativos según el contexto"
 
-#: typography-stylist.php:2997
+#: includes/available-features.php:188
 msgid "Stylistic Alternates"
 msgstr "Alternativas Estilísticas"
 
-#: typography-stylist.php:2999
+#: includes/available-features.php:190
 msgid "Alternative character forms"
 msgstr "Formas alternativas de caracteres"
 
-#: typography-stylist.php:3003
+#: includes/available-features.php:194
 msgid "Titling"
 msgstr "Titulares"
 
-#: typography-stylist.php:3005
+#: includes/available-features.php:196
 msgid "Optimized for large titles"
 msgstr "Optimizado para títulos grandes"
 
-#: typography-stylist.php:3009
+#: includes/available-features.php:200
 msgid "Historical Forms"
 msgstr "Formas históricas"
 
-#: typography-stylist.php:3011
+#: includes/available-features.php:202
 msgid "Archaic and historical letterforms"
 msgstr "Formas de letras arcaicas e históricas"
 
-#: typography-stylist.php:3015
+#: includes/available-features.php:206
 msgid "Ornaments"
 msgstr "Ornamentos"
 
-#: typography-stylist.php:3017
+#: includes/available-features.php:208
 msgid "Decorative ornaments"
 msgstr "Ornamentos decorativos"
 
-#: typography-stylist.php:3022
+#: includes/available-features.php:213
 msgid "Proportional Figures"
 msgstr "Cifras proporcionales"
 
-#: typography-stylist.php:3024
+#: includes/available-features.php:215
 msgid "Variable-width number spacing"
 msgstr "Espaciado de números de ancho variable"
 
-#: typography-stylist.php:3028
+#: includes/available-features.php:219
 msgid "Tabular Figures"
 msgstr "Cifras tabulares"
 
-#: typography-stylist.php:3030
+#: includes/available-features.php:221
 msgid "Fixed-width number spacing for alignment"
 msgstr "Espaciado de números de ancho fijo para alineación"
 
-#: typography-stylist.php:3034
+#: includes/available-features.php:225
 msgid "Lining Figures"
 msgstr "Cifras alineadas"
 
-#: typography-stylist.php:3036
+#: includes/available-features.php:227
 msgid "Numbers aligned to the baseline"
 msgstr "Números alineados a la línea base"
 
-#: typography-stylist.php:3040
+#: includes/available-features.php:231
 msgid "Oldstyle Figures"
 msgstr "Cifras de estilo antiguo"
 
-#: typography-stylist.php:3042
+#: includes/available-features.php:233
 msgid "Numbers with varying heights and descenders"
 msgstr "Números con alturas variables y descendentes"
 
-#: typography-stylist.php:3046
+#: includes/available-features.php:237
 msgid "Fractions"
 msgstr "Fracciones"
 
-#: typography-stylist.php:3048
+#: includes/available-features.php:239
 msgid "Automatic fraction formation"
 msgstr "Formación automática de fracciones"
 
-#: typography-stylist.php:3052
+#: includes/available-features.php:243
 msgid "Slashed Zero"
 msgstr "Cero con barra"
 
-#: typography-stylist.php:3054
+#: includes/available-features.php:245
 msgid "Zero with slash to distinguish from letter O"
 msgstr "Cero con barra para distinguirlo de la letra O"
 
-#: typography-stylist.php:3059
+#: includes/available-features.php:250
 msgid "Small Capitals"
 msgstr "Versalitas"
 
-#: typography-stylist.php:3061
+#: includes/available-features.php:252
 msgid "Lowercase letters as small capital forms"
 msgstr "Letras minúsculas como versalitas"
 
-#: typography-stylist.php:3065
+#: includes/available-features.php:256
 msgid "Capitals to Small Caps"
 msgstr "Mayúsculas a versalitas"
 
-#: typography-stylist.php:3067
+#: includes/available-features.php:258
 msgid "Convert uppercase letters to small capitals"
 msgstr "Convertir letras mayúsculas a versalitas"
 
-#: typography-stylist.php:3071
+#: includes/available-features.php:262
 msgid "Petite Capitals"
 msgstr "Capitales pequeñas"
 
-#: typography-stylist.php:3073
+#: includes/available-features.php:264
 msgid "Smaller than small capitals, matching x-height"
 msgstr "Más pequeñas que las versalitas, coincidiendo con la altura de x"
 
-#: typography-stylist.php:3077
+#: includes/available-features.php:268
 msgid "Case-Sensitive Forms"
 msgstr "Formas sensibles a mayúsculas"
 
-#: typography-stylist.php:3079
+#: includes/available-features.php:270
 msgid "Punctuation and symbols adjusted for all-caps text"
 msgstr "Puntuación y símbolos ajustados para texto en mayúsculas"
 
-#: typography-stylist.php:3084
+#: includes/available-features.php:275
 msgid "Initial Forms"
 msgstr "Formas iniciales"
 
-#: typography-stylist.php:3086
+#: includes/available-features.php:277
 msgid "Letterforms used at the beginning of a word"
 msgstr "Formas de letras usadas al inicio de una palabra"
 
-#: typography-stylist.php:3090
+#: includes/available-features.php:281
 msgid "Medial Forms"
 msgstr "Formas mediales"
 
-#: typography-stylist.php:3092
+#: includes/available-features.php:283
 msgid "Letterforms used in the middle of a word"
 msgstr "Formas de letras usadas en el medio de una palabra"
 
-#: typography-stylist.php:3096
+#: includes/available-features.php:287
 msgid "Terminal Forms"
 msgstr "Formas terminales"
 
-#: typography-stylist.php:3098
+#: includes/available-features.php:289
 msgid "Letterforms used at the end of a word"
 msgstr "Formas de letras usadas al final de una palabra"
 
-#: typography-stylist.php:3102
+#: includes/available-features.php:293
 msgid "Isolated Forms"
 msgstr "Formas aisladas"
 
-#: typography-stylist.php:3104
+#: includes/available-features.php:295
 msgid "Standalone letterforms not connected to adjacent characters"
 msgstr "Formas de letras independientes no conectadas a caracteres adyacentes"
 
-#: typography-stylist.php:3109
+#: includes/available-features.php:300
 msgid "Superscript"
 msgstr "Superíndice"
 
-#: typography-stylist.php:3111
+#: includes/available-features.php:302
 msgid "Raised characters for footnotes and exponents"
 msgstr "Caracteres elevados para notas al pie y exponentes"
 
-#: typography-stylist.php:3115
+#: includes/available-features.php:306
 msgid "Subscript"
 msgstr "Subíndice"
 
-#: typography-stylist.php:3117
+#: includes/available-features.php:308
 msgid "Lowered characters for chemical formulas and indices"
 msgstr "Caracteres reducidos para fórmulas químicas e índices"
 
-#: typography-stylist.php:3121
+#: includes/available-features.php:312
 msgid "Ordinals"
 msgstr "Ordinales"
 
-#: typography-stylist.php:3123
+#: includes/available-features.php:314
 msgid "Ordinal indicators like 1st, 2nd, 3rd"
 msgstr "Indicadores ordinales como 1.º, 2.º, 3.º"
 
-#: typography-stylist.php:3128
+#: includes/available-features.php:319
 msgid "Kerning"
 msgstr "Interletraje"
 
-#: typography-stylist.php:3130
+#: includes/available-features.php:321
 msgid "Fine-tuned letter spacing adjustments"
 msgstr "Ajustes finos del espaciado entre letras"
 
-#: typography-stylist.php:3134
+#: includes/available-features.php:325
 msgid "Localized Forms"
 msgstr "Formas localizadas"
 
-#: typography-stylist.php:3136
+#: includes/available-features.php:327
 msgid "Script and language-specific character variants"
 msgstr "Variantes de caracteres específicas del idioma y la escritura"
 
-#: typography-stylist.php:3140
+#: includes/available-features.php:331
 msgid "Randomize"
 msgstr "Aleatorizar"
 
-#: typography-stylist.php:3142
+#: includes/available-features.php:333
 msgid "Randomized glyph variants for handwriting and calligraphic fonts"
 msgstr "Variantes de glifos aleatorias para fuentes manuscritas y caligráficas"
 
-#: typography-stylist.php:3266
+#: includes/class-typost-rest-controller.php:453
 msgid "Missing required parameters"
 msgstr "Faltan parámetros requeridos"
 
-#: typography-stylist.php:3270
+#: includes/class-typost-rest-controller.php:457
 msgid "Features must be a non-empty array"
 msgstr "Las características deben ser un array no vacío"
 
 #. translators: %s: The invalid OpenType feature ID
-#: typography-stylist.php:3278
+#: includes/class-typost-rest-controller.php:465
 #, php-format
 msgid "Invalid feature ID: %s"
 msgstr "ID de característica inválido: %s"
 
-#: typography-stylist.php:3319
+#: includes/class-typost-rest-controller.php:506
 msgid "Preset not found"
 msgstr "Preajuste no encontrado"
 
-#: typography-stylist.php:3398
+#: includes/class-typost-rest-controller.php:542
 msgid "disabled_features must be an array."
 msgstr "disabled_features debe ser un array."
 
-#: typography-stylist.php:3463
+#: includes/class-typost-rest-controller.php:594
 msgid "order must be an array."
 msgstr "order debe ser un array."
 
-#: typography-stylist.php:4306
+#: includes/class-typost-rest-controller.php:787
 msgid "Missing required font data"
 msgstr "Faltan datos de fuente requeridos"
 
-#: typography-stylist.php:4324
+#: includes/class-typost-rest-controller.php:805
 msgid "Invalid file type"
 msgstr "Tipo de archivo inválido"
 
-#: typography-stylist.php:4328
+#: includes/class-typost-rest-controller.php:809
 msgid "Please upload a valid ZIP file"
 msgstr "Por favor, carga un archivo ZIP válido"
 
 #. translators: %s: The maximum allowed file size in human-readable format (e.g., "10 MB")
-#: typography-stylist.php:4335
+#: includes/class-typost-rest-controller.php:816
 #, php-format
 msgid "File size exceeds maximum allowed (%s)"
 msgstr "El tamaño del archivo excede el máximo permitido (%s)"
 
-#: typography-stylist.php:4340
+#: includes/class-typost-rest-controller.php:821
 msgid "File upload error"
 msgstr "Error al cargar el archivo"
 
-#: typography-stylist.php:4408
+#: includes/class-typost-rest-controller.php:889
 msgid "Upload failed due to an internal error. Please try again or contact support."
 msgstr "La subida ha fallado por un error interno. Inténtalo de nuevo o contacta con soporte."
 
-#: typography-stylist.php:4431
-#: typography-stylist.php:5758
-#: typography-stylist.php:5800
-#: typography-stylist.php:5847
-#: typography-stylist.php:5892
+#: includes/class-typost-rest-controller.php:912
+#: includes/class-typost-rest-controller.php:1114
+#: includes/class-typost-rest-controller.php:1388
+#: includes/class-typost-rest-controller.php:1430
+#: includes/class-typost-rest-controller.php:1461
+#: includes/class-typost-rest-controller.php:1506
 msgid "Font not found"
 msgstr "Fuente no encontrada"
 
-#: typography-stylist.php:4523
+#: includes/class-typost-font-kit-upload.php:130
 msgid "Failed to create upload directory"
 msgstr "Error al crear el directorio de carga"
 
-#: includes/class-typost-font-kit-upload.php:116
+#: includes/class-typost-font-kit-upload.php:117
 msgid "The fonts folder could not be prepared. Make sure that WordPress can write to the uploads folder."
 msgstr "No se pudo preparar la carpeta de fuentes. Asegúrate de que WordPress puede escribir en la carpeta de subidas."
 
-#: typography-stylist.php:4538
+#: includes/class-typost-font-kit-upload.php:145
 msgid "Failed to extract ZIP file. Please ensure the file is a valid ZIP archive."
 msgstr "Error al extraer el archivo ZIP. Por favor, asegúrate de que el archivo es un archivo ZIP válido."
 
-#: typography-stylist.php:4592
-#: typography-stylist.php:4876
+#: includes/class-typost-font-kit-upload.php:157
+#: includes/class-typost-font-kit-upload.php:207
+#: includes/class-typost-font-kit-upload.php:491
 msgid "Failed to process font kit. The archive may be corrupted."
 msgstr "No se ha podido procesar el kit de fuentes. Es posible que el archivo esté dañado."
 
-#: typography-stylist.php:4634
+#: includes/class-typost-font-kit-upload.php:249
 msgid "Invalid CSS file"
 msgstr "Archivo CSS inválido"
 
-#: typography-stylist.php:4641
+#: includes/class-typost-font-kit-upload.php:256
 msgid "CSS file is too large (max 1MB)"
 msgstr "El archivo CSS es demasiado grande (máx. 1MB)"
 
-#: typography-stylist.php:4649
+#: includes/class-typost-font-kit-upload.php:264
 msgid "Could not read CSS file"
 msgstr "No se pudo leer el archivo CSS"
 
-#: typography-stylist.php:4655
+#: includes/class-typost-font-kit-upload.php:270
 msgid "CSS file does not contain @font-face declarations"
 msgstr "El archivo CSS no contiene declaraciones @font-face"
 
-#: typography-stylist.php:4676
+#: includes/class-typost-font-kit-upload.php:291
 msgid "No valid @font-face declarations found after sanitization"
 msgstr "No se han encontrado declaraciones @font-face válidas tras la limpieza"
 
-#: typography-stylist.php:4685
+#: includes/class-typost-font-kit-upload.php:300
 msgid "No valid @font-face rules found in CSS"
 msgstr "No se encontraron reglas @font-face válidas en el CSS"
 
 #. translators: %d: number of CSS files found
-#: typography-stylist.php:4837
+#: includes/class-typost-font-kit-upload.php:452
 #, php-format
 msgid "Found %d CSS file(s) in the font kit, but none contain valid @font-face declarations. Please ensure the ZIP file contains a proper webfont stylesheet."
 msgstr "Se encontraron %d archivo(s) CSS en el kit de fuentes, pero ninguno contiene declaraciones @font-face válidas. Por favor, asegúrate de que el archivo ZIP contiene una hoja de estilo webfont adecuada."
 
-#: typography-stylist.php:4887
+#: includes/class-typost-font-kit-upload.php:502
 msgid "No CSS file was found in the font kit, and no usable font files were found to generate one from."
 msgstr "No se encontró ningún archivo CSS en el kit de fuentes, y no se encontraron archivos de fuente utilizables para generar uno."
 
-#: typography-stylist.php:4896
+#: includes/class-typost-font-kit-upload.php:511
 msgid "Could not write the generated stylesheet to the font kit directory."
 msgstr "No se pudo escribir la hoja de estilos generada en el directorio del kit de fuentes."
 
 #. translators: %s: font file name
-#: typography-stylist.php:4909
+#: includes/class-typost-font-kit-upload.php:524
 #, php-format
 msgid "%s is a WOFF2 file. The server cannot read WOFF2 metadata, so the plugin guessed the font family and weight from the filename. Please review the generated font styles."
 msgstr "%s es un archivo WOFF2. El servidor no puede leer los metadatos WOFF2, así que el plugin ha deducido la familia y el peso de la fuente a partir del nombre del archivo. Revisa los estilos de fuente generados."
 
 #. translators: %s: font file name
-#: typography-stylist.php:4915
+#: includes/class-typost-font-kit-upload.php:530
 #, php-format
 msgid "Could not read the font metadata from %s, so the plugin guessed the font family and weight from the filename. Please review the generated font styles."
 msgstr "No se han podido leer los metadatos de fuente de %s, así que el plugin ha deducido la familia y el peso de la fuente a partir del nombre del archivo. Revisa los estilos de fuente generados."
 
-#: typography-stylist.php:5456
+#: includes/class-typost-rest-controller.php:1157
 msgid "Embed code is required"
 msgstr "El código de inserción es obligatorio"
 
-#: typography-stylist.php:5463
+#: includes/class-typost-rest-controller.php:1164
 msgid "Invalid Adobe Fonts embed code. Please paste the complete <link> or <script> tag from Adobe Fonts."
 msgstr "Código de inserción de Adobe Fonts no válido. Pega la etiqueta <link> o <script> completa de Adobe Fonts."
 
-#: typography-stylist.php:5472
+#: includes/class-typost-rest-controller.php:1173
 msgid "At least one font family is required"
 msgstr "Se necesita al menos una familia de fuentes"
 
-#: typography-stylist.php:5485
+#: includes/class-typost-rest-controller.php:1186
 msgid "This Adobe Fonts kit has already been added. Please use a different kit or remove the existing one first."
 msgstr "Este kit de Adobe Fonts ya se ha añadido. Usa un kit diferente o elimina primero el existente."
 
-#: typography-stylist.php:5616
-#: typography-stylist.php:5663
-#: typography-stylist.php:5712
+#: includes/class-typost-rest-controller.php:1246
+#: includes/class-typost-rest-controller.php:1293
+#: includes/class-typost-rest-controller.php:1342
 msgid "Adobe Font not found"
 msgstr "Fuente de Adobe no encontrada"
 
-#: typography-stylist.php:5643
-#: typography-stylist.php:5738
+#: includes/class-typost-rest-controller.php:1273
+#: includes/class-typost-rest-controller.php:1368
 msgid "Either fallbacks or available_weights parameter is required"
 msgstr "Se requiere el parámetro fallbacks o available_weights"
 
-#: typography-stylist.php:5697
-#: typography-stylist.php:5785
+#: includes/class-typost-rest-controller.php:1327
+#: includes/class-typost-rest-controller.php:1415
 msgid "load_on_all_pages parameter is required"
 msgstr "El parámetro load_on_all_pages es obligatorio"
 
-#: typography-stylist.php:5838
-#: typography-stylist.php:5925
+#: includes/class-typost-rest-controller.php:1452
+#: includes/class-typost-rest-controller.php:1539
 msgid "The WordPress Font Library requires WordPress 6.5 or later."
 msgstr "La biblioteca de fuentes de WordPress requiere WordPress 6.5 o posterior."
 
-#: typography-stylist.php:5855
+#: includes/class-typost-rest-controller.php:1469
 msgid "The font could not be registered in the Font Library. It remains fully functional as a plugin-managed font."
 msgstr "La fuente no se pudo registrar en la biblioteca de fuentes. Sigue siendo totalmente funcional como fuente gestionada por el plugin."
 
-#: typography-stylist.php:5980
+#: includes/class-typost-rest-controller.php:1594
 msgid "slug parameter is required"
 msgstr "El parámetro slug es obligatorio"
 
-#: typography-stylist.php:5986
+#: includes/class-typost-rest-controller.php:1600
 msgid "Font not found in the WordPress Font Library."
 msgstr "Fuente no encontrada en la biblioteca de fuentes de WordPress."
 
-#: typography-stylist.php:6037
+#: includes/class-typost-rest-controller.php:1651
 msgid "Name and font family are required"
 msgstr "El nombre y la familia de fuentes son obligatorios"
 
-#: typography-stylist.php:6124
-#: typography-stylist.php:6174
+#: includes/class-typost-rest-controller.php:1689
+#: includes/class-typost-rest-controller.php:1739
 msgid "Manual font not found"
 msgstr "Fuente manual no encontrada"
 
-#: typography-stylist.php:6151
+#: includes/class-typost-rest-controller.php:1716
 msgid "Either font_family or available_weights parameter is required"
 msgstr "Se requiere el parámetro font_family o available_weights"
 
-#: typography-stylist.php:6452
+#: includes/class-typost-rest-controller.php:1768
 msgid "Missing required parameters."
 msgstr "Faltan parámetros obligatorios."
 
-#: typography-stylist.php:6458
-#: typography-stylist.php:6483
+#: includes/class-typost-rest-controller.php:1774
+#: includes/class-typost-rest-controller.php:1799
 msgid "Invalid font ID (0). Font IDs must be greater than 0."
 msgstr "ID de fuente inválido (0). Los IDs de fuente deben ser mayores que 0."
 
-#: typography-stylist.php:6465
+#: includes/class-typost-rest-controller.php:1781
 msgid "Failed to add font replacement."
 msgstr "No se ha podido añadir el reemplazo de fuente."
 
-#: typography-stylist.php:6477
-#: typography-stylist.php:6500
+#: includes/class-typost-rest-controller.php:1793
+#: includes/class-typost-rest-controller.php:1816
 msgid "Missing font ID."
 msgstr "Falta el ID de fuente."
 
-#: typography-stylist.php:6490
+#: includes/class-typost-rest-controller.php:1806
 msgid "Failed to update font replacement."
 msgstr "No se ha podido actualizar el reemplazo de fuente."
 
-#: typography-stylist.php:6509
+#: includes/class-typost-rest-controller.php:1825
 msgid "Failed to delete font replacement."
 msgstr "No se ha podido eliminar el reemplazo de fuente."
 
-#: typography-stylist.php:7447
+#: typography-stylist.php:4634
 msgid "You do not have sufficient permissions to access this page."
 msgstr "No tienes permisos suficientes para acceder a esta página."
 
-#: typography-stylist.php:7464
+#: typography-stylist.php:4651
 msgid "Settings saved successfully."
 msgstr "Configuración guardada correctamente."
 
-#: assets/js/block-editor.js:1906
-#: assets/js/block-editor.js:3770
+#: assets/js/block-editor.js:1303
+#: assets/js/inline-editor/modal-panels.js:38
 msgid "Accessibility Notice"
 msgstr "Aviso de accesibilidad"
 
-#: assets/js/block-editor.js:1951
-#: blocks/typography-stylist/build/index.js:5
+#: assets/js/block-editor.js:1348
+#: blocks/typography-stylist/build/index.js:6
 msgid "Some of the selected text has styling of its own (font, weight, size, spacing, or features). Applying the paragraph style replaces that styling so the whole selection matches the style. Continue?"
 msgstr "Parte del texto seleccionado tiene su propio estilo (fuente, peso, tamaño, espaciado o características). Aplicar el estilo de párrafo reemplaza ese estilo para que toda la selección coincida con el estilo. ¿Continuar?"
 
-#: assets/js/block-editor.js:2359
+#: assets/js/block-editor.js:1791
 msgid "Conversion is available for heading and paragraph blocks."
 msgstr "La conversión está disponible para los bloques de encabezado y párrafo."
 
-#: assets/js/block-editor.js:2363
+#: assets/js/block-editor.js:1795
 msgid "This block can’t be converted to a Typography Stylist block because it is locked, or part of a locked template or pattern."
 msgstr "Este bloque no se puede convertir en un bloque Typography Stylist porque está bloqueado o forma parte de una plantilla o composición bloqueada."
 
-#: assets/js/block-editor.js:2369
+#. translators: %s: Title of the parent block, e.g. "Group".
+#: assets/js/block-editor.js:1801
 #, js-format
 msgid "This block can’t be converted here. The parent %s block only allows certain blocks inside it. Move the block out of it to convert."
 msgstr "Este bloque no se puede convertir aquí. El bloque padre %s solo permite ciertos bloques en su interior. Saca el bloque de él para convertirlo."
 
-#: assets/js/block-editor.js:2374
+#: assets/js/block-editor.js:1806
 msgid "This block can’t be converted here. Its parent block only allows certain blocks inside it. Move the block out of it to convert."
 msgstr "Este bloque no se puede convertir aquí. Su bloque padre solo permite ciertos bloques en su interior. Saca el bloque de él para convertirlo."
 
-#: assets/js/block-editor.js:2468
+#: assets/js/block-editor.js:1900
 msgid "Your selection breaks a word boundary. Screen readers usually read inline spans correctly. For the best accessibility, convert this block to a Typography Stylist block, which adds dedicated screen reader text."
 msgstr "Tu selección corta una palabra. Los lectores de pantalla suelen leer bien los spans en línea. Para la mejor accesibilidad, convierte este bloque en un bloque Typography Stylist, que añade texto específico para lectores de pantalla."
 
-#: assets/js/block-editor.js:2689
-#: assets/js/block-editor.js:2735
+#: assets/js/block-editor.js:1983
 msgid "Block could not be converted. Features were applied directly."
 msgstr "El bloque no pudo ser convertido. Las características se aplicaron directamente."
 
-#: assets/js/block-editor.js:2424
+#: assets/js/block-editor.js:2612
 msgid "You can convert the block when you have saved or canceled the style edit."
 msgstr "Podrás convertir el bloque cuando hayas guardado o cancelado la edición del estilo."
 
 #. translators: 1: the chosen font weight, for example 700; 2: the weight of the font that the page shows instead, for example 400
-#: assets/js/block-editor.js
+#: assets/js/inline-editor/feature-options.js:130
 #: blocks/typography-stylist/build/index.js:4
 #, js-format
 msgid "This font has no %1$s weight. The page shows its nearest weight, %2$s."
 msgstr "Esta fuente no tiene el peso %1$s. La página muestra su peso más cercano, %2$s."
 
 #. translators: %s: OpenType feature name.
-#: assets/js/block-editor.js:3335
+#: assets/js/inline-editor/modal-panels.js:456
 #, js-format
 msgid "Apply the %s feature"
 msgstr "Aplicar la función %s"
 
 #. translators: %s: OpenType feature name.
-#: assets/js/block-editor.js:3336
+#: assets/js/inline-editor/modal-panels.js:457
 #, js-format
 msgid "Click to apply %s"
 msgstr "Haz clic para aplicar %s"
 
-#: assets/js/block-editor.js:3617
-#: blocks/typography-stylist/build/index.js:5
+#: assets/js/inline-editor/modal-chrome.js:32
+#: blocks/typography-stylist/build/index.js:7
 msgid "Typography Stylist Features"
 msgstr "Funciones de Typography Stylist"
 
-#: assets/js/block-editor.js:3692
-#: blocks/typography-stylist/build/index.js:5
+#: assets/js/inline-editor/modal-chrome.js:77
+#: blocks/typography-stylist/build/index.js:7
 msgid "Move panel, use arrow keys"
 msgstr "Mover el panel, usa las flechas"
 
-#: assets/js/block-editor.js:3736
-#: blocks/typography-stylist/build/index.js:5
+#: assets/js/inline-editor/modal-chrome.js:114
+#: blocks/typography-stylist/build/index.js:7
 msgid "Tip: Drag the title bar to reposition this panel."
 msgstr "Consejo: arrastra la barra de título para reposicionar este panel."
 
-#: assets/js/block-editor.js:3739
-#: blocks/typography-stylist/build/index.js:5
+#: assets/js/inline-editor/modal-chrome.js:117
+#: blocks/typography-stylist/build/index.js:7
 msgid "Changes apply instantly. Press Ctrl+Z (Cmd+Z on Mac) to undo."
 msgstr "Los cambios se aplican al instante. Pulsa Ctrl+Z (Cmd+Z en Mac) para deshacer."
 
-#: assets/js/block-editor.js:3744
-#: blocks/typography-stylist/build/index.js:5
+#: assets/js/inline-editor/modal-chrome.js:122
+#: blocks/typography-stylist/build/index.js:7
 msgid "Dismiss tip"
 msgstr "Descartar el consejo"
 
-#: assets/js/block-editor.js:3774
-#: assets/js/block-editor.js:4123
+#: assets/js/inline-editor/modal-panels.js:42
+#: assets/js/inline-editor/modal-panels.js:488
 msgid "Convert to Typography Stylist Block"
 msgstr "Convertir a bloque Typography Stylist"
 
-#: assets/js/block-editor.js:3782
+#: assets/js/inline-editor/modal-panels.js:50
 msgid "Manage accessibility settings"
 msgstr "Gestionar configuración de accesibilidad"
 
-#: assets/js/block-editor.js:3804
+#: assets/js/inline-editor/modal-panels.js:72
 msgid "Font could not be detected for this block type."
 msgstr "No se pudo detectar la fuente para este tipo de bloque."
 
-#: assets/js/block-editor.js:3807
+#: assets/js/inline-editor/modal-panels.js:75
 msgid "For the best experience with OpenType features, consider using the Typography Stylist block instead of the inline toolbar."
 msgstr "Para obtener la mejor experiencia con las funciones OpenType, considere usar el bloque Typography Stylist en lugar de la barra de herramientas en línea."
 
-#: assets/js/block-editor.js:3815
-#: assets/js/block-editor.js:3819
-#: blocks/typography-stylist/build/index.js:7
+#: assets/js/inline-editor/modal-panels.js:91
+#: assets/js/inline-editor/modal-panels.js:95
+#: blocks/typography-stylist/build/index.js:10
 msgid "Font Family"
 msgstr "Familia de Fuentes"
 
-#: assets/js/block-editor.js:3821
-#: blocks/typography-stylist/build/index.js:7
+#: assets/js/inline-editor/modal-panels.js:97
+#: blocks/typography-stylist/build/index.js:10
 msgid "(Default)"
 msgstr "(Predeterminada)"
 
-#: assets/js/block-editor.js:3832
+#: assets/js/inline-editor/modal-panels.js:108
 msgid "This WordPress Font Library font could not be added. Please try again."
 msgstr "No se pudo añadir esta fuente de la biblioteca de WordPress. Inténtalo de nuevo."
 
-#: assets/js/block-editor.js:3865
-#: assets/js/block-editor.js:3870
-#: blocks/typography-stylist/build/index.js:7
+#: assets/js/inline-editor/modal-panels.js:149
+#: assets/js/inline-editor/modal-panels.js:154
+#: blocks/typography-stylist/build/index.js:6
+#: blocks/typography-stylist/build/index.js:10
 msgid "Font Weight"
 msgstr "Peso de Fuente"
 
-#: assets/js/block-editor.js:3893
-#: assets/js/block-editor.js:3895
-#: blocks/typography-stylist/build/index.js:7
+#: assets/js/inline-editor/modal-panels.js:175
+#: assets/js/inline-editor/modal-panels.js:177
+#: blocks/typography-stylist/build/index.js:10
 msgid "Font Style"
 msgstr "Estilo de fuente"
 
-#: assets/js/block-editor.js:3899
-#: assets/js/block-editor.js:3956
-#: blocks/typography-stylist/build/index.js:5
+#: assets/js/inline-editor/modal-panels.js:145
+#: assets/js/inline-editor/modal-panels.js:181
+#: assets/js/inline-editor/modal-panels.js:259
 #: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:10
 msgid "Inherit"
 msgstr "Heredar"
 
-#: assets/js/block-editor.js:3900
-#: blocks/typography-stylist/build/index.js:5
+#: assets/js/inline-editor/modal-panels.js:182
 #: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:10
 msgid "Normal (upright)"
 msgstr "Normal (recto)"
 
-#: assets/js/block-editor.js:3901
-#: blocks/typography-stylist/build/index.js:5
+#: assets/js/inline-editor/modal-panels.js:183
 #: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:10
 msgid "Italic"
 msgstr "Cursiva"
 
-#: assets/js/block-editor.js:3904
-#: blocks/typography-stylist/build/index.js:5
-#: blocks/typography-stylist/build/index.js:7
+#: assets/js/inline-editor/feature-options.js:159
+#: assets/js/inline-editor/modal-panels.js:186
+#: blocks/typography-stylist/build/index.js:3
 msgid "Visual style only. This uses the font’s italic face and does not add emphasis. To add semantic emphasis that screen readers can announce, use the editor’s Italic button instead."
 msgstr "Solo estilo visual. Usa la variante cursiva de la fuente y no añade énfasis. Para añadir un énfasis semántico que los lectores de pantalla puedan anunciar, usa en su lugar el botón Cursiva del editor."
 
-#: assets/js/block-editor.js
+#: assets/js/inline-editor/feature-options.js:165
 #: blocks/typography-stylist/build/index.js:3
 msgid "This font has no italic face. The page shows the upright face."
 msgstr "Esta fuente no tiene variante cursiva. La página muestra la variante recta."
 
-#: assets/js/block-editor.js
+#: assets/js/inline-editor/feature-options.js:165
 #: blocks/typography-stylist/build/index.js:3
 msgid "To add semantic emphasis that screen readers can announce, use the editor’s Italic button instead."
 msgstr "Para añadir un énfasis semántico que los lectores de pantalla puedan anunciar, usa en su lugar el botón Cursiva del editor."
 
-#: assets/js/block-editor.js
+#: assets/js/inline-editor/feature-options.js:167
 #: blocks/typography-stylist/build/index.js:3
 msgid "While Boldguard is on, a font with no italic face shows the upright face."
 msgstr "Mientras Boldguard está activado, una fuente sin variante cursiva muestra la variante recta."
 
-#: assets/js/block-editor.js:3950
-#: assets/js/block-editor.js:3952
-#: blocks/typography-stylist/build/index.js:7
+#: assets/js/inline-editor/modal-panels.js:253
+#: assets/js/inline-editor/modal-panels.js:255
+#: blocks/typography-stylist/build/index.js:10
 msgid "Font Size"
 msgstr "Tamaño de Fuente"
 
-#: assets/js/block-editor.js:3957
-#: blocks/typography-stylist/build/index.js:7
+#: assets/js/inline-editor/modal-panels.js:260
+#: blocks/typography-stylist/build/index.js:10
 msgid "Responsive (Fluid)"
 msgstr "Responsivo (Fluido)"
 
-#: assets/js/block-editor.js:3962
+#: assets/js/inline-editor/modal-panels.js:265
 msgid "Fit to Width (blocks only)"
 msgstr "Ajustar al ancho (solo bloques)"
 
 #. translators: %s: font size in px
-#: assets/js/block-editor.js:3968
-#: blocks/typography-stylist/build/index.js:7
+#: assets/js/inline-editor/modal-panels.js:271
+#: blocks/typography-stylist/build/index.js:9
 #, js-format
 msgid "Fixed (%spx)"
 msgstr "Fijo (%spx)"
 
-#: assets/js/block-editor.js:3982
+#: assets/js/inline-editor/modal-panels.js:285
 msgid "The paragraph style sets this size. To change the size of this text only, choose a responsive size. Inherit makes the text follow the style again."
 msgstr "El estilo de párrafo define este tamaño. Para cambiar el tamaño solo de este texto, elige un tamaño responsivo. Con Heredar, el texto vuelve a seguir el estilo."
 
-#: assets/js/block-editor.js:3983
-#: blocks/typography-stylist/build/index.js:7
+#: assets/js/inline-editor/modal-panels.js:286
+#: blocks/typography-stylist/build/index.js:9
 msgid "This text has a fixed size. To change it, choose a responsive size."
 msgstr "Este texto tiene un tamaño fijo. Para cambiarlo, elija un tamaño responsivo."
 
-#: assets/js/block-editor.js:3975
+#: assets/js/inline-editor/modal-panels.js:278
 msgid "Responsive mode uses CSS clamp() for fluid sizing across viewports."
 msgstr "El modo responsivo usa CSS clamp() para un dimensionamiento fluido entre pantallas."
 
-#: assets/js/block-editor.js:3977
+#: assets/js/inline-editor/modal-panels.js:280
 msgid "This paragraph style fits text to the block width. Inline text uses the style’s fluid fallback size instead."
 msgstr "Este estilo de párrafo ajusta el texto al ancho del bloque. El texto en línea usa en su lugar el tamaño fluido alternativo del estilo."
 
-#: assets/js/block-editor.js:3990
+#: assets/js/inline-editor/modal-panels.js:293
 msgid "Minimum Size (mobile)"
 msgstr "Tamaño Mínimo (móvil)"
 
-#: assets/js/block-editor.js:3999
+#: assets/js/inline-editor/modal-panels.js:302
 msgid "Preferred Size (tablet)"
 msgstr "Tamaño Preferido (tablet)"
 
-#: assets/js/block-editor.js:4008
+#: assets/js/inline-editor/modal-panels.js:311
 msgid "Maximum Size (desktop)"
 msgstr "Tamaño Máximo (escritorio)"
 
-#: assets/js/block-editor.js:4022
+#: assets/js/inline-editor/modal-panels.js:325
 msgid "Note: Font sizes are out of order. Minimum should be ≤ Preferred ≤ Maximum for expected behavior."
 msgstr "Nota: Los tamaños de fuente están desordenados. Mínimo debe ser ≤ Preferido ≤ Máximo para el comportamiento esperado."
 
-#: assets/js/block-editor.js:4034
-#: assets/js/block-editor.js:4036
-#: blocks/typography-stylist/build/index.js:7
+#: assets/js/inline-editor/modal-panels.js:345
+#: assets/js/inline-editor/modal-panels.js:347
+#: blocks/typography-stylist/build/index.js:11
 msgid "Line Height"
 msgstr "Altura de Línea"
 
-#: assets/js/block-editor.js:4043
-#: blocks/typography-stylist/build/index.js:7
+#: assets/js/inline-editor/modal-panels.js:354
+#: blocks/typography-stylist/build/index.js:9
+#: blocks/typography-stylist/build/index.js:11
 msgid "Currently using browser default"
 msgstr "Utilizando actualmente el valor predeterminado del navegador"
 
-#: assets/js/block-editor.js:4049
-#: blocks/typography-stylist/build/index.js:7
+#: assets/js/inline-editor/modal-panels.js:360
+#: blocks/typography-stylist/build/index.js:9
+#: blocks/typography-stylist/build/index.js:11
 msgid "Browser default"
 msgstr "Predeterminado del navegador"
 
-#: assets/js/block-editor.js:4055
-#: assets/js/block-editor.js:4057
-#: blocks/typography-stylist/build/index.js:7
+#: assets/js/inline-editor/modal-panels.js:374
+#: assets/js/inline-editor/modal-panels.js:376
+#: blocks/typography-stylist/build/index.js:11
 msgid "Letter Spacing"
 msgstr "Espaciado de Letras"
 
-#: assets/js/block-editor.js:3917
-#: assets/js/block-editor.js:4064
-#: blocks/typography-stylist/build/index.js:5
+#: assets/js/inline-editor/modal-panels.js:207
+#: assets/js/inline-editor/modal-panels.js:383
 #: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:9
+#: blocks/typography-stylist/build/index.js:10
+#: blocks/typography-stylist/build/index.js:11
 msgid "Normal"
 msgstr "Normal"
 
-#: assets/js/block-editor.js:4073
+#: assets/js/inline-editor/modal-panels.js:402
 msgid "Quick Presets"
 msgstr "Preajustes Rápidos"
 
-#: assets/js/block-editor.js:4090
+#: assets/js/inline-editor/modal-panels.js:433
 msgid "Individual Features"
 msgstr "Características Individuales"
 
-#: assets/js/block-editor.js:4126
+#: assets/js/inline-editor/modal-panels.js:491
 msgid "Converts this heading or paragraph into a Typography Stylist block, which adds screen reader text and block-level typography controls."
 msgstr "Convierte este encabezado o párrafo en un bloque Typography Stylist, que añade texto para lectores de pantalla y controles tipográficos a nivel de bloque."
 
-#: assets/js/block-editor.js:4144
+#: assets/js/inline-editor/modal-panels.js:518
 msgid "Clear All Typography Settings?"
 msgstr "¿Borrar Todas las Configuraciones Tipográficas?"
 
-#: assets/js/block-editor.js:4147
+#: assets/js/inline-editor/modal-panels.js:521
 msgid "This will remove all typography features, font selections, and styling."
 msgstr "Esto eliminará todas las funciones tipográficas, selecciones de fuentes y estilos."
 
-#: assets/js/block-editor.js:4150
+#: assets/js/inline-editor/modal-panels.js:524
 msgid "Do not show this warning again (this session)"
 msgstr "No volver a mostrar esta advertencia (esta sesión)"
 
-#: assets/js/block-editor.js:4158
+#: assets/js/inline-editor/modal-panels.js:532
 msgid "Clear All Settings"
 msgstr "Borrar Todas las Configuraciones"
 
-#: assets/js/block-editor.js:4184
-#: blocks/typography-stylist/build/index.js:7
+#: assets/js/inline-editor/modal-panels.js:560
+#: blocks/typography-stylist/build/index.js:9
 msgid "Clear"
 msgstr "Limpiar"
 
 #. translators: %d: maximum number of nested styled spans
-#: blocks/typography-stylist/build/index.js:5
+#: blocks/typography-stylist/build/index.js:7
 #, js-format
 msgid "Maximum nesting depth (%d) reached. Select the whole styled text to change it."
 msgstr "Se alcanzó la profundidad máxima de anidamiento (%d). Seleccione todo el texto con estilo para cambiarlo."
 
-#: blocks/typography-stylist/build/index.js:5
+#: blocks/typography-stylist/build/index.js:7
 msgid "The styling could not be applied to this selection."
 msgstr "El estilo no se pudo aplicar a esta selección."
 
-#: blocks/typography-stylist/build/index.js:6
+#: blocks/typography-stylist/build/index.js:7
 msgid "No inline features to remove."
 msgstr "No hay funciones en línea que quitar."
 
-#: blocks/typography-stylist/build/index.js:4
+#: blocks/typography-stylist/build/index.js:7
 msgid "Inline features removed from the block."
 msgstr "Se han quitado las funciones en línea del bloque."
 
-#: blocks/typography-stylist/build/index.js:4
+#: blocks/typography-stylist/build/index.js:7
 msgid "All styling removed from the block."
 msgstr "Se ha quitado todo el estilo del bloque."
 
-#: blocks/typography-stylist/build/index.js:5
+#: blocks/typography-stylist/build/index.js:6
+#: blocks/typography-stylist/build/index.js:7
 msgid "Inherit from block"
 msgstr "Heredar del bloque"
 
-#: blocks/typography-stylist/build/index.js:5
+#: blocks/typography-stylist/build/index.js:7
 msgid "Quick Feature Toggles"
 msgstr "Ajustes rápidos de funciones"
 
-#: blocks/typography-stylist/build/index.js:5
+#: blocks/typography-stylist/build/index.js:7
 msgid "Font Family (for selected text)"
 msgstr "Familia de Fuentes (para el texto seleccionado)"
 
-#: blocks/typography-stylist/build/index.js:5
+#: blocks/typography-stylist/build/index.js:7
 msgid "Select a font…"
 msgstr "Seleccionar una fuente…"
 
-#: blocks/typography-stylist/build/index.js:5
+#: blocks/typography-stylist/build/index.js:7
 msgid "Reset Font Family"
 msgstr "Restablecer la Familia de Fuentes"
 
-#: blocks/typography-stylist/build/index.js:5
+#: blocks/typography-stylist/build/index.js:7
 msgid "Font Weight (for selected text)"
 msgstr "Peso de Fuente (para el texto seleccionado)"
 
-#: blocks/typography-stylist/build/index.js:5
+#: blocks/typography-stylist/build/index.js:7
 msgid "Reset Font Weight"
 msgstr "Restablecer el Peso de Fuente"
 
-#: blocks/typography-stylist/build/index.js:5
+#: blocks/typography-stylist/build/index.js:7
 msgid "Font Style (for selected text)"
 msgstr "Estilo de fuente (para el texto seleccionado)"
 
-#: blocks/typography-stylist/build/index.js:5
+#: blocks/typography-stylist/build/index.js:7
 msgid "Reset Font Style"
 msgstr "Restablecer el estilo de fuente"
 
-#: blocks/typography-stylist/build/index.js:5
+#: blocks/typography-stylist/build/index.js:7
 msgid "Case (for selected text)"
 msgstr "Mayúsculas y minúsculas (para el texto seleccionado)"
 
-#: blocks/typography-stylist/build/index.js:5
+#: blocks/typography-stylist/build/index.js:7
 msgid "Reset Case"
 msgstr "Restablecer mayúsculas y minúsculas"
 
-#: blocks/typography-stylist/build/index.js:6
+#: blocks/typography-stylist/build/index.js:7
 msgid "The paragraph style sets this case. A case that you choose here changes only the selected text."
 msgstr "El estilo de párrafo define estas mayúsculas y minúsculas. Lo que elijas aquí cambia solo el texto seleccionado."
 
-#: blocks/typography-stylist/build/index.js:5
+#: blocks/typography-stylist/build/index.js:7
 msgid "Font Size (for selected text)"
 msgstr "Tamaño de Fuente (para el texto seleccionado)"
 
-#: blocks/typography-stylist/build/index.js:5
+#: blocks/typography-stylist/build/index.js:7
 msgid "Responsive (fluid)"
 msgstr "Responsivo (fluido)"
 
-#: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:9
 msgid "Inline font sizes are ignored while this block uses Fit to width sizing. Use Relative size below to scale selected text against its fitted line."
 msgstr "Los tamaños de fuente en línea se ignoran mientras este bloque usa el dimensionamiento Ajustar al ancho. Usa Tamaño relativo más abajo para escalar el texto seleccionado respecto a su línea ajustada."
 
-#: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:9
 msgid "Relative size (for selected text)"
 msgstr "Tamaño relativo (para el texto seleccionado)"
 
-#: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:9
 msgid "Full line size"
 msgstr "Tamaño completo de la línea"
 
-#: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:9
 msgid "Reset Relative Size"
 msgstr "Restablecer el tamaño relativo"
 
-#: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:9
 msgid "Vertical shift (for selected text)"
 msgstr "Desplazamiento vertical (para el texto seleccionado)"
 
-#: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:9
 msgid "On the baseline"
 msgstr "Sobre la línea base"
 
-#: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:9
 msgid "Reset Vertical Shift"
 msgstr "Restablecer el desplazamiento vertical"
 
-#: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:9
 msgid "Mobile (320px+)"
 msgstr "Móvil (320px+)"
 
-#: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:9
+#: blocks/typography-stylist/build/index.js:10
 msgid "Intermediate"
 msgstr "Intermedio"
 
-#: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:9
 msgid "Large (1920px)"
 msgstr "Grande (1920px)"
 
-#: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:9
+#: blocks/typography-stylist/build/index.js:10
 msgid "Note: Font sizes are out of order. Mobile should be ≤ Intermediate ≤ Large for expected behavior."
 msgstr "Nota: Los tamaños de fuente están desordenados. Móvil debe ser ≤ Intermedio ≤ Grande para el comportamiento esperado."
 
-#: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:9
 msgid "Reset Font Size"
 msgstr "Restablecer el Tamaño de Fuente"
 
-#: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:9
 msgid "Line Height (for selected text)"
 msgstr "Altura de Línea (para el texto seleccionado)"
 
-#: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:9
 msgid "Letter Spacing (for selected text)"
 msgstr "Espaciado de Letras (para el texto seleccionado)"
 
-#: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:9
 msgid "Active Features:"
 msgstr "Funciones activas:"
 
-#: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:9
 msgid "Clear All"
 msgstr "Borrar todo"
 
 #. translators: %s: the block's current tag, for example "Heading 2", "Paragraph" or "Div"
-#: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:10
 #, js-format
 msgid "Change heading level (current: %s)"
 msgstr "Cambiar nivel de encabezado (actual: %s)"
 
-#: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:10
 msgid "Change heading level"
 msgstr "Cambiar nivel de encabezado"
 
-#: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:6
 msgid "Heading 1"
 msgstr "Encabezado 1"
 
-#: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:6
 msgid "Heading 2"
 msgstr "Encabezado 2"
 
-#: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:6
 msgid "Heading 3"
 msgstr "Encabezado 3"
 
-#: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:6
 msgid "Heading 4"
 msgstr "Encabezado 4"
 
-#: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:6
 msgid "Heading 5"
 msgstr "Encabezado 5"
 
-#: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:6
 msgid "Heading 6"
 msgstr "Encabezado 6"
 
-#: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:6
 msgid "Paragraph"
 msgstr "Párrafo"
 
-#: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:6
 msgid "Div"
 msgstr "Div"
 
-#: blocks/typography-stylist/build/index.js:3
+#: blocks/typography-stylist/build/index.js:6
 msgid "Remove all styling"
 msgstr "Quitar todo el estilo"
 
-#: blocks/typography-stylist/build/index.js:3
+#: blocks/typography-stylist/build/index.js:6
 msgid "Remove all styling?"
 msgstr "¿Quitar todo el estilo?"
 
-#: blocks/typography-stylist/build/index.js:3
-#: blocks/typography-stylist/build/index.js:10
+#: blocks/typography-stylist/build/index.js:6
+#: blocks/typography-stylist/build/index.js:13
 msgid "This removes all styling from the block: text formats such as bold and italic, the inline features, the block-level settings (font, size, features, spacing, and more), the paragraph style, colors, text alignment and the extra CSS class. The text stays, with its links, line breaks, footnotes, images, subscript and superscript. To undo, press Ctrl+Z (Cmd+Z on Mac)."
 msgstr "Esto quita todo el estilo del bloque: los formatos de texto como la negrita y la cursiva, las funciones en línea, los ajustes del bloque (fuente, tamaño, funciones, espaciado y más), el estilo de párrafo, los colores, la alineación del texto y la clase CSS adicional. El texto se conserva, con sus enlaces, saltos de línea, notas al pie, imágenes, subíndices y superíndices. Para deshacer, pulsa Ctrl+Z (Cmd+Z en Mac)."
 
-#: blocks/typography-stylist/build/index.js:3
+#: blocks/typography-stylist/build/index.js:6
 msgid "Remove styling"
 msgstr "Quitar el estilo"
 
-#: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:10
 msgid "Help & Tips"
 msgstr "Ayuda y consejos"
 
-#: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:10
 msgid "The Typography Stylist block provides two levels of control:"
 msgstr "El bloque Typography Stylist ofrece dos niveles de control:"
 
-#: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:10
 msgid "Sidebar controls:"
 msgstr "Controles de la barra lateral:"
 
-#: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:10
 msgid "Apply settings to the entire block (font, size, weight, features)."
 msgstr "Aplica ajustes a todo el bloque (fuente, tamaño, grosor, características)."
 
-#: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:10
 msgid "Quick Feature Toggles:"
 msgstr "Ajustes rápidos de funciones:"
 
-#: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:10
 msgid "To style individual words or phrases, select the text and click “Typography Stylist Features” in the block toolbar."
 msgstr "Para dar estilo a palabras o frases concretas, selecciona el texto y haz clic en «Funciones de Typography Stylist» en la barra de herramientas del bloque."
 
-#: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:10
 msgid "The block automatically adds a plain text copy of its content for screen readers. No extra setup is needed."
 msgstr "El bloque añade automáticamente una copia en texto plano de su contenido para los lectores de pantalla. No hace falta ninguna configuración adicional."
 
-#: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:10
 msgid "Tip: By default, fonts added in Settings → Typography Stylist load only on pages that use them."
 msgstr "Consejo: de forma predeterminada, las fuentes añadidas en Ajustes → Typography Stylist solo se cargan en las páginas que las usan."
 
-#: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:10
 msgid "Theme default"
 msgstr "Predeterminado del tema"
 
-#: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:10
 msgid "Fit to width"
 msgstr "Ajustar al ancho"
 
-#: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:10
 msgid "Responsive mode uses CSS clamp() with separate sizes for mobile, tablet, and desktop viewports."
 msgstr "El modo responsivo usa CSS clamp() con tamaños separados para móvil, tableta y escritorio."
 
-#: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:10
 msgid "Each line is sized to span the full block width, live while you edit. Lines never wrap. The block controls the size, so inline font sizes on selections are ignored."
 msgstr "Cada línea se ajusta para ocupar todo el ancho del bloque, en directo mientras editas. Las líneas nunca se dividen. El bloque controla el tamaño, así que se ignoran los tamaños de fuente en línea de las selecciones."
 
-#: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:10
 msgid "Maximum font size"
 msgstr "Tamaño de fuente máximo"
 
-#: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:10
 msgid "Cap how large short lines can grow on wide screens."
 msgstr "Limita cuánto pueden crecer las líneas cortas en pantallas anchas."
 
-#: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:10
 msgid "Maximum size (px)"
 msgstr "Tamaño máximo (px)"
 
-#: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:10
 msgid "Fit to width does not use the Line indent setting. Each line fills the width of the block."
 msgstr "«Ajustar al ancho» no usa el ajuste Sangría de línea. Cada línea ocupa todo el ancho del bloque."
 
-#: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:10
 msgid "Fallback size for browsers without container query support:"
 msgstr "Tamaño alternativo para navegadores sin compatibilidad con consultas de contenedor:"
 
-#: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:10
 msgid "Mobile (320px and up)"
 msgstr "Móvil (320px en adelante)"
 
-#: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:10
 msgid "Large (up to 1920px)"
 msgstr "Grande (hasta 1920px)"
 
-#: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:11
 msgid "This control applies line height to the entire block. To change the line height of selected text, select it and click “Typography Stylist Features” in the block toolbar."
 msgstr "Este control aplica la altura de línea a todo el bloque. Para cambiar la altura de línea de un texto, selecciónalo y haz clic en «Funciones de Typography Stylist» en la barra de herramientas del bloque."
 
-#: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:11
 msgid "This control applies letter spacing to the entire block. To change the letter spacing of selected text, select it and click “Typography Stylist Features” in the block toolbar."
 msgstr "Este control aplica el espaciado de letras a todo el bloque. Para cambiar el espaciado de letras de un texto, selecciónalo y haz clic en «Funciones de Typography Stylist» en la barra de herramientas del bloque."
 
-#: blocks/typography-stylist/build/index.js:9
+#: blocks/typography-stylist/build/index.js:13
 msgid "OpenType Features"
 msgstr "Características OpenType"
 
-#: blocks/typography-stylist/build/index.js:9
+#: blocks/typography-stylist/build/index.js:13
 msgid "OpenType features are advanced typographic capabilities built into font files, like ligatures and stylistic alternates. Not all fonts support all features."
 msgstr "Las características OpenType son capacidades tipográficas avanzadas integradas en los archivos de fuentes, como ligaduras y alternativas estilísticas. No todas las fuentes admiten todas las características."
 
-#: blocks/typography-stylist/build/index.js:9
+#: blocks/typography-stylist/build/index.js:13
 msgid "These controls apply features to the entire block. To apply features to selected text, select it and click “Typography Stylist Features” in the block toolbar."
 msgstr "Estos controles aplican las funciones a todo el bloque. Para aplicar funciones a un texto, selecciónalo y haz clic en «Funciones de Typography Stylist» en la barra de herramientas del bloque."
 
-#: blocks/typography-stylist/build/index.js:9
+#: blocks/typography-stylist/build/index.js:13
 msgid "Screen Reader Class"
 msgstr "Clase de Lector de Pantalla"
 
-#: blocks/typography-stylist/build/index.js:9
+#: blocks/typography-stylist/build/index.js:13
 msgid "Custom Class Name"
 msgstr "Nombre de Clase Personalizado"
 
-#: blocks/typography-stylist/build/index.js:9
+#: blocks/typography-stylist/build/index.js:13
 msgid "Enter your theme’s screen reader class."
 msgstr "Introduce la clase de lector de pantalla de tu tema."
 
-#: blocks/typography-stylist/build/index.js:9
+#: blocks/typography-stylist/build/index.js:13
 msgid "The selected class hides the screen reader copy of the text from view. The plugin includes styles for visually-hidden, sr-only, and screen-reader-text. For a custom class, make sure your theme defines it."
 msgstr "La clase seleccionada oculta a la vista la copia del texto para lectores de pantalla. El plugin incluye estilos para visually-hidden, sr-only y screen-reader-text. Para una clase personalizada, asegúrate de que tu tema la define."
 
-#: blocks/typography-stylist/build/index.js:9
+#: blocks/typography-stylist/build/index.js:13
 msgid "Reset Features"
 msgstr "Restablecer las Funciones"
 
-#: blocks/typography-stylist/build/index.js:9
+#: blocks/typography-stylist/build/index.js:13
 msgid "Clear features and styling applied to this block."
 msgstr "Borrar las funciones y el estilo aplicados a este bloque."
 
-#: blocks/typography-stylist/build/index.js:9
+#: blocks/typography-stylist/build/index.js:13
 msgid "Are you sure?"
 msgstr "¿Seguro?"
 
-#: blocks/typography-stylist/build/index.js:9
+#: blocks/typography-stylist/build/index.js:13
 msgid "This will remove all inline features (typost-styled spans) from this block. Block-level settings will remain."
 msgstr "Esto eliminará todas las funciones en línea (spans typost-styled) de este bloque. Los ajustes del bloque se mantendrán."
 
-#: blocks/typography-stylist/build/index.js:9
+#: blocks/typography-stylist/build/index.js:13
 msgid "Yes, Clear"
 msgstr "Sí, borrar"
 
-#: blocks/typography-stylist/build/index.js:9
+#: blocks/typography-stylist/build/index.js:13
 msgid "Reset Entire Block?"
 msgstr "¿Restablecer todo el Bloque?"
 
-#: blocks/typography-stylist/build/index.js:9
+#: blocks/typography-stylist/build/index.js:13
 msgid "Yes, Reset All"
 msgstr "Sí, restablecer todo"
 
-#: blocks/typography-stylist/build/index.js:9
+#: blocks/typography-stylist/build/index.js:13
 msgid "Clear Individual Features"
 msgstr "Borrar las Funciones Individuales"
 
-#: blocks/typography-stylist/build/index.js:9
+#: blocks/typography-stylist/build/index.js:13
 msgid "Removes all inline features (typost-styled spans) but keeps block-level settings."
 msgstr "Elimina todas las funciones en línea (spans typost-styled) pero mantiene los ajustes del bloque."
 
-#: blocks/typography-stylist/build/index.js:9
+#: blocks/typography-stylist/build/index.js:13
 msgid "Reset Entire Block"
 msgstr "Restablecer todo el Bloque"
 
-#: blocks/typography-stylist/build/index.js:10
+#: blocks/typography-stylist/build/index.js:13
 msgid "Removes all styling, so the block looks as the theme styles a heading or paragraph. The text and its links stay. Same as “Remove all styling” in the block toolbar."
 msgstr "Quita todo el estilo, de modo que el bloque se ve como el tema muestra un encabezado o un párrafo. El texto y sus enlaces se conservan. Igual que «Quitar todo el estilo» en la barra de herramientas del bloque."
 
-#: blocks/typography-stylist/build/index.js:9
+#: blocks/typography-stylist/build/index.js:13
 msgid "Add text with advanced typography…"
 msgstr "Añade texto con tipografía avanzada…"
 
@@ -2992,50 +3006,51 @@ msgctxt "block keyword"
 msgid "accessibility"
 msgstr "accesibilidad"
 
-#: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:11
+#: blocks/typography-stylist/build/index.js:12
 msgid "First Letter Hang"
 msgstr "Desborde de la Primera Letra"
 
-#: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:11
 msgid "Moves the first letter of a line into the margin, so a swash hangs outside the text edge and the main shape of the letter lines up with the edge. The value is in em: 0.1 is one tenth of the font size, so the hang scales with the text. Each line has its own value."
 msgstr "Mueve la primera letra de una línea hacia el margen, para que la floritura sobresalga del borde del texto y la forma principal de la letra se alinee con el borde. El valor está en em: 0,1 es una décima parte del tamaño de fuente, por lo que el desborde se ajusta al texto. Cada línea tiene su propio valor."
 
-#: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:11
 msgid "Moves the first letter into the margin, so a swash hangs outside the text edge and the main shape of the letter lines up with the edge. The value is in em: 0.1 is one tenth of the font size, so the hang scales with the text. Only the first line hangs."
 msgstr "Mueve la primera letra hacia el margen, para que la floritura sobresalga del borde del texto y la forma principal de la letra se alinee con el borde. El valor está en em: 0,1 es una décima parte del tamaño de fuente, por lo que el desborde se ajusta al texto. Solo se desborda la primera línea."
 
 #. translators: 1: line number, 2: start of the line's text.
-#: blocks/typography-stylist/build/index.js:8
-#: blocks/typography-stylist/build/index.js:9
+#: blocks/typography-stylist/build/index.js:12
+#: blocks/typography-stylist/build/index.js:13
 #, js-format
 msgid "Line %1$d: %2$s"
 msgstr "Línea %1$d: %2$s"
 
-#: blocks/typography-stylist/build/index.js:8
+#: blocks/typography-stylist/build/index.js:12
 msgid "First letter"
 msgstr "Primera letra"
 
-#: includes/class-typost-admin-options.php:170
-#: blocks/typography-stylist/build/index.js:8
-#: blocks/typography-stylist/build/index.js:9
+#: includes/class-typost-admin-options.php:209
+#: blocks/typography-stylist/build/index.js:12
+#: blocks/typography-stylist/build/index.js:13
 msgid "Off"
 msgstr "Desactivado"
 
-#: blocks/typography-stylist/build/index.js:9
+#: blocks/typography-stylist/build/index.js:13
 msgid "The hang has no effect while the text is centered or aligned to the end. Align the text to the start to use it."
 msgstr "El desborde no tiene efecto mientras el texto está centrado o alineado al final. Alinea el texto al inicio para usarlo."
 
-#: blocks/typography-stylist/build/index.js:9
+#: blocks/typography-stylist/build/index.js:13
 msgid "The hang has no effect while the block has a Line indent. Remove the Line indent to use the hang."
 msgstr "El desborde no tiene efecto mientras el bloque tiene una sangría de línea. Quita la sangría de línea para usar el desborde."
 
-#: blocks/typography-stylist/build/index.js:9
+#: blocks/typography-stylist/build/index.js:13
 msgid "The swash draws outside the block. Some themes cut off content that goes outside its container, and then the swash is cut off on the site. Check the published page."
 msgstr "La floritura se dibuja fuera del bloque. Algunos temas recortan el contenido que sale de su contenedor, y entonces la floritura aparece recortada en el sitio. Revisa la página publicada."
 
 #. translators: 1: font size in pixels, 2: the same size in rem (pixels divided by 16)
-#: assets/js/block-editor.js:41
-#: blocks/typography-stylist/build/index.js:4
+#: assets/js/inline-editor/zoom-notice.js:28
+#: blocks/typography-stylist/build/index.js:11
 #, js-format
 msgid "%1$spx (%2$srem)"
 msgstr "%1$spx (%2$srem)"
@@ -3053,454 +3068,453 @@ msgid "This size does not double when a reader zooms to 500%%. Set Large to %1$s
 msgstr "Este tamaño no se duplica cuando un lector amplía la página al 500%%. Ajusta Grande a %1$spx como máximo, o Intermedio a %2$spx como mínimo."
 
 #. translators: %s: the label of a setting's empty option in the block sidebar, for example "Theme default"
-#: blocks/typography-stylist/build/index.js:4
+#: blocks/typography-stylist/build/index.js:5
 #, js-format
 msgid "With a paragraph style, “%s” shows the style’s value. To use the theme’s value, detach the style."
 msgstr "Con un estilo de párrafo, «%s» muestra el valor del estilo. Para usar el valor del tema, desvincula el estilo."
 
-#: blocks/typography-stylist/build/index.js:4
+#: blocks/typography-stylist/build/index.js:5
 msgid "This block has its own value for this setting. The paragraph style does not change it."
 msgstr "Este bloque tiene su propio valor para este ajuste. El estilo de párrafo no lo cambia."
 
 #. translators: %s: the name of a setting in the block sidebar, for example "Font Weight"
-#: blocks/typography-stylist/build/index.js:5
+#: blocks/typography-stylist/build/index.js:6
 #, js-format
 msgid "Reset to style: %s"
 msgstr "Restablecer al estilo: %s"
 
-#: blocks/typography-stylist/build/index.js:5
+#: blocks/typography-stylist/build/index.js:6
 msgid "Reset to style"
 msgstr "Restablecer al estilo"
 
-#: blocks/typography-stylist/build/index.js:5
+#: blocks/typography-stylist/build/index.js:6
 msgid "Font variation axes"
 msgstr "Ejes de variación de la fuente"
 
-#: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:10
 msgid "Each line is sized to span the full block width, live while you edit. When a reader zooms in, lines grow and wrap so the text stays readable. The block controls the size, so inline font sizes on selections are ignored."
 msgstr "Cada línea se ajusta para ocupar todo el ancho del bloque, en directo mientras editas. Cuando un lector amplía la página, las líneas crecen y se dividen para que el texto siga siendo legible. El bloque controla el tamaño, así que se ignoran los tamaños de fuente en línea de las selecciones."
 
 #. translators: 1: font size in px that the text reaches, 2: the Maximum font size in px, 3: the smallest Preferred size in px that reaches the Maximum size
-#: assets/js/block-editor.js:80
+#: assets/js/inline-editor/zoom-notice.js:72
 #, js-format
 msgid "To stay readable when a reader zooms in, this size grows more slowly than set: %1$spx in a 1920px window instead of %2$spx. To reach %2$spx, set Preferred to at least %3$spx."
 msgstr "Para seguir siendo legible cuando un lector amplía la página, este tamaño crece más despacio de lo indicado: %1$spx en una ventana de 1920px en lugar de %2$spx. Para llegar a %2$spx, ajusta Tamaño Preferido a %3$spx como mínimo."
 
-#: assets/js/block-editor.js:67
+#: assets/js/inline-editor/zoom-notice.js:59
 #: blocks/typography-stylist/build/index.js:1
 msgid "To stay readable when a reader zooms in, this size grows more slowly than set."
 msgstr "Para seguir siendo legible cuando un lector amplía la página, este tamaño crece más despacio de lo indicado."
 
-#: assets/js/block-editor.js:68
+#: assets/js/inline-editor/zoom-notice.js:60
 #: blocks/typography-stylist/build/index.js:1
 msgid "This size does not double when a reader zooms to 500%."
 msgstr "Este tamaño no se duplica cuando un lector amplía la página al 500%."
 
 #. translators: 1: the largest Maximum font size in px that doubles with zoom, 2: the smallest Preferred size in px that doubles with zoom
-#: assets/js/block-editor.js:87
+#: assets/js/inline-editor/zoom-notice.js:79
 #, js-format
 msgid "This size does not double when a reader zooms to 500%%. Set Maximum to %1$spx or less, or Preferred to at least %2$spx."
 msgstr "Este tamaño no se duplica cuando un lector amplía la página al 500%%. Ajusta Tamaño Máximo a %1$spx como máximo, o Tamaño Preferido a %2$spx como mínimo."
 
-#: includes/admin-page.php:1334
+#: includes/admin-page.php:1355
 msgid "With this setting on, new font sizes do not grow with browser zoom: a new responsive size keeps the slope you set and may not double at 500% zoom, and fit-to-width lines keep the same size on screen."
 msgstr "Con este ajuste activado, los nuevos tamaños de fuente no crecen con el zoom del navegador: un nuevo tamaño fluido mantiene la pendiente que ajustas y puede no duplicarse con un zoom del 500 %, y las líneas ajustadas al ancho mantienen el mismo tamaño en pantalla."
 
-#: includes/admin-page.php:1342
+#: includes/admin-page.php:1361
 msgid "Fake Bold and Italic"
 msgstr "Negrita y cursiva simuladas"
 
-#: includes/admin-page.php:1354
+#: includes/admin-page.php:1373
 #: includes/class-typost-admin-options.php:71
 msgid "Boldguard: show only the real faces of a font"
 msgstr "Boldguard: mostrar solo las variantes reales de una fuente"
 
-#: includes/admin-page.php:1357
+#: includes/admin-page.php:1376
 msgid "When a font has no face for a weight or for italic, the browser draws a fake bold or a fake italic, which looks thick or slanted and uneven. When this setting is on (the default), the browser does not do this for text that Typography Stylist styles, and shows the nearest real face of the font instead. The weight controls also tell you when the font has no face for the weight you choose, and name the weight the page shows. A font with no list of weights gets no message. Turn this off to let the browser draw fake bold and italic again. Saved content does not change."
 msgstr "Cuando una fuente no tiene variante para un peso o para la cursiva, el navegador dibuja una negrita o una cursiva simuladas, que se ven gruesas o inclinadas e irregulares. Cuando este ajuste está activado (por defecto), el navegador no lo hace en el texto al que Typography Stylist da estilo, y muestra en su lugar la variante real más cercana de la fuente. Los controles de peso también te indican cuándo la fuente no tiene variante para el peso que eliges, y nombran el peso que muestra la página. Una fuente sin lista de pesos no recibe ningún mensaje. Desactiva este ajuste para que el navegador vuelva a dibujar negrita y cursiva simuladas. El contenido guardado no cambia."
 
-#: assets/js/block-editor.js:3910
-#: assets/js/block-editor.js:3912
-#: blocks/typography-stylist/build/index.js:7
+#: assets/js/inline-editor/modal-panels.js:200
+#: assets/js/inline-editor/modal-panels.js:202
+#: blocks/typography-stylist/build/index.js:10
 msgid "Case"
 msgstr "Mayúsculas y minúsculas"
 
-#: assets/js/block-editor.js:3918
-#: blocks/typography-stylist/build/index.js:5
+#: assets/js/inline-editor/modal-panels.js:208
 #: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:10
 msgid "All Caps"
 msgstr "Todo en mayúsculas"
 
-#: assets/js/block-editor.js:3919
-#: blocks/typography-stylist/build/index.js:5
+#: assets/js/inline-editor/modal-panels.js:209
 #: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:10
 msgid "Lowercase"
 msgstr "Minúsculas"
 
-#: assets/js/block-editor.js:3920
-#: blocks/typography-stylist/build/index.js:5
+#: assets/js/inline-editor/modal-panels.js:210
 #: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:10
 msgid "Title Case"
 msgstr "Mayúscula inicial en cada palabra"
 
-#: assets/js/block-editor.js:3921
-#: blocks/typography-stylist/build/index.js:5
+#: assets/js/inline-editor/modal-panels.js:211
 #: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:10
 msgid "Small Caps"
 msgstr "Versalitas"
 
-#: assets/js/block-editor.js:3922
-#: blocks/typography-stylist/build/index.js:5
+#: assets/js/inline-editor/modal-panels.js:212
 #: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:10
 msgid "All Small Caps"
 msgstr "Todo en versalitas"
 
-#: assets/js/block-editor.js:3930
-#: blocks/typography-stylist/build/index.js:5
+#: assets/js/inline-editor/modal-panels.js:220
 #: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:10
 msgid "Capitalizes the first letter of every word, including short words such as “of” and “the”, and the letter after a hyphen."
 msgstr "Pone en mayúscula la primera letra de cada palabra, incluidas palabras cortas como «de» y «el», y la letra que sigue a un guion."
 
-#: assets/js/block-editor.js:3934
-#: blocks/typography-stylist/build/index.js:5
+#: assets/js/inline-editor/modal-panels.js:224
 #: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:10
 msgid "Changes how the text looks only. The text keeps the case you typed. Default keeps the case the theme sets; Normal removes it."
 msgstr "Solo cambia el aspecto del texto. El texto conserva las mayúsculas y minúsculas que escribiste. Predeterminado conserva lo que define el tema; Normal lo quita."
 
-#: assets/js/block-editor.js:3938
-#: blocks/typography-stylist/build/index.js:5
+#: assets/js/inline-editor/modal-panels.js:228
 #: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:10
 msgid "Allow fake small caps"
 msgstr "Permitir versalitas simuladas"
 
-#: assets/js/block-editor.js:3942
-#: blocks/typography-stylist/build/index.js:5
+#: assets/js/inline-editor/modal-panels.js:232
 #: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:10
 msgid "When the font has no small caps, the browser makes them by shrinking capitals."
 msgstr "Si la fuente no tiene versalitas, el navegador las crea reduciendo mayúsculas."
 
-#: assets/js/block-editor.js:3943
-#: blocks/typography-stylist/build/index.js:5
+#: assets/js/inline-editor/modal-panels.js:233
 #: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:10
 msgid "When the font has no small caps, the text stays in normal case."
 msgstr "Si la fuente no tiene versalitas, el texto se queda en mayúsculas y minúsculas normales."
 
-#: assets/js/block-editor.js:3928
+#: assets/js/inline-editor/modal-panels.js:218
 msgid "The paragraph style sets the case. A case that you choose here changes only this text. Default makes the text follow the style again."
 msgstr "El estilo de párrafo define las mayúsculas y minúsculas. Lo que elijas aquí cambia solo este texto. Con Predeterminado, el texto vuelve a seguir el estilo."
 
-#: assets/js/block-editor.js:3933
+#: assets/js/inline-editor/modal-panels.js:223
 msgid "All caps are harder to read in long text, so keep them for short labels. Some screen readers spell out short all-caps words letter by letter, as abbreviations."
 msgstr "Las mayúsculas son más difíciles de leer en textos largos, así que resérvalas para etiquetas cortas. Algunos lectores de pantalla deletrean letra por letra las palabras cortas en mayúsculas, como abreviaturas."
 
-#: blocks/typography-stylist/build/index.js:5
 #: blocks/typography-stylist/build/index.js:7
+#: blocks/typography-stylist/build/index.js:10
 msgid "All caps are harder to read in long text, so keep them for short labels. Screen readers read this block’s original text, but when All Caps is applied to text in other blocks, some screen readers spell out short all-caps words letter by letter, as abbreviations."
 msgstr "Las mayúsculas son más difíciles de leer en textos largos, así que resérvalas para etiquetas cortas. Los lectores de pantalla leen el texto original de este bloque, pero cuando se aplica Todo en mayúsculas al texto de otros bloques, algunos lectores de pantalla deletrean letra por letra las palabras cortas en mayúsculas, como abreviaturas."
 
-#: includes/class-typost-export.php:196
-#: includes/class-typost-export.php:576
+#: includes/class-typost-export.php:206
+#: includes/class-typost-export.php:612
 msgid "Choose what to export."
 msgstr "Elige qué quieres exportar."
 
-#: includes/class-typost-export.php:199
+#: includes/class-typost-export.php:209
 msgid "You are not allowed to export fonts."
 msgstr "No tienes permiso para exportar fuentes."
 
 #. translators: %s: name of an export section, such as Paragraph styles
-#: includes/class-typost-export.php:213
+#: includes/class-typost-export.php:223
 #, php-format
 msgid "You are not allowed to export %s."
 msgstr "No tienes permiso para exportar: %s."
 
-#: includes/class-typost-export.php:228
+#: includes/class-typost-export.php:238
 msgid "The export asked for a section this site does not have."
 msgstr "La exportación pide una parte que este sitio no tiene."
 
-#: includes/class-typost-export.php:266
-#: includes/class-typost-export.php:581
+#: includes/class-typost-export.php:276
+#: includes/class-typost-export.php:617
 msgid "Choose an export file to import."
 msgstr "Elige un archivo de exportación para importar."
 
-#: includes/class-typost-export.php:269
+#: includes/class-typost-export.php:279
 msgid "This file is too large to be a Typography Stylist export file."
 msgstr "Este archivo es demasiado grande para ser un archivo de exportación de Typography Stylist."
 
-#: includes/class-typost-export.php:277
+#: includes/class-typost-export.php:287
 msgid "This file is not valid JSON, so it cannot be imported. Nothing was saved."
 msgstr "Este archivo no es un JSON válido, así que no se puede importar. No se ha guardado nada."
 
-#: includes/class-typost-export.php:280
+#: includes/class-typost-export.php:290
 msgid "This file is not a Typography Stylist export file. Nothing was saved."
 msgstr "Este archivo no es un archivo de exportación de Typography Stylist. No se ha guardado nada."
 
-#: includes/class-typost-export.php:284
+#: includes/class-typost-export.php:294
 msgid "This export file has no format version, so it cannot be read. Nothing was saved."
 msgstr "Este archivo de exportación no indica la versión del formato, así que no se puede leer. No se ha guardado nada."
 
 #. translators: 1: version of the export file, 2: newest version this plugin reads
-#: includes/class-typost-export.php:291
+#: includes/class-typost-export.php:301
 #, php-format
 msgid "This file was exported in format version %1$d, and this site reads up to version %2$d. Update Typography Stylist on this site, then import again. Nothing was saved."
 msgstr "Este archivo se exportó con la versión %1$d del formato, y este sitio lee hasta la versión %2$d. Actualiza Typography Stylist en este sitio y vuelve a importar. No se ha guardado nada."
 
-#: includes/class-typost-export.php:304
+#: includes/class-typost-export.php:314
 msgid "The sections in this file cannot be read. Nothing was saved."
 msgstr "Las partes de este archivo no se pueden leer. No se ha guardado nada."
 
 #: includes/admin-export-tab.php:26
-#: includes/class-typost-export.php:518
+#: includes/class-typost-export.php:528
 msgid "Export & Import"
 msgstr "Exportar e importar"
 
 #. translators: 1: name of the style added to the export, 2: name of the style based on it
-#: includes/class-typost-export.php:575
+#: includes/class-typost-export.php:611
 #, php-format
 msgid "“%1$s” is added too, because “%2$s” is based on it."
 msgstr "«%1$s» también se añade, porque «%2$s» se basa en él."
 
-#: includes/class-typost-export.php:577
+#: includes/class-typost-export.php:613
 msgid "Choose at least one item, or choose “All”."
 msgstr "Elige al menos un elemento, o elige «Todos»."
 
-#: includes/class-typost-export.php:578
+#: includes/class-typost-export.php:614
 msgid "Exporting…"
 msgstr "Exportando…"
 
-#: includes/class-typost-export.php:579
+#: includes/class-typost-export.php:615
 msgid "The export file was downloaded."
 msgstr "Se ha descargado el archivo de exportación."
 
-#: includes/class-typost-export.php:580
+#: includes/class-typost-export.php:616
 msgid "The request failed. Check your connection and try again."
 msgstr "La solicitud ha fallado. Comprueba tu conexión y vuelve a intentarlo."
 
-#: includes/class-typost-export.php:582
+#: includes/class-typost-export.php:618
 msgid "This file cannot be read."
 msgstr "Este archivo no se puede leer."
 
-#: includes/class-typost-export.php:583
+#: includes/class-typost-export.php:619
 msgid "Reading the file…"
 msgstr "Leyendo el archivo…"
 
-#: includes/class-typost-export.php:584
+#: includes/class-typost-export.php:620
 msgid "What this file holds"
 msgstr "Contenido de este archivo"
 
 #. translators: 1: date the file was exported, 2: plugin version that exported it
-#: includes/class-typost-export.php:586
+#: includes/class-typost-export.php:622
 #, php-format
 msgid "Exported on %1$s by Typography Stylist %2$s. Nothing is saved until you choose Import."
 msgstr "Exportado el %1$s con Typography Stylist %2$s. No se guarda nada hasta que eliges Importar."
 
 #. translators: %s: comma-separated list of section names in the file
-#: includes/class-typost-export.php:588
+#: includes/class-typost-export.php:624
 #, php-format
 msgid "This site cannot import these parts of the file, so they are left out: %s."
 msgstr "Este sitio no puede importar estas partes del archivo, así que se omiten: %s."
 
-#: includes/class-typost-export.php:589
+#: includes/class-typost-export.php:625
 msgid "Fonts"
 msgstr "Fuentes"
 
-#: includes/class-typost-export.php:591
+#: includes/class-typost-export.php:627
 msgid "Font in the file"
 msgstr "Fuente en el archivo"
 
-#: includes/class-typost-export.php:592
+#: includes/class-typost-export.php:628
 msgid "Used by"
 msgstr "Usada por"
 
-#: includes/class-typost-export.php:593
+#: includes/class-typost-export.php:629
 msgid "On this site"
 msgstr "En este sitio"
 
-#: includes/class-typost-export.php:594
+#: includes/class-typost-export.php:630
 msgid "Found"
 msgstr "Encontrada"
 
-#: includes/class-typost-export.php:595
+#: includes/class-typost-export.php:631
 msgid "More than one font matches. Choose one."
 msgstr "Coincide más de una fuente. Elige una."
 
-#: includes/class-typost-export.php:596
+#: includes/class-typost-export.php:632
 msgid "Not on this site. It can be added from the file."
 msgstr "No está en este sitio. Se puede añadir desde el archivo."
 
-#: includes/class-typost-export.php:597
+#: includes/class-typost-export.php:633
 msgid "Not found. Upload the font first, or choose a font on this site."
 msgstr "No se encuentra. Sube primero la fuente, o elige una fuente de este sitio."
 
-#: includes/class-typost-export.php:598
+#: includes/class-typost-export.php:634
 msgid "Choose a font…"
 msgstr "Elige una fuente…"
 
-#: includes/class-typost-export.php:599
+#: includes/class-typost-export.php:635
 msgid "Matching fonts"
 msgstr "Fuentes que coinciden"
 
-#: includes/admin-export-tab.php:105
-#: includes/class-typost-export.php:600
+#: includes/admin-export-tab.php:108
+#: includes/class-typost-export.php:636
 msgid "All fonts on this site"
 msgstr "Todas las fuentes de este sitio"
 
-#: includes/class-typost-export.php:601
+#: includes/class-typost-export.php:637
 msgid "Add it to this site"
 msgstr "Añadirla a este sitio"
 
-#: includes/class-typost-export.php:602
+#: includes/class-typost-export.php:638
 msgid "None (use the theme font)"
 msgstr "Ninguna (usar la fuente del tema)"
 
 #. translators: %s: font name
-#: includes/class-typost-export.php:604
+#: includes/class-typost-export.php:640
 #, php-format
 msgid "Font on this site for “%s”"
 msgstr "Fuente de este sitio para «%s»"
 
-#: includes/class-typost-export.php:605
+#: includes/class-typost-export.php:641
 msgid "Not used by a style in the file"
 msgstr "No la usa ningún estilo del archivo"
 
-#: includes/class-typost-export.php:606
+#: includes/class-typost-export.php:642
 msgid "Import this part"
 msgstr "Importar esta parte"
 
-#: includes/class-typost-export.php:607
+#: includes/class-typost-export.php:643
 msgid "Name in the file"
 msgstr "Nombre en el archivo"
 
-#: includes/class-typost-export.php:608
+#: includes/class-typost-export.php:644
 msgid "Based on"
 msgstr "Basado en"
 
-#: includes/class-typost-export.php:609
+#: includes/class-typost-export.php:645
 msgid "Import as"
 msgstr "Importar como"
 
-#: includes/class-typost-export.php:610
+#: includes/class-typost-export.php:646
 msgid "A style with this name exists."
 msgstr "Ya existe un estilo con este nombre."
 
 #. translators: %s: comma-separated list of style names
-#: includes/class-typost-export.php:612
+#: includes/class-typost-export.php:648
 #, php-format
 msgid "Overwriting it also changes the styles based on it: %s."
 msgstr "Sobrescribirlo también cambia los estilos basados en él: %s."
 
 #: includes/class-typost-export-settings.php:200
-#: includes/class-typost-export.php:613
+#: includes/class-typost-export.php:653
 msgid "Add"
 msgstr "Añadir"
 
 #: includes/class-typost-export-settings.php:192
 #: includes/class-typost-export-settings.php:197
 #: includes/class-typost-export-settings.php:201
-#: includes/class-typost-export.php:614
+#: includes/class-typost-export.php:654
 msgid "Skip"
 msgstr "Omitir"
 
-#: includes/class-typost-export.php:615
+#: includes/class-typost-export.php:655
 msgid "Add with a new name"
 msgstr "Añadir con un nombre nuevo"
 
-#: includes/class-typost-export.php:616
+#: includes/class-typost-export.php:656
 msgid "Overwrite the style on this site"
 msgstr "Sobrescribir el estilo de este sitio"
 
 #. translators: %s: style name
-#: includes/class-typost-export.php:618
+#: includes/class-typost-export.php:658
 #, php-format
 msgid "Import “%s” as"
 msgstr "Importar «%s» como"
 
 #. translators: %s: style name
-#: includes/class-typost-export.php:620
+#: includes/class-typost-export.php:660
 #, php-format
 msgid "New name for “%s”"
 msgstr "Nombre nuevo para «%s»"
 
-#: includes/class-typost-export.php:628
+#: includes/class-typost-export.php:668
 msgid "Check before you import"
 msgstr "Revisa antes de importar"
 
-#: includes/admin-export-tab.php:122
-#: includes/class-typost-export.php:629
+#: includes/admin-export-tab.php:125
+#: includes/class-typost-export.php:669
 msgid "Import"
 msgstr "Importar"
 
-#: includes/class-typost-export.php:631
+#: includes/class-typost-export.php:671
 msgid "Importing…"
 msgstr "Importando…"
 
 #. translators: %s: font name from the import file
-#. translators: %s: font name
 #: includes/class-typost-export-fonts.php:643
-#: includes/class-typost-export.php:633
+#: includes/class-typost-export.php:673
 #, php-format
 msgid "Choose a font on this site for “%s”."
 msgstr "Elige una fuente de este sitio para «%s»."
 
 #. translators: %s: style name
-#: includes/class-typost-export.php:635
+#: includes/class-typost-export.php:675
 #, php-format
 msgid "Enter a new name for “%s”."
 msgstr "Escribe un nombre nuevo para «%s»."
 
 #. translators: 1: style name, 2: the new name
-#: includes/class-typost-export.php:637
+#: includes/class-typost-export.php:677
 #, php-format
 msgid "“%2$s” is already used. Enter another name for “%1$s”."
 msgstr "«%2$s» ya está en uso. Escribe otro nombre para «%1$s»."
 
-#: includes/class-typost-export.php:638
+#: includes/class-typost-export.php:678
 msgid "Import finished"
 msgstr "Importación terminada"
 
-#: includes/class-typost-export.php:639
+#: includes/class-typost-export.php:679
 msgid "Added"
 msgstr "Añadidos"
 
-#: includes/class-typost-export.php:640
+#: includes/class-typost-export.php:680
 msgid "Added with a new name"
 msgstr "Añadidos con un nombre nuevo"
 
 #. translators: 1: name in the file, 2: name on this site
 #: includes/class-typost-export-settings.php:318
-#: includes/class-typost-export.php:642
+#: includes/class-typost-export.php:682
 #, php-format
 msgid "“%1$s” as “%2$s”"
 msgstr "«%1$s» como «%2$s»"
 
-#: includes/class-typost-export.php:643
+#: includes/class-typost-export.php:683
 msgid "Overwritten"
 msgstr "Sobrescritos"
 
-#: includes/class-typost-export.php:644
+#: includes/class-typost-export.php:684
 msgid "Skipped"
 msgstr "Omitidos"
 
-#: includes/class-typost-export.php:645
+#: includes/class-typost-export.php:685
 msgid "Fonts added to this site"
 msgstr "Fuentes añadidas a este sitio"
 
-#: includes/class-typost-export.php:646
+#: includes/class-typost-export.php:686
 msgid "Fonts not found (the styles use the theme font)"
 msgstr "Fuentes no encontradas (los estilos usan la fuente del tema)"
 
-#: includes/class-typost-export.php:647
+#: includes/class-typost-export.php:687
 msgid "Parts of the file this site cannot import"
 msgstr "Partes del archivo que este sitio no puede importar"
 
-#: includes/class-typost-export.php:648
+#: includes/class-typost-export.php:688
 msgid "Check these styles"
 msgstr "Revisa estos estilos"
 
-#: includes/class-typost-export.php:649
+#: includes/class-typost-export.php:689
 msgid "Nothing was imported."
 msgstr "No se ha importado nada."
 
-#: includes/class-typost-export.php:650
+#: includes/class-typost-export.php:690
 msgid "Import another file"
 msgstr "Importar otro archivo"
 
@@ -3603,27 +3617,27 @@ msgstr "Todos"
 msgid "Only the ones I choose"
 msgstr "Solo los que elija"
 
-#: includes/admin-export-tab.php:108
+#: includes/admin-export-tab.php:111
 msgid "Adds every Adobe Fonts project and font definition, also the ones no exported style uses, so the other site can add them. Fonts that the exported styles use are always in the file."
 msgstr "Añade cada proyecto de Adobe Fonts y cada definición de fuente, también los que no usa ningún estilo exportado, para que el otro sitio pueda añadirlos. Las fuentes que usan los estilos exportados siempre están en el archivo."
 
-#: includes/admin-export-tab.php:115
+#: includes/admin-export-tab.php:118
 msgid "Download export file"
 msgstr "Descargar el archivo de exportación"
 
-#: includes/admin-export-tab.php:124
+#: includes/admin-export-tab.php:127
 msgid "Only administrators can import."
 msgstr "Solo los administradores pueden importar."
 
-#: includes/admin-export-tab.php:127
+#: includes/admin-export-tab.php:130
 msgid "Choose a file that Typography Stylist exported. You see what the file holds before anything is saved."
 msgstr "Elige un archivo que haya exportado Typography Stylist. Verás su contenido antes de que se guarde nada."
 
-#: includes/admin-export-tab.php:129
+#: includes/admin-export-tab.php:132
 msgid "Export file"
 msgstr "Archivo de exportación"
 
-#: includes/admin-export-tab.php:131
+#: includes/admin-export-tab.php:134
 msgid "Preview import"
 msgstr "Vista previa de la importación"
 
@@ -3635,7 +3649,7 @@ msgstr "El archivo también puede contener tus preajustes, los ajustes de las pe
 msgid "For each option that has a different value on this site, you choose which value to keep before you can import."
 msgstr "Para cada opción que tiene otro valor en este sitio, eliges qué valor conservar antes de poder importar."
 
-#: includes/class-typost-admin-options.php:170
+#: includes/class-typost-admin-options.php:209
 msgid "On"
 msgstr "Activado"
 
@@ -3791,31 +3805,31 @@ msgstr "%s: ajustes conservados"
 msgid "%s: not imported, because the font is not on this site"
 msgstr "%s: no importados, porque la fuente no está en este sitio"
 
-#: includes/class-typost-export.php:590
+#: includes/class-typost-export.php:626
 msgid "Each font in the file, and the font on this site that the imported styles and font settings will use."
 msgstr "Cada fuente del archivo y la fuente de este sitio que usarán los estilos y ajustes de fuente importados."
 
-#: includes/class-typost-export.php:621
+#: includes/class-typost-export.php:661
 msgid "In the file"
 msgstr "En el archivo"
 
-#: includes/class-typost-export.php:623
+#: includes/class-typost-export.php:663
 msgid "Choose…"
 msgstr "Elige…"
 
 #. translators: %s: name of an item in the import file, such as an option or a font
-#: includes/class-typost-export.php:625
+#: includes/class-typost-export.php:665
 #, php-format
 msgid "What to do with “%s”"
 msgstr "Qué hacer con «%s»"
 
 #. translators: %s: name of an item in the import file, such as an option or a font
-#: includes/class-typost-export.php:627
+#: includes/class-typost-export.php:667
 #, php-format
 msgid "Choose what to do with “%s”."
 msgstr "Elige qué hacer con «%s»."
 
-#: includes/class-typost-export.php:622
+#: includes/class-typost-export.php:662
 msgid "This part of the file is empty."
 msgstr "Esta parte del archivo está vacía."
 
@@ -3824,13 +3838,13 @@ msgid "Presets not imported (they use only OpenType features this site does not 
 msgstr "Preajustes no importados (solo usan funciones OpenType que este sitio no conoce)"
 
 #. translators: %s: the style's GREP rules, such as "Acronyms (NASA) → Small Caps"
-#: includes/class-typost-export.php:614
+#: includes/class-typost-export.php:650
 #, php-format
 msgid "GREP styles: %s."
 msgstr "Estilos GREP: %s."
 
 #. translators: %s: the style's nested rules, such as "Up to 3 words → Small Caps"
-#: includes/class-typost-export.php:616
+#: includes/class-typost-export.php:652
 #, php-format
 msgid "Nested styles: %s."
 msgstr "Estilos anidados: %s."

@@ -1796,8 +1796,8 @@ class TypographyFeaturesControl extends Component {
         }
 
         if (convertParentTitle) {
-            /* translators: %s: Title of the parent block, e.g. "Group". */
             return sprintf(
+                /* translators: %s: Title of the parent block, e.g. "Group". */
                 __('This block can’t be converted here. The parent %s block only allows certain blocks inside it. Move the block out of it to convert.', 'typography-stylist'),
                 convertParentTitle
             );

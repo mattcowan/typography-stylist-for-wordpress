@@ -3053,7 +3053,7 @@
 				: __('Fit', 'typost-paragraph-styles');
 		} else if (fontSize && fontSize !== 'inherit') {
 			realSize = parseFloat(fontSize);
-			sizeLabel = isNaN(realSize) ? '' : format(/* translators: %s: font size in pixels. */ __('%spx', 'typost-paragraph-styles'), [realSize]);
+			sizeLabel = isNaN(realSize) ? '' : format(/* translators: %s: font size in pixels */ __('%spx', 'typost-paragraph-styles'), [realSize]);
 		}
 
 		var previewSize;

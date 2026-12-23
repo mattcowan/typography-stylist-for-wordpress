@@ -7,14 +7,14 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-10-29T13:25:39+00:00\n"
+"POT-Creation-Date: 2026-12-23T19:07:56+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: typost-variable-fonts\n"
 
 #: includes/class-typost-vf-transfer.php:58
 #: includes/class-typost-vf-transfer.php:171
-#: includes/class-typost-vf-transfer.php:250
+#: includes/class-typost-vf-transfer.php:258
 msgid "Variable font axes"
 msgstr ""
 
@@ -22,15 +22,15 @@ msgstr ""
 msgid "The variable font settings in this file cannot be read. Nothing was saved."
 msgstr ""
 
-#: includes/class-typost-vf-transfer.php:198
+#: includes/class-typost-vf-transfer.php:203
 msgid "None"
 msgstr ""
 
-#: includes/class-typost-vf-transfer.php:275
+#: includes/class-typost-vf-transfer.php:283
 msgid "Not variable"
 msgstr ""
 
-#: includes/class-typost-vf-transfer.php:278
+#: includes/class-typost-vf-transfer.php:286
 msgid "Variable, no axes defined"
 msgstr ""
 
@@ -183,10 +183,10 @@ msgstr[1] ""
 msgid "Variable font axes detected and saved for %1$d of %2$d new fonts."
 msgstr ""
 
-#: assets/js/editor.js:318
+#: assets/js/editor.js:442
 msgid "Reset to defaults"
 msgstr ""
 
-#: assets/js/editor.js:432
+#: assets/js/editor.js:758
 msgid "Variable Font Axes"
 msgstr ""

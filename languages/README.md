@@ -48,9 +48,10 @@ Since 2.4.0, the inline editor’s strings are in `assets/js/block-editor.js` an
 
 Thus, a string in `assets/js/inline-editor/` must go into the `.json` file of `assets/js/block-editor.js`. If it goes into a `.json` file with the hash of its own path, WordPress does not load that file, and the string shows in English.
 
-The catalogs of 2.4.0 still name `assets/js/block-editor.js` for all the inline editor’s strings, and its `.json` files hold all of them. When you make the template again with the command below, `make-pot` names the files in `assets/js/inline-editor/` for the strings that they hold. Before you run `make-json`, make sure that these strings go into the `.json` file of `assets/js/block-editor.js`. The `--use-map` option of `make-json` can do this. Read these facts first (WP-CLI 2.12):
+The template names the files in `assets/js/inline-editor/` for the strings that they hold. The file `scripts/i18n-json-map.json` tells `make-json` which script each file goes into. Read these facts before you change it (WP-CLI 2.12):
 
-- With `--use-map`, `make-json` drops each reference to a file that is not in the map. Thus the map must also name `assets/js/block-editor.js` and `blocks/typography-stylist/build/index.js`, each to itself.
+- With `--use-map`, `make-json` drops each reference to a file that is not in the map, with no warning. Thus the map must also name `assets/js/block-editor.js` and `blocks/typography-stylist/build/index.js`, each to itself.
+- When you add a file to `assets/js/inline-editor/`, add it to the map. A test fails if you do not.
 - `make-json` removes `.min` from a file name before it calculates the hash.
 
 The same rule applies to a shared module in `assets/js/` (for example `font-size-units.js`) if it gets a translatable string: both scripts bundle it. Today the shared modules hold no translatable strings.
@@ -72,10 +73,12 @@ Run all the commands from the plugin root. The commands need [WP-CLI](https://wp
 ### Make the core template
 
 ```bash
-wp i18n make-pot . languages/typography-stylist.pot --domain=typography-stylist --exclude=node_modules,vendor,tests,test-results,playwright-report-sr,playwright-profile,private,glyphs-panel,variable-fonts,paragraph-styles,blocks/typography-stylist/edit.js,blocks/typography-stylist/save.js,blocks/typography-stylist/utils.js,blocks/typography-stylist/index.js,blocks/typography-stylist/deprecated.js,blocks/typography-stylist/qft-preview.js,blocks/typography-stylist/editor-style.js,blocks/typography-stylist/feature-categories.js,blocks/typography-stylist/components,blocks/typography-stylist/hooks,blocks/typography-stylist/qft,blocks/typography-stylist/__tests__,blocks/typography-stylist/__mocks__,blocks/typography-stylist/heading-levels.js,blocks/typography-stylist/strip-styles,blocks/typography-stylist/transforms,*.min.js
+wp i18n make-pot . languages/typography-stylist.pot --slug=typography-stylist --domain=typography-stylist --exclude=node_modules,vendor,tests,test-results,playwright-report-sr,playwright-profile,private,glyphs-panel,variable-fonts,paragraph-styles,blocks/typography-stylist/edit.js,blocks/typography-stylist/save.js,blocks/typography-stylist/utils.js,blocks/typography-stylist/index.js,blocks/typography-stylist/deprecated.js,blocks/typography-stylist/qft-preview.js,blocks/typography-stylist/editor-style.js,blocks/typography-stylist/feature-categories.js,blocks/typography-stylist/components,blocks/typography-stylist/hooks,blocks/typography-stylist/qft,blocks/typography-stylist/__tests__,blocks/typography-stylist/__mocks__,blocks/typography-stylist/heading-levels.js,blocks/typography-stylist/strip-styles,blocks/typography-stylist/transforms,*.min.js
 ```
 
 The command reads the block’s strings from `blocks/typography-stylist/build/index.js`, so build the block first (`npm run build:block`). If you do not, the template gets the strings of the old build.
+
+Keep `--slug`. Without it, `make-pot` takes the name of the folder for the support address in the template, and that address is wrong when the folder has a different name.
 
 The `--exclude` list names each source file and folder of the block. When you add a source file or folder to the block, add it to the list. Do not use a wildcard such as `blocks/typography-stylist/*.js`: WP-CLI lets `*` match across folders, so it also excludes `build/index.js`.
 
@@ -103,12 +106,14 @@ wp i18n make-mo paragraph-styles/languages paragraph-styles/languages
 ### Make the `.json` files
 
 ```bash
-wp i18n make-json languages --no-purge
+wp i18n make-json languages languages --no-purge --use-map=scripts/i18n-json-map.json
 ```
 
 Always use `--no-purge`. Without it, the command removes the JavaScript strings from the `.po` files.
 
-This command is correct only for the core catalog. In a module catalog, the file references are relative to the module folder (`assets/js/admin.js`). WordPress looks for the md5 hash of the path from the plugin root (`variable-fonts/assets/js/admin.js`). So, after you run `make-json` in a module, rename each file to the hash of the full path. To get the hash, run `php -r "echo md5('variable-fonts/assets/js/admin.js');"`.
+Always use `--use-map` for the core catalog. Without it, the strings of the inline editor go into files that WordPress does not load.
+
+This command is correct only for the core catalog. For a module, do not use the map. In a module catalog, the file references are relative to the module folder (`assets/js/admin.js`). WordPress looks for the md5 hash of the path from the plugin root (`variable-fonts/assets/js/admin.js`). So, after you run `make-json` in a module, rename each file to the hash of the full path. To get the hash, run `php -r "echo md5('variable-fonts/assets/js/admin.js');"`.
 
 WP-CLI 2.12 has a fault in the pattern that removes `.min` from a file name: it also changes `admin.js` to `a.js`. Thus the file for `assets/js/admin.js` has the hash of `assets/js/a.js`, and its `source` value is `assets/js/a.js`. Give that file the hash of the full path of `admin.js`. A later version of the i18n command corrects the pattern.
 
