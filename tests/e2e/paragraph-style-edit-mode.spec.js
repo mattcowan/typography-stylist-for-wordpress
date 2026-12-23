@@ -521,8 +521,10 @@ test('Quick Feature Toggles with text selected: a style that the author clears w
 	await modal.getByRole('button', { name: 'Yes, Update Style' }).click();
 	await expect.poll(() => sent.length).toBe(1);
 
-	// "Clear All" beside the active features takes the span off the text
-	await modal.getByRole('button', { name: 'Clear All', exact: true }).click();
+	// "Clear All" beside the active features takes the span off the text. With
+	// the keyboard: every position that a Playwright click scrolls to can put
+	// the button below the sticky panel or on the dialog's resize edge
+	await modal.getByRole('button', { name: 'Clear All', exact: true }).press('Enter');
 	await expect.poll(async () => (await attributesOf(page, clientId)).content).toBe('Lead styled words tail');
 	release();
 	await expect(modal.getByRole('button', { name: 'Yes, Update Style' })).toHaveCount(0);
