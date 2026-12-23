@@ -571,7 +571,7 @@ final class Typost_PS_Transfer {
 						$nested['index'] >= 0
 							/* translators: 1: style name, 2: rule number, 3: why the rule is rejected */
 							? sprintf( __( '“%1$s”, nested rule %2$d: %3$s Nothing was saved.', 'typost-paragraph-styles' ), $name, $nested['index'] + 1, $nested['error'] )
-							/* translators: 1: style name, 2: why the rules are rejected */
+							/* translators: 1: style name, 2: why it cannot be imported */
 							: sprintf( __( '“%1$s”: %2$s Nothing was saved.', 'typost-paragraph-styles' ), $name, $nested['error'] ),
 						array( 'status' => 400 )
 					);
@@ -631,7 +631,7 @@ final class Typost_PS_Transfer {
 			if ( '' !== $error ) {
 				return new WP_Error(
 					'typost_import_invalid_file',
-					/* translators: 1: style name, 2: why its Based On chain is rejected */
+					/* translators: 1: style name, 2: why it cannot be imported */
 					sprintf( __( '“%1$s”: %2$s Nothing was saved.', 'typost-paragraph-styles' ), $style['name'], $error ),
 					array( 'status' => 400 )
 				);
@@ -732,13 +732,13 @@ final class Typost_PS_Transfer {
 				} else {
 					$pattern_label = isset( $labels[ $rule['pattern'] ] ) ? $labels[ $rule['pattern'] ] : $rule['pattern'];
 				}
-				/* translators: 1: a GREP pattern, such as "Acronyms (NASA)", 2: the style applied to its matches */
+				/* translators: 1: a rule, such as a GREP pattern or a nested rule, 2: the style it applies */
 				$grep[] = sprintf( __( '%1$s → %2$s', 'typost-paragraph-styles' ), $pattern_label, $target );
 			}
 			// Nested rules (#195), in their order
 			$nested = array();
 			foreach ( is_array( $item['nestedRules'] ) ? $item['nestedRules'] : array() as $rule ) {
-				/* translators: 1: a nested rule, such as "Up to 3 words", 2: the style it applies */
+				/* translators: 1: a rule, such as a GREP pattern or a nested rule, 2: the style it applies */
 				$nested[] = sprintf( __( '%1$s → %2$s', 'typost-paragraph-styles' ), Typost_PS_Nested::rule_label( $rule ), $by_key[ $rule['style'] ]['name'] );
 			}
 

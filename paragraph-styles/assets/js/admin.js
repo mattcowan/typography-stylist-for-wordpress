@@ -2987,8 +2987,8 @@
 		var styleId = $card.data('style-id');
 		var name    = $card.find('.typost-ps-style-name').text();
 
-		/* translators: %s: style name */
 		var question = wp.i18n.sprintf(
+			/* translators: %s: style name */
 			wp.i18n.__('Are you sure you want to delete “%s”? This cannot be undone.', 'typost-paragraph-styles'),
 			name
 		);

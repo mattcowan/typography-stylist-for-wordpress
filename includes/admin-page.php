@@ -528,7 +528,7 @@ function typost_render_font_list_section($instance, $custom_fonts, $adobe_fonts,
                                 <button type="button" class="button button-primary typost-save-font-edit"><?php esc_html_e('Save Changes', 'typography-stylist'); ?></button>
                                 <button type="button" class="button typost-cancel-font-edit"><?php esc_html_e('Cancel', 'typography-stylist'); ?></button>
                                 <button type="button" class="button typost-delete-font"
-                                    aria-label="<?php echo esc_attr(sprintf(__('Delete font: %s', 'typography-stylist'), $font['name'])); ?>">
+                                    aria-label="<?php /* translators: %s: font name */ echo esc_attr(sprintf(__('Delete font: %s', 'typography-stylist'), $font['name'])); ?>">
                                     <span aria-hidden="true" class="dashicons dashicons-trash"></span>
                                     <?php esc_html_e('Delete', 'typography-stylist'); ?>
                                 </button>
@@ -592,7 +592,7 @@ function typost_render_font_list_section($instance, $custom_fonts, $adobe_fonts,
                                 <button type="button" class="button button-primary typost-save-adobe-font-edit"><?php esc_html_e('Save Changes', 'typography-stylist'); ?></button>
                                 <button type="button" class="button typost-cancel-adobe-font-edit"><?php esc_html_e('Cancel', 'typography-stylist'); ?></button>
                                 <button type="button" class="button typost-delete-adobe-font"
-                                    aria-label="<?php echo esc_attr(sprintf(__('Delete font: %s', 'typography-stylist'), $font['name'])); ?>">
+                                    aria-label="<?php /* translators: %s: font name */ echo esc_attr(sprintf(__('Delete font: %s', 'typography-stylist'), $font['name'])); ?>">
                                     <span aria-hidden="true" class="dashicons dashicons-trash"></span>
                                     <?php esc_html_e('Delete', 'typography-stylist'); ?>
                                 </button>
@@ -648,7 +648,7 @@ function typost_render_font_list_section($instance, $custom_fonts, $adobe_fonts,
                                 <button type="button" class="button button-primary typost-save-manual-font-edit"><?php esc_html_e('Save Changes', 'typography-stylist'); ?></button>
                                 <button type="button" class="button typost-cancel-manual-font-edit"><?php esc_html_e('Cancel', 'typography-stylist'); ?></button>
                                 <button type="button" class="button typost-delete-manual-font"
-                                    aria-label="<?php echo esc_attr(sprintf(__('Delete custom font: %s', 'typography-stylist'), $font['name'])); ?>">
+                                    aria-label="<?php /* translators: %s: font name */ echo esc_attr(sprintf(__('Delete custom font: %s', 'typography-stylist'), $font['name'])); ?>">
                                     <span aria-hidden="true" class="dashicons dashicons-trash"></span>
                                     <?php esc_html_e('Delete', 'typography-stylist'); ?>
                                 </button>

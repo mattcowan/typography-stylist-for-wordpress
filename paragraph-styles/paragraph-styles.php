@@ -3966,7 +3966,7 @@ final class Typost_Paragraph_Styles {
 		$spacing_rows = array();
 		if ( ! empty( $props['letterSpacing'] ) ) {
 			$em_value = round( $props['letterSpacing'] / 1000, 3 );
-			/* translators: %s: letter spacing in em */
+			/* translators: %s: a length in em */
 			$spacing_rows[] = array( __( 'Spacing:', 'typost-paragraph-styles' ), sprintf( __( '%sem', 'typost-paragraph-styles' ), $em_value ), array( 'letterSpacing' ) );
 		} elseif ( $unsets( 'letterSpacing' ) ) {
 			$spacing_rows[] = array( __( 'Spacing:', 'typost-paragraph-styles' ), $none, array( 'letterSpacing' ) );
@@ -3987,7 +3987,7 @@ final class Typost_Paragraph_Styles {
 		if ( ! $is_fit ) {
 			if ( ! empty( $props['wordSpacing'] ) ) {
 				$word_em = round( $props['wordSpacing'] / 1000, 3 );
-				/* translators: %s: word spacing in em */
+				/* translators: %s: a length in em */
 				$spacing_rows[] = array( __( 'Word Spacing:', 'typost-paragraph-styles' ), sprintf( __( '%sem', 'typost-paragraph-styles' ), $word_em ), array( 'wordSpacing' ) );
 			} elseif ( $unsets( 'wordSpacing' ) ) {
 				$spacing_rows[] = array( __( 'Word Spacing:', 'typost-paragraph-styles' ), $none, array( 'wordSpacing' ) );
@@ -4053,7 +4053,7 @@ final class Typost_Paragraph_Styles {
 
 		// First letter hang (#242)
 		$hang_value   = isset( $props['initialHang'] ) ? self::normalize_hang( $props['initialHang'] ) : 0;
-		/* translators: %s: hang in em */
+		/* translators: %s: a length in em */
 		$hang_display = $hang_value > 0 ? sprintf( __( '%sem', 'typost-paragraph-styles' ), $hang_value ) : ( $unsets( 'initialHang' ) ? $none : '' );
 
 		// Case (#214)
@@ -4161,7 +4161,7 @@ final class Typost_Paragraph_Styles {
 		if ( is_array( $grep_rows ) && ! empty( $grep_rows ) ) {
 			$grep_parts = array();
 			foreach ( $grep_rows as $grep_row ) {
-				/* translators: 1: a GREP pattern, such as "Acronyms (NASA)", 2: the style applied to its matches */
+				/* translators: 1: a rule, such as a GREP pattern or a nested rule, 2: the style it applies */
 				$grep_parts[] = sprintf( __( '%1$s → %2$s', 'typost-paragraph-styles' ), $grep_row[0], $grep_row[1] );
 			}
 			// GREP rules are not inherited through Based On, so no source label
@@ -4171,7 +4171,7 @@ final class Typost_Paragraph_Styles {
 		if ( is_array( $nested_rows ) && ! empty( $nested_rows ) ) {
 			$nested_parts = array();
 			foreach ( $nested_rows as $nested_row ) {
-				/* translators: 1: a nested rule, such as "Up to 3 words", 2: the style it applies */
+				/* translators: 1: a rule, such as a GREP pattern or a nested rule, 2: the style it applies */
 				$nested_parts[] = sprintf( __( '%1$s → %2$s', 'typost-paragraph-styles' ), $nested_row[0], $nested_row[1] );
 			}
 			$html .= $detail( array( array( __( 'Nested styles:', 'typost-paragraph-styles' ), implode( '; ', $nested_parts ) ) ) );

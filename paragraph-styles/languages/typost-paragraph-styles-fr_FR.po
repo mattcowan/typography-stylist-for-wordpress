@@ -14,129 +14,133 @@ msgstr ""
 "X-Domain: typost-paragraph-styles\n"
 
 #. translators: Sample text for the paragraph style preview. Keep ligature pairs (fi, ffl, ffi, Th, st), a fraction and figures, so OpenType features show.
-#: paragraph-styles.php:1579
+#: paragraph-styles.php:3841
 msgid "The quick brown fox jumps over the lazy dog. First affluent offices, 1/2 off: 0123456789."
 msgstr "Portez ce vieux whisky au juge blond qui fume. Thomas est à la poste : affluence officielle en fin d’été, 1/2 prix, 0123456789."
 
-#: includes/admin-tab.php:38
-#: paragraph-styles.php:886
-#: assets/js/editor.js:1037
-#: assets/js/editor.js:1530
+#: includes/admin-tab.php:68
+#: paragraph-styles.php:2737
+#: assets/js/editor.js:2035
+#: assets/js/editor.js:3144
 msgid "Paragraph Styles"
 msgstr "Styles de paragraphe"
 
-#: includes/admin-tab.php:40
+#: includes/admin-tab.php:70
 msgid "Manage your saved paragraph styles. These appear in the Typography Stylist editor for quick application to text."
 msgstr "Gérez vos styles de paragraphe enregistrés. Ils apparaissent dans l'éditeur Typography Stylist pour une application rapide au texte."
 
-#: includes/admin-tab.php:46
-#: assets/js/admin.js:1139
+#: includes/admin-tab.php:76
+#: assets/js/admin.js:3050
 msgid "No paragraph styles saved yet. Create styles from the Typography Stylist editor when editing a post."
 msgstr "Aucun style de paragraphe enregistré pour le moment. Créez des styles depuis l'éditeur Typography Stylist lors de la modification d'un article."
 
 #. translators: %s: name of the font that replaces the style's deleted font
-#: paragraph-styles.php:1557
+#: paragraph-styles.php:3819
 #, php-format
 msgid "%s (replaces a deleted font)"
 msgstr "%s (remplace une police supprimée)"
 
-#: paragraph-styles.php:1559
+#: paragraph-styles.php:3821
 msgid "Deleted font, shown in the default font"
 msgstr "Police supprimée, affichée dans la police par défaut"
 
-#: includes/admin-tab.php:133
-#: includes/admin-tab.php:142
-#: includes/admin-tab.php:156
-#: includes/admin-tab.php:215
-#: paragraph-styles.php:1561
-#: assets/js/editor.js:135
+#: includes/admin-tab.php:173
+#: includes/admin-tab.php:184
+#: includes/admin-tab.php:200
+#: includes/admin-tab.php:259
+#: includes/admin-tab.php:284
+#: includes/admin-tab.php:348
+#: paragraph-styles.php:3823
+#: assets/js/editor.js:441
 msgid "Default"
 msgstr "Par défaut"
 
-#: includes/admin-tab.php:144
-#: paragraph-styles.php:1622
+#: includes/admin-tab.php:186
+#: paragraph-styles.php:3903
 msgid "Italic"
 msgstr "Italique"
 
-#: includes/admin-tab.php:145
-#: paragraph-styles.php:1623
+#: includes/admin-tab.php:187
+#: paragraph-styles.php:3904
 msgid "Oblique"
 msgstr "Oblique"
 
-#: includes/admin-tab.php:143
-#: paragraph-styles.php:1624
+#: includes/admin-tab.php:185
+#: paragraph-styles.php:3905
 msgid "Normal (upright)"
 msgstr "Normal (droit)"
 
 #. translators: %1$s: min size, %2$s: preferred size, %3$s: max size
-#: paragraph-styles.php:1639
+#: paragraph-styles.php:3944
 #, php-format
 msgid "Responsive (%1$s/%2$s/%3$spx)"
 msgstr "Adaptatif (%1$s/%2$s/%3$spx)"
 
 #. translators: %1$s: fallback min size, %2$s: fallback max size
-#: paragraph-styles.php:1644
+#: paragraph-styles.php:3949
 #, php-format
 msgid "Fit to width (fallback %1$s–%2$spx)"
 msgstr "Ajusté à la largeur (repli %1$s–%2$spx)"
 
 #. translators: %1$s: size in pixels, %2$s: the same size in rem
-#: paragraph-styles.php:1744
+#: paragraph-styles.php:3923
 #, php-format
 msgid "%1$spx (%2$srem)"
 msgstr "%1$spx (%2$srem)"
 
 #. translators: %1$s: min size, %2$s: preferred size, %3$s: max size, each as "20px (1.25rem)"
-#: paragraph-styles.php:1748
+#: paragraph-styles.php:3927
 #, php-format
 msgid "Responsive (%1$s / %2$s / %3$s)"
 msgstr "Adaptatif (%1$s / %2$s / %3$s)"
 
 #. translators: %1$s: fallback min size, %2$s: fallback max size, each as "20px (1.25rem)"
-#: paragraph-styles.php:1751
+#: paragraph-styles.php:3930
 #, php-format
 msgid "Fit to width (fallback %1$s – %2$s)"
 msgstr "Ajusté à la largeur (repli %1$s – %2$s)"
 
 #. translators: %s: font size in pixels
-#. translators: %s: font size in pixels.
-#: paragraph-styles.php:1647
-#: assets/js/lib/ps-utils.js:904
+#: paragraph-styles.php:3935
+#: paragraph-styles.php:3952
+#: assets/js/lib/ps-utils.js:3056
 #, php-format,js-format
 msgid "%spx"
 msgstr "%spx"
 
-#. translators: %s: letter spacing in em
-#. translators: %s: hang in em
-#: paragraph-styles.php:1665
-#: paragraph-styles.php:1681
+#. translators: %s: a length in em
+#: paragraph-styles.php:3970
+#: paragraph-styles.php:3991
+#: paragraph-styles.php:4057
 #, php-format
 msgid "%sem"
 msgstr "%sem"
 
 #. translators: %s: style name
-#: includes/admin-tab.php:67
+#: includes/admin-tab.php:97
 #: assets/js/admin.js:136
 #, php-format,js-format
 msgid "Edit “%s”"
 msgstr "Modifier « %s »"
 
-#: includes/admin-tab.php:69
+#: includes/admin-tab.php:99
 msgid "Edit"
 msgstr "Modifier"
 
 #. translators: %s: style name
-#: includes/admin-tab.php:74
+#: includes/admin-tab.php:104
 #: assets/js/admin.js:138
 #, php-format,js-format
 msgid "Delete “%s”"
 msgstr "Supprimer « %s »"
 
-#: includes/admin-tab.php:76
+#: includes/admin-tab.php:106
 msgid "Delete"
 msgstr "Supprimer"
 
-#: paragraph-styles.php:1618
+#: paragraph-styles.php:3891
+#: paragraph-styles.php:3896
+#: paragraph-styles.php:3898
 msgid "Font:"
 msgstr "Police :"
 
@@ -144,299 +148,307 @@ msgstr "Police :"
 msgid "Weight:"
 msgstr "Graisse :"
 
-#: paragraph-styles.php:1627
-#: paragraph-styles.php:1629
+#: paragraph-styles.php:3908
+#: paragraph-styles.php:3910
 msgid "Style:"
 msgstr "Style :"
 
-#: paragraph-styles.php:1649
-#: paragraph-styles.php:1651
+#: paragraph-styles.php:3937
+#: paragraph-styles.php:3954
+#: paragraph-styles.php:3956
 msgid "Size:"
 msgstr "Taille :"
 
-#: paragraph-styles.php:1655
-#: paragraph-styles.php:1657
+#: paragraph-styles.php:3960
+#: paragraph-styles.php:3962
 msgid "Features:"
 msgstr "Fonctionnalités :"
 
-#. translators: %s: letter spacing in em
-#: paragraph-styles.php:1665
-#: paragraph-styles.php:1667
+#. translators: %s: a length in em
+#: paragraph-styles.php:3970
+#: paragraph-styles.php:3972
 msgid "Spacing:"
 msgstr "Espacement :"
 
-#: paragraph-styles.php:1670
-#: paragraph-styles.php:1672
+#: paragraph-styles.php:3975
+#: paragraph-styles.php:3977
 msgid "Line Height:"
 msgstr "Hauteur de ligne :"
 
-#: paragraph-styles.php:1765
+#: paragraph-styles.php:4241
 msgid "Your theme or another plugin loads this font on the site. This page cannot load it, so the preview can show a fallback font."
 msgstr "Votre thème ou une autre extension charge cette police sur le site. Cette page ne peut pas la charger, l’aperçu peut donc afficher une police de secours."
 
-#: includes/admin-tab.php:102
+#: includes/admin-tab.php:141
 msgid "Name:"
 msgstr "Nom :"
 
-#: includes/admin-tab.php:272
-#: assets/js/editor.js:577
-#: assets/js/editor.js:637
+#: includes/admin-tab.php:583
+#: assets/js/editor.js:1556
+#: assets/js/editor.js:1622
 msgid "Save"
 msgstr "Enregistrer"
 
-#: includes/admin-tab.php:275
-#: assets/js/editor.js:585
-#: assets/js/editor.js:645
+#: includes/admin-tab.php:586
+#: assets/js/editor.js:415
+#: assets/js/editor.js:1528
+#: assets/js/editor.js:1565
+#: assets/js/editor.js:1631
 msgid "Cancel"
 msgstr "Annuler"
 
-#: paragraph-styles.php:1034
+#: paragraph-styles.php:2953
 msgid "Paragraph Styles Toolbar Button"
 msgstr "Bouton Styles de paragraphe dans la barre d’outils"
 
-#: paragraph-styles.php:1046
+#: paragraph-styles.php:2965
+#: paragraph-styles.php:3057
 msgid "Add a Paragraph Styles button to the block toolbar"
 msgstr "Ajouter un bouton Styles de paragraphe à la barre d’outils du bloc"
 
-#: paragraph-styles.php:1049
+#: paragraph-styles.php:2968
 msgid "Opens a browser that shows every saved paragraph style in its own typeface, so you can see a style before you apply it. The button shows in Typography Stylist blocks, and next to the “Typography Stylist Features” button in other blocks. The Paragraph Style controls in the sidebar and the editor panels do not change."
 msgstr "Ouvre un navigateur qui affiche chaque style de paragraphe enregistré dans sa propre police, afin de voir un style avant de l’appliquer. Le bouton s’affiche dans les blocs Typography Stylist, et à côté du bouton « Fonctionnalités de Typography Stylist » dans les autres blocs. Les réglages Style de paragraphe de la colonne latérale et des panneaux de l’éditeur ne changent pas."
 
-#: paragraph-styles.php:2855
+#: paragraph-styles.php:3009
 msgid "Paragraph Style Changes"
 msgstr "Modifications des styles de paragraphe"
 
-#: paragraph-styles.php:2868
-#: paragraph-styles.php:2907
+#: paragraph-styles.php:3022
+#: paragraph-styles.php:3061
 msgid "Only administrators can change paragraph styles"
 msgstr "Seuls les administrateurs peuvent modifier les styles de paragraphe"
 
-#: paragraph-styles.php:2871
+#: paragraph-styles.php:3025
 msgid "When this is on, other users can apply and detach paragraph styles, but they cannot create, update or delete them. Administrators can still change styles in the editor and on the Paragraph Styles tab."
 msgstr "Quand ce réglage est activé, les autres utilisateurs peuvent appliquer et détacher les styles de paragraphe, mais ne peuvent ni les créer, ni les mettre à jour, ni les supprimer. Les administrateurs peuvent toujours modifier les styles dans l’éditeur et dans l’onglet Styles de paragraphe."
 
-#: paragraph-styles.php:3005
+#: paragraph-styles.php:3159
 msgid "Only administrators can change paragraph styles on this site."
 msgstr "Seuls les administrateurs peuvent modifier les styles de paragraphe sur ce site."
 
-#: paragraph-styles.php:1141
+#: includes/class-typost-ps-transfer.php:1015
+#: paragraph-styles.php:3186
 msgid "Style name is required."
 msgstr "Le nom du style est requis."
 
-#: paragraph-styles.php:1189
-#: paragraph-styles.php:1272
-#: paragraph-styles.php:1804
+#: paragraph-styles.php:3259
+#: paragraph-styles.php:3437
+#: paragraph-styles.php:4561
 msgid "Style not found."
 msgstr "Style introuvable."
 
-#: paragraph-styles.php:1196
+#: paragraph-styles.php:3266
 msgid "Style name cannot be empty."
 msgstr "Le nom du style ne peut pas être vide."
 
 #. translators: %s: style name
-#: assets/js/admin.js:1012
+#: assets/js/admin.js:2773
 #, js-format
 msgid "Style renamed to “%s”."
 msgstr "Style renommé en « %s »."
 
-#: assets/js/admin.js:1041
-#: assets/js/admin.js:1092
+#: assets/js/admin.js:2813
+#: assets/js/admin.js:2975
 msgid "Failed to update style. Please try again."
 msgstr "Échec de la mise à jour du style. Veuillez réessayer."
 
-#: assets/js/admin.js:1109
+#. translators: %s: style name
+#: assets/js/admin.js:2992
 #, js-format
 msgid "Are you sure you want to delete “%s”? This cannot be undone."
 msgstr "Voulez-vous vraiment supprimer « %s » ? Cette action est irréversible."
 
 #. translators: %s: style name
-#: assets/js/admin.js:1147
+#: assets/js/admin.js:3058
 #, js-format
 msgid "Style “%s” deleted."
 msgstr "Style « %s » supprimé."
 
-#: assets/js/admin.js:1152
+#: assets/js/admin.js:3063
 msgid "Failed to delete style. Please try again."
 msgstr "Échec de la suppression du style. Veuillez réessayer."
 
 #. translators: %s: paragraph style name.
-#: assets/js/editor.js:323
+#: assets/js/editor.js:326
 #, js-format
 msgid "“%s” is updated. All text that uses this style changed."
 msgstr "« %s » est mis à jour. Tout le texte qui utilise ce style a changé."
 
 #. translators: 1: paragraph style name, 2: the reason from the server, a full sentence.
-#: assets/js/editor.js:356
+#: assets/js/editor.js:359
 #, js-format
 msgid "“%1$s” did not change. %2$s Your changes stay."
 msgstr "« %1$s » n’a pas changé. %2$s Vos modifications sont conservées."
 
-#: assets/js/editor.js:358
+#: assets/js/editor.js:361
 msgid "The server did not answer."
 msgstr "Le serveur n’a pas répondu."
 
-#: assets/js/editor.js:384
+#. translators: %s: paragraph style name.
+#: assets/js/editor.js:387
 #, js-format
 msgid "Update “%s” on all pages? The style changes to match this block. All text and blocks that use the style change. You cannot undo this."
 msgstr "Mettre à jour « %s » sur toutes les pages ? Le style change pour correspondre à ce bloc. Tous les textes et blocs qui utilisent ce style changent. Cette action est irréversible."
 
-#: assets/js/editor.js:386
+#. translators: %s: paragraph style name.
+#: assets/js/editor.js:388
 #, js-format
 msgid "Update “%s” on all pages? The style changes to match this text. All text and blocks that use the style change. You cannot undo this."
 msgstr "Mettre à jour « %s » sur toutes les pages ? Le style change pour correspondre à ce texte. Tous les textes et blocs qui utilisent ce style changent. Cette action est irréversible."
 
-#: assets/js/editor.js:407
+#: assets/js/editor.js:425
 msgid "Yes, Update Style"
 msgstr "Oui, mettre à jour le style"
 
-#: assets/js/editor.js:370
+#: assets/js/editor.js:1242
+#: assets/js/editor.js:1594
 msgid "Select a style…"
 msgstr "Sélectionner un style…"
 
-#: assets/js/editor.js:1138
+#: assets/js/editor.js:1468
 msgid "This block is different from the style."
 msgstr "Ce bloc diffère du style."
 
-#: assets/js/editor.js:1139
+#: assets/js/editor.js:1469
 msgid "This text is different from the style."
 msgstr "Ce texte diffère du style."
 
-#: assets/js/editor.js:1145
-#: assets/js/editor.js:2167
+#: assets/js/editor.js:2533
 msgid "To change this style on all pages, change this block. Then click “Update Style”."
 msgstr "Pour modifier ce style sur toutes les pages, modifiez ce bloc. Cliquez ensuite sur « Mettre à jour le style »."
 
-#: assets/js/editor.js:529
-#: assets/js/editor.js:596
-#: assets/js/editor.js:610
-#: assets/js/editor.js:1247
+#: assets/js/editor.js:1477
+#: assets/js/editor.js:1578
+#: assets/js/editor.js:1592
+#: assets/js/editor.js:2546
 msgid "Paragraph Style"
 msgstr "Style de paragraphe"
 
 #. translators: %s: paragraph style name.
-#: assets/js/editor.js:1476
+#: assets/js/editor.js:1492
 #, js-format
 msgid "Editing the style “%s”. Changes apply to all pages when you save."
 msgstr "Modification du style « %s ». Les modifications s’appliquent à toutes les pages quand vous enregistrez."
 
-#: assets/js/editor.js:1162
-#: assets/js/editor.js:2162
+#: assets/js/editor.js:1498
+#: assets/js/editor.js:2528
 msgid "Only an administrator can change this style."
 msgstr "Seul un administrateur peut modifier ce style."
 
-#: assets/js/editor.js:542
-#: assets/js/editor.js:605
-#: assets/js/editor.js:1264
+#: assets/js/editor.js:1508
+#: assets/js/editor.js:1587
+#: assets/js/editor.js:2569
 msgid "Browse styles…"
 msgstr "Parcourir les styles…"
 
-#: assets/js/editor.js:1498
+#: assets/js/editor.js:1514
 msgid "Edit Style"
 msgstr "Modifier le style"
 
-#: assets/js/editor.js:1506
+#: assets/js/editor.js:1522
 msgid "Save Style…"
 msgstr "Enregistrer le style…"
 
-#: assets/js/editor.js:1178
-#: assets/js/editor.js:2208
+#: assets/js/editor.js:2574
 msgid "Update Style…"
 msgstr "Mettre à jour le style…"
 
-#: assets/js/editor.js:1183
+#: assets/js/editor.js:1533
 msgid "Save as New Style…"
 msgstr "Enregistrer comme nouveau style…"
 
-#: assets/js/editor.js:560
-#: assets/js/editor.js:1088
-#: assets/js/editor.js:1269
+#: assets/js/editor.js:1539
+#: assets/js/editor.js:2086
+#: assets/js/editor.js:2579
 msgid "Detach Style"
 msgstr "Détacher le style"
 
-#: assets/js/editor.js:565
+#: assets/js/editor.js:1544
 msgid "New style name…"
 msgstr "Nom du nouveau style…"
 
-#: assets/js/editor.js:622
+#: assets/js/editor.js:1607
 msgid "Save Current Settings as Style"
 msgstr "Enregistrer les réglages actuels comme style"
 
-#: assets/js/editor.js:625
+#: assets/js/editor.js:1610
 msgid "Style name…"
 msgstr "Nom du style…"
 
-#: assets/js/editor.js:637
+#: assets/js/editor.js:1622
 msgid "Saving…"
 msgstr "Enregistrement…"
 
 #. translators: %d: number of matching styles
-#: assets/js/editor.js:884
+#: assets/js/editor.js:1870
 #, js-format
 msgid "%d style matches."
 msgid_plural "%d styles match."
 msgstr[0] "%d style correspond."
 msgstr[1] "%d styles correspondent."
 
-#: assets/js/editor.js:1020
+#: assets/js/editor.js:2018
 msgid "No paragraph styles saved yet. Set up the typography you want, and then click “Save Current Settings as Style” in the Paragraph Style panel."
 msgstr "Aucun style de paragraphe enregistré pour le moment. Réglez la typographie souhaitée, puis cliquez sur « Enregistrer les réglages actuels comme style » dans le panneau Style de paragraphe."
 
-#: assets/js/editor.js:1999
+#: assets/js/editor.js:2015
 msgid "No paragraph styles saved yet. Ask an administrator to add one."
 msgstr "Aucun style de paragraphe enregistré pour le moment. Demandez à un administrateur d’en ajouter un."
 
 #. translators: %s: search text
-#: assets/js/editor.js:1023
+#: assets/js/editor.js:2021
 #, js-format
 msgid "No styles match “%s”."
 msgstr "Aucun style ne correspond à « %s »."
 
-#: assets/js/editor.js:1030
+#: includes/class-typost-ps-transfer.php:69
+#: assets/js/editor.js:2028
 msgid "Paragraph styles"
 msgstr "Styles de paragraphe"
 
-#: assets/js/editor.js:1043
+#: assets/js/editor.js:2041
 msgid "Applies to the selected text."
 msgstr "S’applique au texte sélectionné."
 
-#: assets/js/editor.js:1044
+#: assets/js/editor.js:2042
 msgid "Applies to the whole block."
 msgstr "S’applique à tout le bloc."
 
-#: assets/js/editor.js:1048
+#: assets/js/editor.js:2046
 msgid "Search styles"
 msgstr "Rechercher des styles"
 
-#: assets/js/editor.js:1052
+#: assets/js/editor.js:2050
 msgid "Style or font name"
 msgstr "Nom du style ou de la police"
 
-#: assets/js/editor.js:1056
+#: assets/js/editor.js:2054
 msgid "Group by"
 msgstr "Grouper par"
 
-#: includes/admin-tab.php:113
-#: paragraph-styles.php:1610
-#: assets/js/editor.js:1059
+#: includes/admin-tab.php:152
+#: paragraph-styles.php:3877
+#: assets/js/editor.js:2057
 msgid "None"
 msgstr "Aucun"
 
-#: includes/admin-tab.php:122
-#: assets/js/editor.js:1060
+#: includes/admin-tab.php:161
+#: assets/js/editor.js:2058
 msgid "Font family"
 msgstr "Famille de police"
 
-#: assets/js/editor.js:1061
+#: assets/js/editor.js:2059
 msgid "Size mode"
 msgstr "Mode de taille"
 
-#: assets/js/editor.js:1066
-#: assets/js/lib/ps-utils.js:1531
+#: assets/js/editor.js:2064
+#: assets/js/lib/ps-utils.js:4214
 msgid "Recently used"
 msgstr "Utilisés récemment"
 
 #. translators: %d: number of styles the button reveals
-#: assets/js/editor.js:1079
+#: assets/js/editor.js:2077
 #, js-format
 msgid "Show %d more style"
 msgid_plural "Show %d more styles"
@@ -444,325 +456,332 @@ msgstr[0] "Afficher %d style de plus"
 msgstr[1] "Afficher %d styles de plus"
 
 #. translators: %s: comma-separated list of block settings, for example "font weight, line height".
-#: assets/js/editor.js:2158
+#: assets/js/editor.js:2524
 #, js-format
 msgid "This block has its own settings: %s."
 msgstr "Ce bloc a ses propres réglages : %s."
 
 #. translators: %s: comma-separated list of block settings, for example "font, font size".
-#: assets/js/editor.js:2172
+#: assets/js/editor.js:2538
 #, js-format
 msgid "“Update Style” does not copy these settings: %s. They stay on the block."
 msgstr "« Mettre à jour le style » ne copie pas ces réglages : %s. Ils restent sur le bloc."
 
 #. translators: 1: smallest font size, 2: largest font size.
-#: assets/js/lib/ps-utils.js:892
+#: assets/js/lib/ps-utils.js:3044
 #, js-format
 msgid "Fluid %1$s–%2$s"
 msgstr "Fluide %1$s–%2$s"
 
 #. translators: %s: maximum font size in pixels.
-#: assets/js/lib/ps-utils.js:900
+#: assets/js/lib/ps-utils.js:3052
 #, js-format
 msgid "Fit ≤ %spx"
 msgstr "Ajusté ≤ %spx"
 
-#: assets/js/lib/ps-utils.js:901
+#: assets/js/lib/ps-utils.js:3053
 msgid "Fit"
 msgstr "Ajusté"
 
-#: assets/js/lib/ps-utils.js:1533
+#: assets/js/lib/ps-utils.js:4216
 msgid "Other styles"
 msgstr "Autres styles"
 
-#: assets/js/lib/ps-utils.js:1566
+#: assets/js/lib/ps-utils.js:4249
 msgid "No font set"
 msgstr "Aucune police définie"
 
-#: assets/js/lib/ps-utils.js:1577
+#: assets/js/lib/ps-utils.js:4260
 msgid "Fixed size"
 msgstr "Taille fixe"
 
-#: assets/js/lib/ps-utils.js:1578
+#: assets/js/lib/ps-utils.js:4261
 msgid "Responsive"
 msgstr "Adaptative"
 
-#: includes/admin-tab.php:159
-#: assets/js/lib/ps-utils.js:1579
+#: includes/admin-tab.php:203
+#: assets/js/lib/ps-utils.js:4262
 msgid "Fit to width"
 msgstr "Ajusté à la largeur"
 
-#: assets/js/lib/ps-utils.js:1580
+#: assets/js/lib/ps-utils.js:4263
 msgid "Inherited size"
 msgstr "Taille héritée"
 
-#: paragraph-styles.php:1733
+#: paragraph-styles.php:4141
 msgid "First Letter Hang:"
 msgstr "Débord de la première lettre :"
 
-#: assets/js/editor.js:1017
+#: assets/js/editor.js:2012
 msgid "Select the text to style first. A style applies to a whole block only in Paragraph and Heading blocks."
 msgstr "Sélectionnez d’abord le texte à styliser. Un style ne s’applique à un bloc entier que dans les blocs Paragraphe et Titre."
 
-#: assets/js/editor.js:1253
+#: assets/js/editor.js:2554
 msgid "Missing style"
 msgstr "Style introuvable"
 
-#: assets/js/editor.js:1257
+#: assets/js/editor.js:2557
 msgid "The style applies to the whole block. The block’s own settings override it."
 msgstr "Le style s’applique à tout le bloc. Les réglages propres du bloc l’emportent sur lui."
 
-#: paragraph-styles.php:1778
+#: includes/admin-tab.php:309
+#: paragraph-styles.php:4459
 msgid "Normal"
 msgstr "Normal"
 
-#: paragraph-styles.php:1779
+#: paragraph-styles.php:4460
 msgid "All Caps"
 msgstr "Tout en capitales"
 
-#: paragraph-styles.php:1780
+#: paragraph-styles.php:4461
 msgid "Lowercase"
 msgstr "Minuscules"
 
-#: paragraph-styles.php:1781
+#: paragraph-styles.php:4462
 msgid "Title Case"
 msgstr "Majuscule à chaque mot"
 
-#: paragraph-styles.php:1782
+#: paragraph-styles.php:4463
 msgid "Small Caps"
 msgstr "Petites capitales"
 
-#: paragraph-styles.php:1783
+#: paragraph-styles.php:4464
 msgid "All Small Caps"
 msgstr "Tout en petites capitales"
 
 #. translators: %s: case setting, such as "Small Caps"
-#: paragraph-styles.php:1690
+#: paragraph-styles.php:4066
 #, php-format
 msgid "%s (no fake small caps)"
 msgstr "%s (sans fausses petites capitales)"
 
-#: paragraph-styles.php:1736
+#: paragraph-styles.php:4144
 msgid "Case:"
 msgstr "Casse :"
 
-#: includes/admin-tab.php:119
+#: includes/admin-tab.php:158
 msgid "Font"
 msgstr "Police"
 
-#: includes/admin-tab.php:124
+#: includes/admin-tab.php:163
 msgid "Default (theme font)"
 msgstr "Par défaut (police du thème)"
 
-#: includes/admin-tab.php:131
+#: includes/admin-tab.php:171
 msgid "Weight"
 msgstr "Graisse"
 
-#: includes/admin-tab.php:140
+#: includes/admin-tab.php:182
 msgid "Font style"
 msgstr "Style de police"
 
-#: includes/admin-tab.php:152
+#: includes/admin-tab.php:196
 msgid "Size"
 msgstr "Taille"
 
-#: includes/admin-tab.php:154
+#: includes/admin-tab.php:198
 msgid "Font size"
 msgstr "Taille de police"
 
-#: includes/admin-tab.php:157
+#: includes/admin-tab.php:201
 msgid "Fixed"
 msgstr "Fixe"
 
-#: includes/admin-tab.php:158
+#: includes/admin-tab.php:202
 msgid "Responsive (fluid)"
 msgstr "Adaptatif (fluide)"
 
-#: includes/admin-tab.php:164
+#: includes/admin-tab.php:208
 msgid "Size (px)"
 msgstr "Taille (px)"
 
-#: includes/admin-tab.php:170
+#: includes/admin-tab.php:214
 msgid "Mobile (px)"
 msgstr "Mobile (px)"
 
-#: includes/admin-tab.php:174
+#: includes/admin-tab.php:218
 msgid "Intermediate (px)"
 msgstr "Intermédiaire (px)"
 
-#: includes/admin-tab.php:178
+#: includes/admin-tab.php:222
 msgid "Large (px)"
 msgstr "Grand écran (px)"
 
-#: includes/admin-tab.php:182
+#: includes/admin-tab.php:226
 msgid "Fit to width sizes each line to fill the block. The three sizes above are the fallback for browsers without container queries, and for text styled inline."
 msgstr "L'ajustement à la largeur dimensionne chaque ligne pour remplir le bloc. Les trois tailles ci-dessus servent de repli pour les navigateurs sans requêtes de conteneur et pour le texte stylé en ligne."
 
-#: includes/admin-tab.php:185
+#: includes/admin-tab.php:229
 msgid "Maximum size (px, 0 = no limit)"
 msgstr "Taille maximale (px, 0 = sans limite)"
 
-#: includes/admin-tab.php:192
+#: includes/admin-tab.php:236
 msgid "Spacing"
 msgstr "Espacement"
 
-#: includes/admin-tab.php:195
+#: includes/admin-tab.php:239
 msgid "Letter spacing (1/1000 em)"
 msgstr "Interlettrage (1/1000 em)"
 
-#: includes/admin-tab.php:199
+#: includes/admin-tab.php:243
 msgid "Line height (0 = default)"
 msgstr "Hauteur de ligne (0 = par défaut)"
 
-#: includes/admin-tab.php:203
+#: includes/admin-tab.php:247
 msgid "First letter hang (em, 0–1)"
 msgstr "Débord de la première lettre (em, 0–1)"
 
-#: includes/admin-tab.php:210
-#: includes/admin-tab.php:213
+#: includes/admin-tab.php:254
+#: includes/admin-tab.php:257
 msgid "Case"
 msgstr "Casse"
 
-#: includes/admin-tab.php:223
+#: includes/admin-tab.php:267
 msgid "Allow fake small caps when the font has none"
 msgstr "Autoriser les fausses petites capitales quand la police n'en a pas"
 
-#: includes/admin-tab.php:229
-#: assets/js/editor.js:490
+#: includes/admin-tab.php:502
+#: assets/js/editor.js:508
 msgid "OpenType features"
 msgstr "Fonctionnalités OpenType"
 
-#: includes/admin-tab.php:254
+#: includes/admin-tab.php:527
 msgid "Variable font axes"
 msgstr "Axes de police variable"
 
-#: includes/admin-tab.php:256
+#: includes/admin-tab.php:529
 msgid "Axis settings"
 msgstr "Réglages des axes"
 
 #. translators: %s: example of font variation settings, such as "wght" 650, "wdth" 80
-#: includes/admin-tab.php:261
+#: includes/admin-tab.php:534
 #, php-format
 msgid "Four-letter axis tags in quotes, each followed by a number, separated by commas. Example: %s. Leave empty for none."
 msgstr "Balises d'axe de quatre lettres entre guillemets, chacune suivie d'un nombre, séparées par des virgules. Exemple : %s. Laissez vide pour aucun axe."
 
-#: paragraph-styles.php:1730
+#: paragraph-styles.php:4138
 msgid "Axes:"
 msgstr "Axes :"
 
-#: assets/js/admin.js:493
+#: assets/js/admin.js:1141
 msgid "Enter a name for the style."
 msgstr "Saisissez un nom pour le style."
 
-#: assets/js/admin.js:496
+#: assets/js/admin.js:1144
 msgid "Enter a size greater than 0."
 msgstr "Saisissez une taille supérieure à 0."
 
-#: assets/js/admin.js:1135
+#: assets/js/admin.js:1153
 msgid "Enter a size greater than 0 and up to 1000000."
 msgstr "Saisissez une taille supérieure à 0 et jusqu’à 1000000."
 
-#: assets/js/admin.js:1150
+#: assets/js/admin.js:1183
 msgid "Enter a value from -10000 to 10000."
 msgstr "Saisissez une valeur de -10000 à 10000."
 
-#: assets/js/admin.js:503
+#: assets/js/admin.js:1160
 msgid "Enter all three sizes, each greater than 0."
 msgstr "Saisissez les trois tailles, chacune supérieure à 0."
 
-#: assets/js/admin.js:512
+#: assets/js/admin.js:1242
 msgid "Each axis setting needs a four-letter tag in quotes and a number, such as \"wght\" 650."
 msgstr "Chaque réglage d'axe demande une balise de quatre lettres entre guillemets et un nombre, comme \"wght\" 650."
 
 #. translators: %s: style name
-#: assets/js/admin.js:1009
+#: assets/js/admin.js:2770
 #, js-format
 msgid "Style “%s” saved."
 msgstr "Style « %s » enregistré."
 
-#: includes/admin-tab.php:111
+#: includes/admin-tab.php:150
 msgid "Based on"
 msgstr "Basé sur"
 
-#: includes/admin-tab.php:115
+#: includes/admin-tab.php:154
 msgid "The style uses the chosen style’s value for every setting it does not set itself, and follows later changes to it. Settings that match the chosen style become inherited. None keeps the current look as the style’s own settings."
 msgstr "Le style reprend la valeur du style choisi pour chaque réglage qu’il ne définit pas lui-même, et suit ses modifications ultérieures. Les réglages identiques au style choisi deviennent hérités. Aucun conserve l’apparence actuelle comme réglages propres du style."
 
-#: includes/admin-tab.php:279
+#: includes/admin-tab.php:590
 msgid "Reset to Base"
 msgstr "Rétablir la base"
 
-#: paragraph-styles.php:1704
+#: paragraph-styles.php:4107
 msgid "Override"
 msgstr "Remplacement"
 
-#: paragraph-styles.php:1707
+#: paragraph-styles.php:4110
 msgid "Inherited"
 msgstr "Hérité"
 
-#: paragraph-styles.php:1720
-#: assets/js/admin.js:309
+#: paragraph-styles.php:4128
+#: paragraph-styles.php:4665
+#: paragraph-styles.php:4695
+#: assets/js/admin.js:818
+#: assets/js/admin.js:1740
+#: assets/js/admin.js:2137
 msgid "A deleted style"
 msgstr "Un style supprimé"
 
-#: paragraph-styles.php:1721
+#: paragraph-styles.php:4129
 msgid "Based on:"
 msgstr "Basé sur :"
 
-#: paragraph-styles.php:2467
+#: paragraph-styles.php:3192
+#: paragraph-styles.php:3280
+#: paragraph-styles.php:5664
 msgid "The style to base this style on does not exist."
 msgstr "Le style sur lequel baser ce style n’existe pas."
 
-#: paragraph-styles.php:2470
+#: paragraph-styles.php:5667
 msgid "A style cannot be based on itself or on a style that is based on it."
 msgstr "Un style ne peut pas être basé sur lui-même ni sur un style basé sur lui."
 
 #. translators: %d: largest number of styles in a Based On chain
-#: paragraph-styles.php:2507
+#: paragraph-styles.php:5704
 #, php-format
 msgid "A chain of Based On styles can hold at most %d styles."
 msgstr "Une chaîne de styles « Basé sur » peut contenir au plus %d styles."
 
 #. translators: 1: the chosen font weight, for example 700; 2: the weight of the font that the page shows instead, for example 400
-#: assets/js/admin.js:364
+#: assets/js/admin.js:368
 #, js-format
 msgid "This font has no %1$s weight. The page shows its nearest weight, %2$s."
 msgstr "Cette police n’a pas de graisse %1$s. La page affiche sa graisse la plus proche, %2$s."
 
-#: assets/js/admin.js:422
+#: assets/js/admin.js:426
 msgid "This font has no italic face. The page shows the upright face."
 msgstr "Cette police n’a pas de variante italique. La page affiche la variante droite."
 
-#: assets/js/admin.js:423
+#: assets/js/admin.js:427
 msgid "While Boldguard is on, a font with no italic face shows the upright face."
 msgstr "Tant que Boldguard est activé, une police sans variante italique affiche la variante droite."
 
 #. translators: %s: style name
-#: assets/js/admin.js:1003
+#: assets/js/admin.js:2764
 #, js-format
 msgid "Style “%s” saved. It now inherits from the style it is based on."
 msgstr "Style « %s » enregistré. Il hérite désormais du style sur lequel il est basé."
 
 #. translators: %s: style name
-#: assets/js/admin.js:1006
+#: assets/js/admin.js:2767
 #, js-format
 msgid "Style “%s” saved. It is no longer based on another style."
 msgstr "Style « %s » enregistré. Il n’est plus basé sur un autre style."
 
 #. translators: %s: style name
-#: assets/js/admin.js:1160
+#: assets/js/admin.js:2939
 #, js-format
 msgid "The changes in this form are not saved, and Reset to Base discards them. Remove every setting “%s” sets itself, so it uses all values of the style it is based on?"
 msgstr "Les modifications de ce formulaire ne sont pas enregistrées, et « Rétablir la base » les abandonne. Supprimer tous les réglages que « %s » définit lui-même, afin qu’il utilise toutes les valeurs du style sur lequel il est basé ?"
 
 #. translators: %s: style name
-#: assets/js/admin.js:1163
+#: assets/js/admin.js:2942
 #, js-format
 msgid "Remove every setting “%s” sets itself, so it uses all values of the style it is based on?"
 msgstr "Supprimer tous les réglages que « %s » définit lui-même, afin qu’il utilise toutes les valeurs du style sur lequel il est basé ?"
 
 #. translators: %s: style name
-#: assets/js/admin.js:1083
+#: assets/js/admin.js:2966
 #, js-format
 msgid "Style “%s” reset to the style it is based on."
 msgstr "Style « %s » rétabli sur le style sur lequel il est basé."
@@ -774,185 +793,191 @@ msgid "“%1$s” is added too, because “%2$s” is based on it."
 msgstr "« %1$s » est aussi ajouté, car « %2$s » est basé sur ce style."
 
 #. translators: 1: name of the style added to the export, 2: name of the style based on it
-#: includes/class-typost-ps-transfer.php:148
+#: includes/class-typost-ps-transfer.php:164
 #, php-format
 msgid "“%1$s” was added because “%2$s” is based on it."
 msgstr "« %1$s » a été ajouté, car « %2$s » est basé sur ce style."
 
-#: includes/class-typost-ps-transfer.php:229
+#: includes/class-typost-ps-transfer.php:513
 msgid "The paragraph styles in this file cannot be read. Nothing was saved."
 msgstr "Les styles de paragraphe de ce fichier ne peuvent pas être lus. Rien n’a été enregistré."
 
-#. translators: 1: style name, 2: why its Based On chain is rejected
-#: includes/class-typost-ps-transfer.php:274
-#: includes/class-typost-ps-transfer.php:808
+#. translators: 1: style name, 2: why it cannot be imported
+#: includes/class-typost-ps-transfer.php:575
+#: includes/class-typost-ps-transfer.php:635
+#: includes/class-typost-ps-transfer.php:1444
 #, php-format
 msgid "“%1$s”: %2$s Nothing was saved."
 msgstr "« %1$s » : %2$s Rien n’a été enregistré."
 
-#: includes/class-typost-ps-transfer.php:519
+#: includes/class-typost-ps-transfer.php:1004
 msgid "There is no style with this name to overwrite."
 msgstr "Il n’existe aucun style portant ce nom à remplacer."
 
-#: includes/class-typost-ps-transfer.php:522
+#: includes/class-typost-ps-transfer.php:1007
 msgid "Another style in the file already overwrites this style."
 msgstr "Un autre style du fichier remplace déjà ce style."
 
 #. translators: %s: style name
-#: includes/class-typost-ps-transfer.php:536
+#: includes/class-typost-ps-transfer.php:1021
 #, php-format
 msgid "A style named “%s” already exists. Skip this style, add it with a new name, or overwrite the style on this site."
 msgstr "Un style nommé « %s » existe déjà. Ignorez ce style, ajoutez-le sous un nouveau nom, ou remplacez le style de ce site."
 
-#: includes/class-typost-ps-transfer.php:541
+#: includes/class-typost-ps-transfer.php:1026
 msgid "The choice for this style is not valid."
 msgstr "Le choix pour ce style n’est pas valide."
 
 #. translators: 1: imported style name, 2: name of the style on this site it is based on
-#: includes/class-typost-ps-transfer.php:616
+#: includes/class-typost-ps-transfer.php:1195
 #, php-format
 msgid "“%1$s” is based on “%2$s” on this site, which is not the same as in the file, so “%1$s” looks different from the file."
 msgstr "« %1$s » est basé sur le style « %2$s » de ce site, qui n’est pas identique à celui du fichier : « %1$s » aura donc un aspect différent de celui du fichier."
 
 #. translators: 1: style name, 2: list of OpenType feature codes, 3: font name
-#: includes/class-typost-ps-transfer.php:650
+#: includes/class-typost-ps-transfer.php:1286
 #, php-format
 msgid "“%1$s” uses OpenType features that are hidden for %3$s in Feature Visibility, so the font may not have them: %2$s."
 msgstr "« %1$s » utilise des fonctionnalités OpenType masquées pour %3$s dans Visibilité des fonctionnalités, la police ne les possède donc peut-être pas : %2$s."
 
 #. translators: 1: style name, 2: list of variable font axis tags, 3: font name
-#: includes/class-typost-ps-transfer.php:664
+#: includes/class-typost-ps-transfer.php:1300
 #, php-format
 msgid "“%1$s” sets variable font axes that are not defined for %3$s, so the font may not have them: %2$s."
 msgstr "« %1$s » définit des axes de police variable qui ne sont pas définis pour %3$s, la police ne les possède donc peut-être pas : %2$s."
 
-#: paragraph-styles.php:1924
+#. translators: %s: a length in em
+#: paragraph-styles.php:3991
+#: paragraph-styles.php:3993
 msgid "Word Spacing:"
 msgstr "Espacement des mots :"
 
 #. translators: 1: alignment, such as "Justify"; 2: last line alignment, such as "Center"
-#: paragraph-styles.php:1934
+#: paragraph-styles.php:4001
 #, php-format
 msgid "%1$s (last line: %2$s)"
 msgstr "%1$s (dernière ligne : %2$s)"
 
-#: paragraph-styles.php:2017
+#: paragraph-styles.php:4147
 msgid "Alignment:"
 msgstr "Alignement :"
 
-#: paragraph-styles.php:2020
+#: paragraph-styles.php:4150
 msgid "Line Breaking:"
 msgstr "Coupure des lignes :"
 
-#: paragraph-styles.php:2079
+#: paragraph-styles.php:4476
 msgid "Start"
 msgstr "Début"
 
-#: paragraph-styles.php:2080
+#: paragraph-styles.php:4477
 msgid "Center"
 msgstr "Centre"
 
-#: paragraph-styles.php:2081
+#: paragraph-styles.php:4478
 msgid "End"
 msgstr "Fin"
 
-#: paragraph-styles.php:2082
+#: paragraph-styles.php:4479
 msgid "Justify"
 msgstr "Justifié"
 
-#: paragraph-styles.php:2093
+#: paragraph-styles.php:4526
 msgid "Balance lines"
 msgstr "Équilibrer les lignes"
 
-#: paragraph-styles.php:2094
+#: paragraph-styles.php:4527
 msgid "Avoid short last lines"
 msgstr "Éviter les dernières lignes courtes"
 
-#: includes/admin-tab.php:243
+#: includes/admin-tab.php:278
 msgid "Alignment and line breaking"
 msgstr "Alignement et coupure des lignes"
 
-#: includes/admin-tab.php:244
+#: includes/admin-tab.php:279
 msgid "Fit to width sets the width of each line itself, so a Fit to width style does not use alignment, word spacing or line breaking."
 msgstr "L’ajustement à la largeur fixe lui-même la largeur de chaque ligne : un style ajusté à la largeur n’utilise donc ni l’alignement, ni l’espacement des mots, ni la coupure des lignes."
 
-#: includes/admin-tab.php:247
+#: includes/admin-tab.php:282
 msgid "Alignment"
 msgstr "Alignement"
 
-#: includes/admin-tab.php:254
+#: includes/admin-tab.php:289
 msgid "Start and End follow the text direction. A block’s own alignment setting overrides this."
 msgstr "Début et Fin suivent le sens du texte. Le réglage d’alignement propre à un bloc a la priorité."
 
-#: includes/admin-tab.php:257
+#: includes/admin-tab.php:292
 msgid "Last line"
 msgstr "Dernière ligne"
 
-#: includes/admin-tab.php:265
+#: includes/admin-tab.php:300
 msgid "Justified text has uneven gaps between words, which makes it harder to read for some people, including many people with dyslexia. Consider turning on hyphenation, which makes the gaps smaller."
 msgstr "Le texte justifié a des espaces inégaux entre les mots, ce qui le rend plus difficile à lire pour certaines personnes, dont beaucoup de personnes dyslexiques. Pensez à activer la césure, qui réduit ces espaces."
 
-#: includes/admin-tab.php:268
+#: includes/admin-tab.php:303
 msgid "Word spacing (1/1000 em)"
 msgstr "Espacement des mots (1/1000 em)"
 
-#: includes/admin-tab.php:272
+#: includes/admin-tab.php:307
 msgid "Line breaking"
 msgstr "Coupure des lignes"
 
-#: includes/admin-tab.php:279
+#: includes/admin-tab.php:314
 msgid "Balance lines gives the lines of a short heading similar lengths. Avoid short last lines suits body text. A browser that does not support the choice uses normal line breaks."
 msgstr "Équilibrer les lignes donne des longueurs proches aux lignes d’un titre court. Éviter les dernières lignes courtes convient au texte courant. Un navigateur qui ne prend pas en charge ce choix coupe les lignes normalement."
 
-#: includes/class-typost-ps-grep.php:121
+#: includes/class-typost-ps-grep.php:124
 msgid "Acronyms (NASA)"
 msgstr "Acronymes (NASA)"
 
-#: includes/class-typost-ps-grep.php:122
+#: includes/class-typost-ps-grep.php:125
 msgid "Fractions (1/2, not dates)"
 msgstr "Fractions (1/2, pas les dates)"
 
-#: includes/class-typost-ps-grep.php:123
+#: includes/class-typost-ps-grep.php:126
 msgid "Ordinals (the “st” in 1st)"
 msgstr "Ordinaux (le « er » de 1er)"
 
-#: includes/class-typost-ps-grep.php:124
+#: includes/class-typost-ps-grep.php:127
 msgid "Numbers"
 msgstr "Nombres"
 
-#: includes/class-typost-ps-grep.php:125
+#: includes/class-typost-ps-grep.php:128
 msgid "Ampersand (&)"
 msgstr "Esperluette (&)"
 
-#: includes/class-typost-ps-grep.php:126
+#: includes/class-typost-ps-grep.php:129
 msgid "Custom pattern"
 msgstr "Motif personnalisé"
 
-#: includes/class-typost-ps-grep.php:170
-#: assets/js/admin.js:1282
+#: includes/class-typost-ps-grep.php:173
+#: assets/js/admin.js:1962
 msgid "Enter a pattern."
 msgstr "Saisissez un motif."
 
-#: includes/class-typost-ps-grep.php:173
+#: includes/class-typost-ps-grep.php:176
 msgid "The pattern is not valid UTF-8 text."
 msgstr "Le motif n’est pas un texte UTF-8 valide."
 
-#: includes/class-typost-ps-grep.php:178
-#: assets/js/admin.js:1286
-#, php-format
+#. translators: %d: the most characters a pattern can have
+#: includes/class-typost-ps-grep.php:181
+#: assets/js/admin.js:1966
+#, php-format,js-format
 msgid "The pattern is too long. Use %d characters or fewer."
 msgstr "Le motif est trop long. Utilisez %d caractères au maximum."
 
-#: includes/class-typost-ps-grep.php:181
+#: includes/class-typost-ps-grep.php:184
 msgid "The pattern contains a control character, such as a tab or a line break. Use \\t or \\n instead."
 msgstr "Le motif contient un caractère de contrôle, comme une tabulation ou un saut de ligne. Utilisez \\t ou \\n à la place."
 
-#: includes/class-typost-ps-grep.php:187
+#. translators: %s: the part of the pattern that is not supported, for example "(?>"
+#: includes/class-typost-ps-grep.php:190
 #, php-format
 msgid "The pattern uses “%s”, which GREP styles do not support. Patterns must work the same in PHP and in the browser."
 msgstr "Le motif utilise « %s », que les styles GREP ne prennent pas en charge. Les motifs doivent fonctionner de la même façon en PHP et dans le navigateur."
 
-#: includes/class-typost-ps-grep.php:193
+#. translators: %s: the regular expression engine's error message (in English)
+#: includes/class-typost-ps-grep.php:196
 #, php-format
 msgid "The pattern is not valid: %s"
 msgstr "Le motif n’est pas valide : %s"
@@ -961,74 +986,79 @@ msgstr "Le motif n’est pas valide : %s"
 msgid "The regular expression engine gave no details."
 msgstr "Le moteur d’expressions régulières n’a donné aucun détail."
 
-#: includes/class-typost-ps-grep.php:197
+#: includes/class-typost-ps-grep.php:200
 msgid "The pattern takes too long on some text, so it would be turned off. Make it simpler, for example without a repeated group inside a repeated group."
 msgstr "Le motif prend trop de temps sur certains textes : il serait désactivé. Simplifiez-le, par exemple sans groupe répété à l’intérieur d’un groupe répété."
 
-#: includes/class-typost-ps-grep.php:468
+#: includes/class-typost-ps-grep.php:485
 msgid "(after a lookahead or lookbehind)"
 msgstr "(après une assertion avant ou arrière)"
 
-#: includes/class-typost-ps-grep.php:617
+#: includes/class-typost-ps-grep.php:634
 msgid "GREP styles must be a list of rules."
 msgstr "Les styles GREP doivent être une liste de règles."
 
-#: includes/class-typost-ps-grep.php:622
+#. translators: %d: the most GREP rules a style can have
+#: includes/class-typost-ps-grep.php:639
 #, php-format
 msgid "A style can have %d GREP rules at most."
 msgstr "Un style peut avoir au maximum %d règles GREP."
 
-#: includes/class-typost-ps-grep.php:644
+#: includes/class-typost-ps-grep.php:661
 msgid "A GREP rule is not valid."
 msgstr "Une règle GREP n’est pas valide."
 
-#: includes/class-typost-ps-grep.php:648
-#: assets/js/admin.js:1278
+#: includes/class-typost-ps-grep.php:665
+#: assets/js/admin.js:1958
 msgid "Choose a pattern for each GREP rule."
 msgstr "Choisissez un motif pour chaque règle GREP."
 
-#: includes/class-typost-ps-grep.php:653
-#: assets/js/admin.js:1296
+#: includes/class-typost-ps-grep.php:670
+#: assets/js/admin.js:1976
 msgid "Choose a style for each GREP rule."
 msgstr "Choisissez un style pour chaque règle GREP."
 
-#: includes/class-typost-ps-grep.php:656
+#: includes/class-typost-ps-grep.php:673
 msgid "A GREP rule cannot apply the style it belongs to. Choose another style."
 msgstr "Une règle GREP ne peut pas appliquer le style auquel elle appartient. Choisissez un autre style."
 
-#: includes/class-typost-ps-grep.php:666
+#: includes/class-typost-ps-grep.php:683
 msgid "Only administrators can add or change a custom GREP pattern. Choose a built-in pattern."
 msgstr "Seuls les administrateurs peuvent ajouter ou modifier un motif GREP personnalisé. Choisissez un motif intégré."
 
-#: paragraph-styles.php:2653
-#: includes/class-typost-ps-transfer.php:448
+#. translators: %s: a regular expression
+#: includes/class-typost-ps-transfer.php:724
+#: paragraph-styles.php:4660
 #, php-format
 msgid "Custom (%s)"
 msgstr "Personnalisé (%s)"
 
-#: paragraph-styles.php:2458
-#: includes/class-typost-ps-transfer.php:460
+#. translators: 1: a rule, such as a GREP pattern or a nested rule, 2: the style it applies
+#: includes/class-typost-ps-transfer.php:736
+#: includes/class-typost-ps-transfer.php:742
+#: paragraph-styles.php:4165
+#: paragraph-styles.php:4175
 #, php-format
 msgid "%1$s → %2$s"
 msgstr "%1$s → %2$s"
 
-#: paragraph-styles.php:2461
+#: paragraph-styles.php:4168
 msgid "GREP styles:"
 msgstr "Styles GREP :"
 
-#: includes/admin-tab.php:331
+#: includes/admin-tab.php:548
 msgid "GREP styles"
 msgstr "Styles GREP"
 
-#: includes/admin-tab.php:333
+#: includes/admin-tab.php:550
 msgid "Apply another style to the text that matches a pattern, wherever this style is used on a whole block. The saved text does not change. Where two rules match the same text, the rule higher in the list wins. Text in fit to width blocks and in code is not matched."
 msgstr "Appliquez un autre style au texte qui correspond à un motif, partout où ce style est utilisé sur un bloc entier. Le texte enregistré ne change pas. Quand deux règles correspondent au même texte, la règle la plus haute dans la liste l’emporte. Le texte des blocs ajustés à la largeur et le code ne sont pas pris en compte."
 
-#: includes/admin-tab.php:336
+#: includes/admin-tab.php:553
 msgid "No GREP rules."
 msgstr "Aucune règle GREP."
 
-#: includes/admin-tab.php:338
+#: includes/admin-tab.php:555
 msgid "Add GREP rule"
 msgstr "Ajouter une règle GREP"
 
@@ -1038,242 +1068,261 @@ msgstr "Ajouter une règle GREP"
 msgid "“%1$s” is added too, because a GREP rule of “%2$s” applies it."
 msgstr "« %1$s » est aussi ajouté, car une règle GREP de « %2$s » l’applique."
 
-#: includes/class-typost-ps-transfer.php:168
+#. translators: 1: name of the style added to the export, 2: name of the style whose GREP rule applies it
+#: includes/class-typost-ps-transfer.php:173
 #, php-format
 msgid "“%1$s” was added because a GREP rule of “%2$s” applies it."
 msgstr "« %1$s » a été ajouté, car une règle GREP de « %2$s » l’applique."
 
-#: includes/class-typost-ps-transfer.php:340
+#. translators: 1: style name, 2: rule number, 3: why the pattern is rejected
+#: includes/class-typost-ps-transfer.php:616
 #, php-format
 msgid "“%1$s”, GREP rule %2$d: %3$s Nothing was saved."
 msgstr "« %1$s », règle GREP %2$d : %3$s Rien n’a été enregistré."
 
-#: includes/class-typost-ps-transfer.php:451
+#. translators: 1: style name, 2: a regular expression, 3: name of the style applied to its matches
+#: includes/class-typost-ps-transfer.php:727
 #, php-format
 msgid "“%1$s” has a custom GREP pattern, which runs on every page that uses the style: %2$s (applies “%3$s”)."
 msgstr "« %1$s » a un motif GREP personnalisé, exécuté sur chaque page qui utilise le style : %2$s (applique « %3$s »)."
 
-#: includes/class-typost-ps-transfer.php:489
+#: includes/class-typost-ps-transfer.php:772
 msgid "GREP styles need WordPress 6.9 or later. They are imported, but have no effect on this site until WordPress is updated."
 msgstr "Les styles GREP nécessitent WordPress 6.9 ou une version ultérieure. Ils sont importés, mais sans effet sur ce site tant que WordPress n’est pas mis à jour."
 
-#: includes/class-typost-ps-transfer.php:770
+#. translators: 1: style name, 2: rule number, 3: pattern name from the file
+#: includes/class-typost-ps-transfer.php:1114
 #, php-format
 msgid "“%1$s”, GREP rule %2$d: this site does not know the pattern “%3$s”, so the rule is left out."
 msgstr "« %1$s », règle GREP %2$d : ce site ne connaît pas le motif « %3$s », la règle est donc ignorée."
 
-#: includes/class-typost-ps-transfer.php:781
+#. translators: 1: style name, 2: rule number, 3: name of the style the rule applies
+#: includes/class-typost-ps-transfer.php:1125
 #, php-format
 msgid "“%1$s”, GREP rule %2$d: “%3$s” is not imported, so the rule is left out."
 msgstr "« %1$s », règle GREP %2$d : « %3$s » n’est pas importé, la règle est donc ignorée."
 
-#: assets/js/admin.js:1006
+#: assets/js/admin.js:1686
 msgid "Pattern"
 msgstr "Motif"
 
-#: assets/js/admin.js:1022
+#: assets/js/admin.js:1702
 msgid "Regular expression"
 msgstr "Expression régulière"
 
-#: assets/js/admin.js:1035
+#: assets/js/admin.js:1715
 msgid "JavaScript-style syntax without slashes or flags, for example \\b[A-Z]{2,}\\b. Matching is case-sensitive."
 msgstr "Syntaxe de type JavaScript sans barres obliques ni options, par exemple \\b[A-Z]{2,}\\b. La recherche respecte la casse."
 
-#: assets/js/admin.js:1036
+#: assets/js/admin.js:1716
 msgid "Only administrators can change a custom pattern."
 msgstr "Seuls les administrateurs peuvent modifier un motif personnalisé."
 
-#: assets/js/admin.js:1045
+#: assets/js/admin.js:1725
+#: assets/js/admin.js:2140
 msgid "Apply style"
 msgstr "Appliquer le style"
 
-#: assets/js/admin.js:1047
+#: assets/js/admin.js:1727
+#: assets/js/admin.js:2124
 msgid "Choose a style"
 msgstr "Choisissez un style"
 
-#: assets/js/admin.js:1069
+#: assets/js/admin.js:1749
+#: assets/js/admin.js:2180
 msgid "Move up"
 msgstr "Monter"
 
-#: assets/js/admin.js:1070
+#: assets/js/admin.js:1750
+#: assets/js/admin.js:2181
 msgid "Move down"
 msgstr "Descendre"
 
-#: assets/js/admin.js:1071
+#: assets/js/admin.js:1751
+#: assets/js/admin.js:2182
 msgid "Remove"
 msgstr "Retirer"
 
-#: assets/js/admin.js:1110
+#. translators: %d: rule number
+#: assets/js/admin.js:1790
 #, js-format
 msgid "GREP rule %d"
 msgstr "Règle GREP %d"
 
-#: assets/js/admin.js:1122
+#. translators: %d: rule number
+#: assets/js/admin.js:1802
 #, js-format
 msgid "Move rule %d up"
 msgstr "Monter la règle %d"
 
-#: assets/js/admin.js:1127
+#. translators: %d: rule number
+#: assets/js/admin.js:1807
 #, js-format
 msgid "Move rule %d down"
 msgstr "Descendre la règle %d"
 
-#: assets/js/admin.js:1132
+#. translators: %d: rule number
+#: assets/js/admin.js:1812
 #, js-format
 msgid "Remove rule %d"
 msgstr "Retirer la règle %d"
 
-#: assets/js/admin.js:1292
+#. translators: %s: the browser's error message (often in English)
+#: assets/js/admin.js:1972
 #, js-format
 msgid "The pattern is not valid in the browser: %s"
 msgstr "Le motif n’est pas valide dans le navigateur : %s"
 
-#: assets/js/admin.js:1670
+#. translators: %d: rule number
+#: assets/js/admin.js:2847
 #, js-format
 msgid "GREP rule %d added."
 msgstr "Règle GREP %d ajoutée."
 
-#: assets/js/admin.js:1687
+#. translators: %d: the rule's new position in the list
+#: assets/js/admin.js:2864
+#: assets/js/admin.js:2909
 #, js-format
 msgid "Rule moved to position %d."
 msgstr "Règle déplacée en position %d."
 
-#: assets/js/admin.js:1697
+#: assets/js/admin.js:2874
 msgid "GREP rule removed."
 msgstr "Règle GREP retirée."
 
-#: includes/admin-tab.php:293
+#: includes/admin-tab.php:365
 msgid "Left indent"
 msgstr "Retrait gauche"
 
-#: includes/admin-tab.php:294
+#: includes/admin-tab.php:366
 msgid "Left indent unit"
 msgstr "Unité du retrait gauche"
 
-#: includes/admin-tab.php:301
+#: includes/admin-tab.php:373
 msgid "Right indent"
 msgstr "Retrait droit"
 
-#: includes/admin-tab.php:302
+#: includes/admin-tab.php:374
 msgid "Right indent unit"
 msgstr "Unité du retrait droit"
 
-#: includes/admin-tab.php:309
+#: includes/admin-tab.php:381
 msgid "First line indent"
 msgstr "Retrait de première ligne"
 
-#: includes/admin-tab.php:310
+#: includes/admin-tab.php:382
 msgid "First line indent unit"
 msgstr "Unité du retrait de première ligne"
 
-#: includes/admin-tab.php:313
+#: includes/admin-tab.php:385
 msgid "A negative value gives a hanging indent. A first line indent turns the first letter hang off."
 msgstr "Une valeur négative donne un retrait suspendu. Un retrait de première ligne désactive le débord de la première lettre."
 
-#: includes/admin-tab.php:318
+#: includes/admin-tab.php:390
 msgid "Space before"
 msgstr "Espace avant"
 
-#: includes/admin-tab.php:319
+#: includes/admin-tab.php:391
 msgid "Space before unit"
 msgstr "Unité de l’espace avant"
 
-#: includes/admin-tab.php:326
+#: includes/admin-tab.php:398
 msgid "Space after"
 msgstr "Espace après"
 
-#: includes/admin-tab.php:327
+#: includes/admin-tab.php:399
 msgid "Space after unit"
 msgstr "Unité de l’espace après"
 
-#: includes/admin-tab.php:334
+#: includes/admin-tab.php:406
 msgid "Indents and spacing"
 msgstr "Retraits et espacement"
 
-#: includes/admin-tab.php:335
+#: includes/admin-tab.php:407
 msgid "Indents and spacing apply to whole paragraphs and headings. They have no effect when the style is applied to selected text. Left and right follow the text direction: in right-to-left text, the left indent is on the right. On a core Paragraph or Heading block, the block’s own spacing or text indent setting overrides these."
 msgstr "Les retraits et l’espacement s’appliquent à des paragraphes et des titres entiers. Ils n’ont aucun effet quand le style est appliqué à un texte sélectionné. La gauche et la droite suivent le sens du texte : dans un texte de droite à gauche, le retrait gauche est à droite. Sur un bloc natif Paragraphe ou Titre, les réglages d’espacement ou de retrait de texte propres au bloc l’emportent sur ceux-ci."
 
-#: includes/admin-tab.php:336
+#: includes/admin-tab.php:408
 msgid "Fit to width sets the width of each line itself, so a Fit to width style does not use indents."
 msgstr "L’ajustement à la largeur fixe lui-même la largeur de chaque ligne : un style ajusté à la largeur n’utilise donc pas de retraits."
 
-#: includes/admin-tab.php:356
+#: includes/admin-tab.php:428
 msgid "Indent the first line only after a paragraph with the same style"
 msgstr "Mettre la première ligne en retrait seulement après un paragraphe du même style"
 
-#: includes/admin-tab.php:357
+#: includes/admin-tab.php:429
 msgid "The book convention: the first paragraph after a heading has no indent. Applies to a positive first line indent only."
 msgstr "La convention des livres : le premier paragraphe après un titre n’a pas de retrait. S’applique seulement à un retrait de première ligne positif."
 
-#: paragraph-styles.php:2260
+#: paragraph-styles.php:4032
 msgid "Left Indent:"
 msgstr "Retrait gauche :"
 
-#: paragraph-styles.php:2261
+#: paragraph-styles.php:4033
 msgid "Right Indent:"
 msgstr "Retrait droit :"
 
-#: paragraph-styles.php:2262
+#: paragraph-styles.php:4034
 msgid "First Line:"
 msgstr "Première ligne :"
 
-#: paragraph-styles.php:2265
+#. translators: %s: first line indent, such as "1.5em"
+#: paragraph-styles.php:4037
 #, php-format
 msgid "%s (after the same style only)"
 msgstr "%s (seulement après le même style)"
 
-#: paragraph-styles.php:2273
+#: paragraph-styles.php:4045
 msgid "Space Before:"
 msgstr "Espace avant :"
 
-#: paragraph-styles.php:2274
+#: paragraph-styles.php:4046
 msgid "Space After:"
 msgstr "Espace après :"
 
-#: assets/js/admin.js:656
+#: assets/js/admin.js:1199
 msgid "Enter 0 or more."
 msgstr "Saisissez 0 ou plus."
 
-#: assets/js/admin.js:659
+#: assets/js/admin.js:1202
 msgid "Enter a value up to 1000px or 50em."
 msgstr "Saisissez une valeur jusqu’à 1000px ou 50em."
 
-#: paragraph-styles.php:2291
-#: assets/js/editor.js:473
+#: paragraph-styles.php:4085
+#: assets/js/editor.js:491
 msgid "text color"
 msgstr "couleur du texte"
 
 #. translators: 1: outline width in pixels, 2: outline color, 3: "behind the fill" or "on top of the fill"
-#: paragraph-styles.php:2294
+#: paragraph-styles.php:4088
 #, php-format
 msgid "%1$spx, %2$s, %3$s"
 msgstr "%1$s px, %2$s, %3$s"
 
-#: paragraph-styles.php:2298
+#: paragraph-styles.php:4092
 msgid "behind the fill"
 msgstr "derrière le remplissage"
 
-#: paragraph-styles.php:2299
+#: paragraph-styles.php:4093
 msgid "on top of the fill"
 msgstr "au-dessus du remplissage"
 
-#: paragraph-styles.php:2359
+#: paragraph-styles.php:4180
 msgid "Color:"
 msgstr "Couleur :"
 
-#: paragraph-styles.php:2362
+#: paragraph-styles.php:4183
 msgid "Outline:"
 msgstr "Contour :"
 
-#: paragraph-styles.php:2560
-#: includes/admin-tab.php:331
+#: includes/admin-tab.php:450
+#: paragraph-styles.php:4410
 msgid "Transparent (outline only)"
 msgstr "Transparent (contour seul)"
 
 #. translators: %s: palette color slug, such as accent-1
-#: paragraph-styles.php:2572
-#: assets/js/admin.js:356
+#: paragraph-styles.php:4422
+#: assets/js/admin.js:555
 #, php-format,js-format
 msgid "%s (not in the theme palette)"
 msgstr "%s (absent de la palette du thème)"
@@ -1296,340 +1345,347 @@ msgstr "Palette par défaut"
 msgid "%1$s (%2$s)"
 msgstr "%1$s (%2$s)"
 
-#: includes/admin-tab.php:321
+#: includes/admin-tab.php:440
 msgid "Color and outline"
 msgstr "Couleur et contour"
 
-#: includes/admin-tab.php:324
+#: includes/admin-tab.php:443
 msgid "Text color"
 msgstr "Couleur du texte"
 
-#: includes/admin-tab.php:328
+#: includes/admin-tab.php:447
 msgid "Default (theme color)"
 msgstr "Par défaut (couleur du thème)"
 
-#: includes/admin-tab.php:330
-#: includes/admin-tab.php:356
+#: includes/admin-tab.php:449
+#: includes/admin-tab.php:475
 msgid "Custom color"
 msgstr "Couleur personnalisée"
 
-#: includes/admin-tab.php:334
+#: includes/admin-tab.php:453
 msgid "A palette color follows the theme: when the theme changes that color, every style that uses it changes too. A block’s own text color setting overrides this."
 msgstr "Une couleur de la palette suit le thème : quand le thème change cette couleur, tous les styles qui l’utilisent changent aussi. Le réglage de couleur du texte d’un bloc a priorité sur celui-ci."
 
-#: includes/admin-tab.php:337
+#: includes/admin-tab.php:456
 msgid "Custom text color"
 msgstr "Couleur de texte personnalisée"
 
-#: includes/admin-tab.php:340
+#: includes/admin-tab.php:459
 msgid "Pick the custom text color"
 msgstr "Choisir la couleur de texte personnalisée"
 
-#: includes/admin-tab.php:346
+#: includes/admin-tab.php:465
 msgid "Outline width (px, 0 = none)"
 msgstr "Épaisseur du contour (px, 0 = aucun)"
 
-#: includes/admin-tab.php:350
+#: includes/admin-tab.php:469
 msgid "Outline color"
 msgstr "Couleur du contour"
 
-#: includes/admin-tab.php:354
+#: includes/admin-tab.php:473
 msgid "Same as the text"
 msgstr "Comme le texte"
 
-#: includes/admin-tab.php:361
+#: includes/admin-tab.php:480
 msgid "Custom outline color"
 msgstr "Couleur de contour personnalisée"
 
-#: includes/admin-tab.php:364
+#: includes/admin-tab.php:483
 msgid "Pick the custom outline color"
 msgstr "Choisir la couleur de contour personnalisée"
 
-#: includes/admin-tab.php:368
+#: includes/admin-tab.php:487
 msgid "Outline position"
 msgstr "Position du contour"
 
-#: includes/admin-tab.php:370
+#: includes/admin-tab.php:489
 msgid "On top of the fill"
 msgstr "Au-dessus du remplissage"
 
-#: includes/admin-tab.php:371
+#: includes/admin-tab.php:490
 msgid "Behind the fill"
 msgstr "Derrière le remplissage"
 
-#: includes/admin-tab.php:373
+#: includes/admin-tab.php:492
 msgid "The outline is centered on the edge of each letter, so on top of the fill a thick outline makes letters look thinner. Behind the fill keeps their shape."
 msgstr "Le contour est centré sur le bord de chaque lettre : au-dessus du remplissage, un contour épais amincit les lettres. Derrière le remplissage, elles gardent leur forme."
 
-#: includes/admin-tab.php:487
+#: includes/admin-tab.php:492
 msgid "In some fonts, often variable fonts, the parts of a letter overlap, and an outline on top of the fill shows lines inside the letter. Behind the fill hides these lines, but outline-only text has no fill to hide them."
 msgstr "Dans certaines polices, souvent des polices variables, les parties d’une lettre se chevauchent, et un contour au-dessus du remplissage montre des lignes à l’intérieur de la lettre. Derrière le remplissage, ces lignes sont cachées, mais un texte en contour seul n’a pas de remplissage pour les cacher."
 
-#: includes/admin-tab.php:376
+#: includes/admin-tab.php:495
 msgid "A hex color such as #c00 or #cc0000. Add two digits for transparency: #cc000080 is half transparent."
 msgstr "Une couleur hexadécimale comme #c00 ou #cc0000. Ajoutez deux chiffres pour la transparence : #cc000080 est à moitié transparent."
 
-#: includes/admin-tab.php:377
+#: includes/admin-tab.php:496
 msgid "In Windows High Contrast mode (forced colors), the browser draws text and outline in the system text color, so outline-only text shows as solid text."
 msgstr "En mode Contraste élevé de Windows (couleurs forcées), le navigateur dessine le texte et le contour dans la couleur de texte du système : un texte en contour seul s’affiche plein."
 
-#: includes/class-typost-ps-transfer.php:526
+#: includes/class-typost-ps-transfer.php:785
 msgid "Palette colors this theme does not have"
 msgstr "Couleurs de palette absentes de ce thème"
 
 #. translators: %s: list of style names
-#: includes/class-typost-ps-transfer.php:552
+#: includes/class-typost-ps-transfer.php:827
 #, php-format
 msgid "Used by: %s"
 msgstr "Utilisée par : %s"
 
-#: includes/class-typost-ps-transfer.php:553
+#: includes/class-typost-ps-transfer.php:828
 msgid "Not in the palette"
 msgstr "Absente de la palette"
 
 #. translators: %s: palette color slug
-#: includes/class-typost-ps-transfer.php:559
+#: includes/class-typost-ps-transfer.php:834
 #, php-format
 msgid "Keep the palette color “%s” (shows the file’s color until the theme has it)"
 msgstr "Garder la couleur de palette « %s » (affiche la couleur du fichier tant que le thème ne l’a pas)"
 
 #. translators: %s: hex color
-#: includes/class-typost-ps-transfer.php:564
+#: includes/class-typost-ps-transfer.php:839
 #, php-format
 msgid "Use the color from the file (%s) as a custom color"
 msgstr "Utiliser la couleur du fichier (%s) comme couleur personnalisée"
 
 #. translators: 1: palette color name, 2: its slug, 3: its color on this site, 4: its color in the file, 5: list of style names
-#: includes/class-typost-ps-transfer.php:881
+#: includes/class-typost-ps-transfer.php:1245
 #, php-format
 msgid "The palette color %1$s (%2$s) is %3$s on this site and %4$s in the file. These styles follow this site’s palette: %5$s."
 msgstr "La couleur de palette %1$s (%2$s) est %3$s sur ce site et %4$s dans le fichier. Ces styles suivent la palette de ce site : %5$s."
 
 #. translators: 1: palette color slug, 2: list of style names
-#: includes/class-typost-ps-transfer.php:892
+#: includes/class-typost-ps-transfer.php:1256
 #, php-format
 msgid "The palette color “%1$s” is not in this theme’s palette, and the file has no color for it. These styles show the surrounding text color, or the browser’s default text color for outline-only text, until the theme defines it: %2$s."
 msgstr "La couleur de palette « %1$s » est absente de la palette de ce thème, et le fichier n’indique pas sa couleur. Ces styles prennent la couleur du texte environnant, ou la couleur de texte par défaut du navigateur pour un texte avec contour seul, tant que le thème ne la définit pas : %2$s."
 
 #. translators: 1: contrast ratio, 2: the theme's background color, 3: the ratio WCAG asks for
-#: assets/js/admin.js:479
+#: assets/js/admin.js:681
 #, js-format
 msgid "Low contrast: the text color has a ratio of %1$s:1 against the theme background (%2$s). Text needs at least %3$s:1 to be readable (WCAG 1.4.3)."
 msgstr "Contraste faible : la couleur du texte a un rapport de %1$s:1 avec le fond du thème (%2$s). Le texte doit atteindre au moins %3$s:1 pour être lisible (WCAG 1.4.3)."
 
 #. translators: 1: contrast ratio, 2: the theme's background color, 3: the ratio WCAG asks for
-#: assets/js/admin.js:481
+#: assets/js/admin.js:683
 #, js-format
 msgid "Low contrast: the outline has a ratio of %1$s:1 against the theme background (%2$s). Outline-only text needs at least %3$s:1 (WCAG 1.4.3), and a thin outline loses more to smoothing."
 msgstr "Contraste faible : le contour a un rapport de %1$s:1 avec le fond du thème (%2$s). Un texte en contour seul doit atteindre au moins %3$s:1 (WCAG 1.4.3), et un contour fin perd davantage au lissage."
 
 #. translators: 1: contrast ratio, 2: the theme's background color, 3: the ratio WCAG asks for
-#: assets/js/admin.js:483
+#: assets/js/admin.js:685
 #, js-format
 msgid "Low contrast: the text color stands out from neither the theme background (%2$s) nor the outline; the better ratio is %1$s:1. Text needs at least %3$s:1 against one of them (WCAG 1.4.3)."
 msgstr "Contraste faible : la couleur du texte ne se détache ni du fond du thème (%2$s) ni du contour ; le meilleur rapport est %1$s:1. Le texte doit atteindre au moins %3$s:1 avec l’un des deux (WCAG 1.4.3)."
 
 #. translators: 1: contrast ratio, 2: the theme's background color, 3: the ratio WCAG asks for
-#: assets/js/admin.js:488
+#: assets/js/admin.js:687
 #, js-format
 msgid "Low contrast: a wide outline on top of the fill covers most of each letter, and it has a ratio of %1$s:1 against the theme background (%2$s). Text needs at least %3$s:1 (WCAG 1.4.3). Use a thinner outline or another outline color, or put the outline behind the fill."
 msgstr "Contraste faible : un contour large au-dessus du remplissage couvre la plus grande partie de chaque lettre, et son rapport avec le fond du thème (%2$s) est de %1$s:1. Le texte doit atteindre au moins %3$s:1 (WCAG 1.4.3). Utilisez un contour plus fin ou une autre couleur de contour, ou placez le contour derrière le remplissage."
 
-#: assets/js/admin.js:864
+#: assets/js/admin.js:1225
 msgid "Enter a hex color, such as #c00 or #cc0000."
 msgstr "Saisissez une couleur hexadécimale, comme #c00 ou #cc0000."
 
-#: assets/js/admin.js:868
+#: assets/js/admin.js:1229
 msgid "Enter an outline width from 0 to 20."
 msgstr "Saisissez une épaisseur de contour entre 0 et 20."
 
-#: assets/js/admin.js:873
+#: assets/js/admin.js:1234
 msgid "Transparent text shows only its outline. Give the outline a width and a visible color of its own, or choose another text color."
 msgstr "Un texte transparent n’affiche que son contour. Donnez au contour une épaisseur et sa propre couleur visible, ou choisissez une autre couleur de texte."
 
-#: assets/js/editor.js:193
+#: assets/js/editor.js:492
 msgid "outline"
 msgstr "contour"
 
-#: assets/js/editor.js:194
+#: assets/js/editor.js:493
 msgid "first line indent"
 msgstr "retrait de première ligne"
 
-#: assets/js/editor.js:196
+#: assets/js/editor.js:495
 msgid "word spacing"
 msgstr "espacement des mots"
 
-#: assets/js/editor.js:197
+#: assets/js/editor.js:496
 msgid "line breaking"
 msgstr "coupure de ligne"
 
-#: assets/js/editor.js:198
+#: assets/js/editor.js:498
 msgid "justified alignment"
 msgstr "alignement justifié"
 
-#: assets/js/editor.js:199
+#: assets/js/editor.js:499
 msgid "last line alignment"
 msgstr "alignement de la dernière ligne"
 
-#: assets/js/editor.js:200
+#: assets/js/editor.js:502
+#: assets/js/editor.js:2483
 msgid "font"
 msgstr "police"
 
-#: assets/js/editor.js:201
+#: assets/js/editor.js:503
+#: assets/js/editor.js:2477
 msgid "font weight"
 msgstr "graisse"
 
-#: assets/js/editor.js:202
+#: assets/js/editor.js:504
+#: assets/js/editor.js:2478
 msgid "font style"
 msgstr "style de police"
 
-#: assets/js/editor.js:203
+#: assets/js/editor.js:505
+#: assets/js/editor.js:2479
 msgid "font size"
 msgstr "taille de police"
 
-#: assets/js/editor.js:204
+#: assets/js/editor.js:506
+#: assets/js/editor.js:2481
 msgid "letter spacing"
 msgstr "espacement des lettres"
 
-#: assets/js/editor.js:205
+#: assets/js/editor.js:507
+#: assets/js/editor.js:2480
 msgid "line height"
 msgstr "hauteur de ligne"
 
-#: assets/js/editor.js:207
+#: assets/js/editor.js:509
 msgid "variable font axes"
 msgstr "axes de police variable"
 
-#: assets/js/editor.js:209
+#: assets/js/editor.js:511
+#: assets/js/editor.js:2482
 msgid "case"
 msgstr "casse"
 
 #. translators: %s: comma-separated list of style settings.
-#: assets/js/editor.js:216
+#: assets/js/editor.js:518
 #, js-format
 msgid "Detach Style removed these settings from the block: %s."
 msgstr "Détacher le style a retiré ces réglages du bloc : %s."
 
-#: assets/js/editor.js:221
+#: assets/js/editor.js:523
 msgid "Some values set in em are now in px, at the current text size."
 msgstr "Certaines valeurs définies en em sont maintenant en px, à la taille de texte actuelle."
 
-#: assets/js/editor.js:229
+#: assets/js/editor.js:527
 msgid "Some indents or spacing now follow the text size as it changes with the screen width. The block’s sidebar shows them as empty: type a value there to replace one."
 msgstr "Certains retraits ou espacements suivent maintenant la taille du texte, qui change avec la largeur de l’écran. La barre latérale du bloc les affiche vides : saisissez-y une valeur pour en remplacer un."
 
 #. translators: %s: paragraph style name.
-#: assets/js/editor.js:1152
+#: assets/js/editor.js:1164
 #, js-format
 msgid "This text is different from the style “%s”. To change the style, use “Edit Style” at the top of this dialog."
 msgstr "Ce texte diffère du style « %s ». Pour modifier le style, utilisez « Modifier le style » en haut de cette fenêtre."
 
-#: assets/js/editor.js:208
+#: assets/js/editor.js:510
 msgid "first letter hang"
 msgstr "débord de la première lettre"
 
-#: assets/js/editor.js:195
+#: assets/js/editor.js:494
 msgid "“Indent the first line only after a paragraph with the same style”"
 msgstr "« Mettre la première ligne en retrait seulement après un paragraphe du même style »"
 
-#: assets/js/editor.js:200
+#: assets/js/editor.js:500
 msgid "GREP rules"
 msgstr "règles GREP"
 
-#: includes/admin-tab.php:320
+#: includes/admin-tab.php:325
 msgid "Hyphenation"
 msgstr "Césure"
 
-#: includes/admin-tab.php:321
+#: includes/admin-tab.php:326
 msgid "Fit to width keeps each line on one line, so a Fit to width style does not use hyphenation."
 msgstr "L’ajustement à la largeur garde chaque ligne sur une seule ligne : un style Ajuster à la largeur n’utilise donc pas la césure."
 
-#: includes/admin-tab.php:325
+#: includes/admin-tab.php:330
 msgid "Hyphenate"
 msgstr "Césure automatique"
 
-#: includes/admin-tab.php:326
+#: includes/admin-tab.php:331
 msgid "Breaks long words at line ends, which evens out the gaps in justified or narrow text. Frequent hyphens make some readers, including many people with dyslexia, put words back together, so use it mainly where it helps. Browsers hyphenate only when they know the page language and have a dictionary for it, and the dictionaries differ by browser; Chrome does not hyphenate capitalized English words. The hyphens are not added to the text, so screen readers and copied text are unchanged. Soft hyphens typed in the text work with hyphenation off too."
 msgstr "Coupe les mots longs en fin de ligne, ce qui égalise les espaces dans un texte justifié ou étroit. Des césures fréquentes obligent certains lecteurs, dont beaucoup de personnes dyslexiques, à recomposer les mots : utilisez-la surtout là où elle aide. Les navigateurs ne coupent les mots que s’ils connaissent la langue de la page et ont un dictionnaire pour elle, et les dictionnaires diffèrent selon le navigateur ; Chrome ne coupe pas les mots anglais qui commencent par une majuscule. Les traits d’union ne sont pas ajoutés au texte : les lecteurs d’écran et le texte copié ne changent pas. Les traits d’union conditionnels saisis dans le texte fonctionnent aussi quand la césure est désactivée."
 
-#: includes/admin-tab.php:330
+#: includes/admin-tab.php:335
 msgid "Shortest word to hyphenate (letters)"
 msgstr "Mot le plus court à couper (lettres)"
 
-#: includes/admin-tab.php:331
-#: includes/admin-tab.php:335
-#: includes/admin-tab.php:339
+#: includes/admin-tab.php:336
+#: includes/admin-tab.php:340
+#: includes/admin-tab.php:344
 msgid "Auto"
 msgstr "Auto"
 
-#: includes/admin-tab.php:334
+#: includes/admin-tab.php:339
 msgid "Fewest letters before a hyphen"
 msgstr "Lettres minimum avant le trait d’union"
 
-#: includes/admin-tab.php:338
+#: includes/admin-tab.php:343
 msgid "Fewest letters after a hyphen"
 msgstr "Lettres minimum après le trait d’union"
 
-#: includes/admin-tab.php:342
+#: includes/admin-tab.php:347
 msgid "Hyphen character"
 msgstr "Caractère de césure"
 
-#: includes/admin-tab.php:344
+#: includes/admin-tab.php:349
 msgid "Empty uses the hyphen of the language. Up to 4 characters, with no quotes, backslashes, angle brackets, braces or semicolons."
 msgstr "Vide : le trait d’union de la langue. Jusqu’à 4 caractères, sans guillemets, barres obliques inverses, chevrons, accolades ni points-virgules."
 
-#: includes/admin-tab.php:347
+#: includes/admin-tab.php:352
 msgid "Empty means the browser decides. Safari ignores these limits and uses its own."
 msgstr "Vide : le navigateur décide. Safari ignore ces limites et applique les siennes."
 
-#: paragraph-styles.php:3284
+#: paragraph-styles.php:4153
 msgid "Hyphenation:"
 msgstr "Césure :"
 
 #. translators: %d: fewest letters in a word that is hyphenated
-#: paragraph-styles.php:3603
+#: paragraph-styles.php:4498
 #, php-format
 msgid "words of %d+ letters"
 msgstr "mots de %d lettres ou plus"
 
 #. translators: %d: fewest letters before a hyphen
-#: paragraph-styles.php:3607
+#: paragraph-styles.php:4502
 #, php-format
 msgid "%d+ before the hyphen"
 msgstr "%d ou plus avant le trait d’union"
 
 #. translators: %d: fewest letters after a hyphen
-#: paragraph-styles.php:3611
+#: paragraph-styles.php:4506
 #, php-format
 msgid "%d+ after the hyphen"
 msgstr "%d ou plus après le trait d’union"
 
 #. translators: %s: the character shown at a line break, such as "="
-#: paragraph-styles.php:3615
+#: paragraph-styles.php:4510
 #, php-format
 msgid "hyphen “%s”"
 msgstr "trait d’union « %s »"
 
-#: paragraph-styles.php:3618
+#: paragraph-styles.php:4513
 msgid "On"
 msgstr "Activée"
 
 #. translators: %s: hyphenation settings, such as "words of 6+ letters, 2+ before the hyphen"
-#: paragraph-styles.php:3621
+#: paragraph-styles.php:4516
 #, php-format
 msgid "On (%s)"
 msgstr "Activée (%s)"
 
 #. translators: %d: largest letter limit
-#: assets/js/admin.js:980
+#: assets/js/admin.js:1214
 #, js-format
 msgid "Enter a whole number from 1 to %d, or leave it empty."
 msgstr "Saisissez un nombre entier de 1 à %d, ou laissez le champ vide."
 
-#: assets/js/admin.js:984
+#: assets/js/admin.js:1218
 msgid "Enter up to 4 characters with no quotes, backslashes, angle brackets, braces or semicolons, or leave it empty."
 msgstr "Saisissez jusqu’à 4 caractères sans guillemets, barres obliques inverses, chevrons, accolades ni points-virgules, ou laissez le champ vide."
 
-#: assets/js/editor.js:199
+#: assets/js/editor.js:497
 msgid "hyphenation"
 msgstr "césure"
 
@@ -1645,21 +1701,15 @@ msgstr "Caractères"
 msgid "A character you type"
 msgstr "Un caractère que vous saisissez"
 
-#: includes/class-typost-ps-nested.php:37
 #: includes/class-typost-ps-nested.php:98
-#: includes/class-typost-ps-nested.php:116
 #: includes/class-typost-ps-nested.php:143
 msgid "First line"
 msgstr "Première ligne"
 
-#: includes/class-typost-ps-nested.php:26
-#: includes/class-typost-ps-nested.php:33
 #: includes/class-typost-ps-nested.php:109
 msgid "Through"
 msgstr "Jusqu’à (inclus)"
 
-#: includes/class-typost-ps-nested.php:28
-#: includes/class-typost-ps-nested.php:33
 #: includes/class-typost-ps-nested.php:110
 msgid "Up to"
 msgstr "Jusqu’à (non inclus)"
@@ -1715,7 +1765,7 @@ msgid "A nested rule is not valid."
 msgstr "Une règle imbriquée n’est pas valide."
 
 #: includes/class-typost-ps-nested.php:200
-#: assets/js/admin.js:2076
+#: assets/js/admin.js:2395
 msgid "Choose a style for each nested rule."
 msgstr "Choisissez un style pour chaque règle imbriquée."
 
@@ -1728,14 +1778,14 @@ msgid "Choose a unit for each nested rule."
 msgstr "Choisissez une unité pour chaque règle imbriquée."
 
 #: includes/class-typost-ps-nested.php:218
-#: assets/js/admin.js:2080
+#: assets/js/admin.js:2399
 msgid "A First line rule must be the last nested rule: where the first line ends depends on the screen width, so no rule can start after it."
 msgstr "Une règle Première ligne doit être la dernière règle imbriquée : la fin de la première ligne dépend de la largeur de l’écran, aucune règle ne peut donc commencer après elle."
 
 #. translators: %d: the highest count
 #: includes/class-typost-ps-nested.php:230
-#: assets/js/admin.js:2086
-#, php-format
+#: assets/js/admin.js:2405
+#, php-format,js-format
 msgid "Enter a whole number from 1 to %d."
 msgstr "Saisissez un nombre entier de 1 à %d."
 
@@ -1744,37 +1794,37 @@ msgid "Choose Through or Up to."
 msgstr "Choisissez Jusqu’à (inclus) ou Jusqu’à (non inclus)."
 
 #: includes/class-typost-ps-nested.php:267
-#: assets/js/admin.js:2090
+#: assets/js/admin.js:2409
 msgid "Type the character that ends the rule, such as a colon."
 msgstr "Saisissez le caractère qui termine la règle, par exemple les deux-points."
 
 #: includes/class-typost-ps-nested.php:270
-#: assets/js/admin.js:2093
+#: assets/js/admin.js:2412
 msgid "Type one character only."
 msgstr "Saisissez un seul caractère."
 
-#: includes/class-typost-ps-nested.php:273
-#: assets/js/admin.js:2096
+#: includes/class-typost-ps-nested.php:274
+#: assets/js/admin.js:2415
 msgid "This character cannot end a rule. Type a letter, a digit, a punctuation mark or a symbol."
 msgstr "Ce caractère ne peut pas terminer une règle. Saisissez une lettre, un chiffre, un signe de ponctuation ou un symbole."
 
-#: paragraph-styles.php:3525
+#: paragraph-styles.php:4177
 msgid "Nested styles:"
 msgstr "Styles imbriqués :"
 
-#: includes/admin-tab.php:524
+#: includes/admin-tab.php:566
 msgid "Nested styles"
 msgstr "Styles imbriqués"
 
-#: includes/admin-tab.php:526
+#: includes/admin-tab.php:568
 msgid "Apply other styles to the start of the text, wherever this style is used on a whole block: for example Bold through the first colon, then Small caps up to 3 words. Each rule starts where the one before it stopped, at its first character that is not a space. The saved text does not change. Through includes the space after the last word, or the character itself; Up to stops before it. First line follows the screen width, so it can only be the last rule. Fit to width blocks are left as they are."
 msgstr "Appliquez d’autres styles au début du texte, partout où ce style est utilisé sur un bloc entier : par exemple Gras jusqu’aux premiers deux-points, puis Petites capitales sur 3 mots. Chaque règle commence là où la précédente s’est arrêtée, à son premier caractère qui n’est pas une espace. Le texte enregistré ne change pas. Jusqu’à (inclus) comprend l’espace après le dernier mot, ou le caractère lui-même ; Jusqu’à (non inclus) s’arrête avant. Première ligne suit la largeur de l’écran, elle ne peut donc être que la dernière règle. Les blocs ajustés à la largeur restent tels quels."
 
-#: includes/admin-tab.php:529
+#: includes/admin-tab.php:571
 msgid "No nested rules."
 msgstr "Aucune règle imbriquée."
 
-#: includes/admin-tab.php:531
+#: includes/admin-tab.php:573
 msgid "Add nested rule"
 msgstr "Ajouter une règle imbriquée"
 
@@ -1785,90 +1835,87 @@ msgid "“%1$s” is added too, because a nested rule of “%2$s” applies it."
 msgstr "« %1$s » est aussi ajouté, car une règle imbriquée de « %2$s » l’applique."
 
 #. translators: 1: name of the style added to the export, 2: name of the style whose nested rule applies it
-#: includes/class-typost-ps-transfer.php:189
+#: includes/class-typost-ps-transfer.php:182
 #, php-format
 msgid "“%1$s” was added because a nested rule of “%2$s” applies it."
 msgstr "« %1$s » a été ajouté, car une règle imbriquée de « %2$s » l’applique."
 
 #. translators: 1: style name, 2: rule number, 3: why the rule is rejected
-#: includes/class-typost-ps-transfer.php:527
+#: includes/class-typost-ps-transfer.php:573
 #, php-format
 msgid "“%1$s”, nested rule %2$d: %3$s Nothing was saved."
 msgstr "« %1$s », règle imbriquée %2$d : %3$s Rien n’a été enregistré."
 
-#: includes/class-typost-ps-transfer.php:730
+#: includes/class-typost-ps-transfer.php:776
 msgid "Nested styles need WordPress 6.9 or later. They are imported, but have no effect on this site until WordPress is updated."
 msgstr "Les styles imbriqués nécessitent WordPress 6.9 ou une version ultérieure. Ils sont importés, mais sans effet sur ce site tant que WordPress n’est pas mis à jour."
 
 #. translators: 1: style name, 2: rule number, 3: name of the style the rule applies
-#: includes/class-typost-ps-transfer.php:1120
+#: includes/class-typost-ps-transfer.php:1166
 #, php-format
 msgid "“%1$s”, nested rule %2$d: “%3$s” is not imported, so the rule is left out and the rules after it start earlier."
 msgstr "« %1$s », règle imbriquée %2$d : « %3$s » n’est pas importé, la règle est donc omise et les règles suivantes commencent plus tôt."
 
-#: assets/js/admin.js:1844
+#: assets/js/admin.js:2142
 msgid "Ends"
 msgstr "Fin"
 
-#: assets/js/admin.js:1857
+#: assets/js/admin.js:2155
 msgid "Count"
 msgstr "Nombre"
 
-#: assets/js/admin.js:196
-#: assets/js/admin.js:225
-#: assets/js/admin.js:742
-#: assets/js/admin.js:1859
+#: assets/js/admin.js:2157
 msgid "Unit"
 msgstr "Unité"
 
-#: assets/js/admin.js:1872
+#: assets/js/admin.js:2173
 msgid "Character"
 msgstr "Caractère"
 
-#: assets/js/admin.js:1874
+#: assets/js/admin.js:2175
 msgid "One character, such as : or —. Matching is case-sensitive."
 msgstr "Un caractère, par exemple : ou —. La casse est respectée."
 
 #. translators: %d: rule number
-#: assets/js/admin.js:1928
+#: assets/js/admin.js:2229
 #, js-format
 msgid "Nested rule %d"
 msgstr "Règle imbriquée %d"
 
 #. translators: %d: rule number
-#: assets/js/admin.js:1940
+#: assets/js/admin.js:2241
 #, js-format
 msgid "Move nested rule %d up"
 msgstr "Monter la règle imbriquée %d"
 
 #. translators: %d: rule number
-#: assets/js/admin.js:1945
+#: assets/js/admin.js:2246
 #, js-format
 msgid "Move nested rule %d down"
 msgstr "Descendre la règle imbriquée %d"
 
 #. translators: %d: rule number
-#: assets/js/admin.js:1950
+#: assets/js/admin.js:2251
 #, js-format
 msgid "Remove nested rule %d"
 msgstr "Supprimer la règle imbriquée %d"
 
 #. translators: %d: rule number
-#: assets/js/admin.js:2554
+#: assets/js/admin.js:2893
 #, js-format
 msgid "Nested rule %d added."
 msgstr "Règle imbriquée %d ajoutée."
 
-#: assets/js/admin.js:2580
+#: assets/js/admin.js:2919
 msgid "Nested rule removed."
 msgstr "Règle imbriquée supprimée."
 
-#: assets/js/editor.js:202
+#: assets/js/editor.js:501
 msgid "nested styles"
 msgstr "styles imbriqués"
 
 #. translators: %s: comma-separated list of style names
-#: assets/js/admin.js:2684
+#: assets/js/admin.js:3001
 #, js-format
 msgid "Nested rules that apply this style will be removed from: %s. The rules after them will start earlier on every post that uses those styles."
 msgstr "Les règles imbriquées qui appliquent ce style seront retirées de : %s. Les règles suivantes commenceront plus tôt dans chaque publication qui utilise ces styles."

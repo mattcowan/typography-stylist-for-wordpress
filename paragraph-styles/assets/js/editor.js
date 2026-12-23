@@ -384,10 +384,8 @@
 		var errorId = 'typost-ps-confirm-error-' + updater.id;
 		var error = updater.status && updater.status.type === 'error' ? updater.status.text : '';
 		var question = isBlock
-			/* translators: %s: paragraph style name. */
-			? __('Update “%s” on all pages? The style changes to match this block. All text and blocks that use the style change. You cannot undo this.', 'typost-paragraph-styles')
-			/* translators: %s: paragraph style name. */
-			: __('Update “%s” on all pages? The style changes to match this text. All text and blocks that use the style change. You cannot undo this.', 'typost-paragraph-styles');
+			? /* translators: %s: paragraph style name. */ __('Update “%s” on all pages? The style changes to match this block. All text and blocks that use the style change. You cannot undo this.', 'typost-paragraph-styles')
+			: /* translators: %s: paragraph style name. */ __('Update “%s” on all pages? The style changes to match this text. All text and blocks that use the style change. You cannot undo this.', 'typost-paragraph-styles');
 		// Escape closes only the confirmation, as its Cancel does, and
 		// focus goes back to the button that opened it (#467 review).
 		// preventDefault() keeps the key from the edit mode's Escape in the

@@ -669,7 +669,7 @@ class Typost_Export {
             'import'             => __('Import', 'typography-stylist'),
             'cancel'             => __('Cancel', 'typography-stylist'),
             'importing'          => __('Importing…', 'typography-stylist'),
-            /* translators: %s: font name */
+            /* translators: %s: font name from the import file */
             'errorChooseFont'    => __('Choose a font on this site for “%s”.', 'typography-stylist'),
             /* translators: %s: style name */
             'errorRenameEmpty'   => __('Enter a new name for “%s”.', 'typography-stylist'),

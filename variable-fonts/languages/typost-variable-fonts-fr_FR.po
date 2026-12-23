@@ -162,17 +162,17 @@ msgstr[1] "%d axes détectés, qui remplacent les lignes ci-dessus. Vérifiez-le
 msgid "Variable font axes detected and saved for %1$d of %2$d new fonts."
 msgstr "Axes de police variable détectés et enregistrés pour %1$d des %2$d nouvelles polices."
 
-#: assets/js/editor.js:318
+#: assets/js/editor.js:442
 msgid "Reset to defaults"
 msgstr "Réinitialiser aux valeurs par défaut"
 
-#: assets/js/editor.js:432
+#: assets/js/editor.js:758
 msgid "Variable Font Axes"
 msgstr "Axes de police variable"
 
 #: includes/class-typost-vf-transfer.php:58
 #: includes/class-typost-vf-transfer.php:171
-#: includes/class-typost-vf-transfer.php:250
+#: includes/class-typost-vf-transfer.php:258
 msgid "Variable font axes"
 msgstr "Axes de police variable"
 
@@ -180,14 +180,14 @@ msgstr "Axes de police variable"
 msgid "The variable font settings in this file cannot be read. Nothing was saved."
 msgstr "Les réglages de police variable de ce fichier ne peuvent pas être lus. Rien n’a été enregistré."
 
-#: includes/class-typost-vf-transfer.php:198
+#: includes/class-typost-vf-transfer.php:203
 msgid "None"
 msgstr "Aucun"
 
-#: includes/class-typost-vf-transfer.php:275
+#: includes/class-typost-vf-transfer.php:283
 msgid "Not variable"
 msgstr "Non variable"
 
-#: includes/class-typost-vf-transfer.php:278
+#: includes/class-typost-vf-transfer.php:286
 msgid "Variable, no axes defined"
 msgstr "Variable, aucun axe défini"
