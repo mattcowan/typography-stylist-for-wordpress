@@ -42,6 +42,35 @@ class ExportAdminTabTest extends ExportTestCase {
         $this->assertStringContainsString('id="typost-import-form"', $html);
     }
 
+    public function test_an_item_with_a_list_of_what_it_adds_carries_it() {
+        // esc_attr() as core has it: an entity in the text is not encoded again
+        Functions\when('esc_attr')->alias(function ($text) {
+            return htmlspecialchars((string) $text, ENT_QUOTES, 'UTF-8', false);
+        });
+        Functions\when('wp_json_encode')->alias('json_encode');
+        $note = '“A "B" <i>C</i> & \'D\' %s” is added too, because “&quot;E&quot; &lt; F &amp; \\G” is based on it.';
+        $html = $this->render(array('paragraphStyles' => array('label' => 'Paragraph styles', 'items' => array(
+            array('id' => 4, 'name' => 'Four', 'parent' => 0, 'adds' => array()),
+            array('id' => 7, 'name' => 'Seven', 'parent' => 4, 'adds' => array(
+                array('id' => '4', 'note' => $note),
+                array('id' => 0, 'note' => 'No id'),
+                array('id' => 5),
+                'not an entry',
+            )),
+            array('id' => 9, 'name' => 'Nine', 'parent' => 4),
+        ))));
+
+        $dom = new \DOMDocument();
+        $dom->loadHTML('<?xml encoding="UTF-8"?>' . $html, LIBXML_NOERROR);
+        $adds = array();
+        foreach ($dom->getElementsByTagName('input') as $input) {
+            if ('typost-export-item' === $input->getAttribute('class')) {
+                $adds[$input->getAttribute('value')] = $input->hasAttribute('data-adds') ? json_decode($input->getAttribute('data-adds'), true) : 'none';
+            }
+        }
+        $this->assertSame(array(4 => array(), 7 => array(array('id' => 4, 'note' => $note)), 9 => 'none'), $adds);
+    }
+
     public function test_every_control_has_a_label() {
         $html = $this->render($this->styles());
         preg_match_all('/<(?:input|select)[^>]*\sid="([^"]+)"/', $html, $m);

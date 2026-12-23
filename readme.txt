@@ -260,7 +260,7 @@ To base a style on another style, click “Edit” on the style in Settings → 
 
 = How do I move paragraph styles to another site? =
 
-1. On the first site, go to Settings → Typography Stylist → Export & Import. Choose all styles or only some, and click “Download export file”. The styles that the chosen styles are based on are added to the file.
+1. On the first site, go to Settings → Typography Stylist → Export & Import. Choose all styles or only some, and click “Download export file”. The styles that the chosen styles are based on, and the styles that their GREP and nested rules apply, are added to the file.
 2. On the other site, upload the fonts that the styles use, if they are uploaded font kits. Adobe Fonts projects and custom font definitions can come from the file.
 3. On the other site, open the same tab, choose the file, and click “Preview import”. The preview shows each font and the font on this site that it matches. If more than one font matches, choose one. It also shows each style. A style whose name already exists is skipped unless you choose “Add with a new name” or “Overwrite the style on this site”.
 4. Click “Import”. The result lists the styles that were added and the fonts that were not found. A style whose font was not found uses the theme font.

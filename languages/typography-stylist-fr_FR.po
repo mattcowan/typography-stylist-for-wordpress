@@ -3560,8 +3560,8 @@ msgid "Adobe Fonts projects and custom font definitions can be added from the fi
 msgstr "Les projets Adobe Fonts et les définitions de police personnalisées peuvent être ajoutés depuis le fichier. Les fichiers de police téléversés ne sont pas dans le fichier : téléversez-les d’abord sur l’autre site."
 
 #: includes/admin-export-tab.php:36
-msgid "A style that is based on another style keeps that link. When you export some styles, the styles they are based on are added."
-msgstr "Un style basé sur un autre style conserve ce lien. Quand vous exportez certains styles, les styles sur lesquels ils sont basés sont ajoutés."
+msgid "A style that is based on another style keeps that link. When you export some styles, the styles they are based on and the styles their rules apply are added."
+msgstr "Un style basé sur un autre style conserve ce lien. Quand vous exportez certains styles, les styles sur lesquels ils sont basés et les styles que leurs règles appliquent sont ajoutés."
 
 #: includes/admin-export-tab.php:37
 msgid "Import shows what the file holds first. Nothing is saved until you choose Import, and an existing style changes only when you choose to overwrite it."

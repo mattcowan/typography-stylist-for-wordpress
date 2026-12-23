@@ -137,12 +137,16 @@ class Typost_Export {
      *                File font key => names of the items that use it, for
      *                the preview's "used by". Import also reads it: a font
      *                that only left-out sections use is not imported.
-     * - `items`      (callable, optional) fn(): array{id, name, parent?}[].
+     * - `items`      (callable, optional) fn(): array{id, name, parent?, adds?}[].
      *                The things the export UI lets the author pick from
      *                (styles); the picked ids reach `export` as
-     *                $args['items']. `parent` is the id the item needs
-     *                with it (a style's Based On), so the UI can say it is
-     *                added.
+     *                $args['items']. `adds` ({id, note}[], since 2.5.0)
+     *                lists what the item adds to the export, in the order
+     *                `export` adds it, so the UI can say it first; `note`
+     *                is the translated sentence it shows. `parent` is the
+     *                short form for one added item (a style's Based On);
+     *                the UI writes its sentence, and reads it only when
+     *                the item has no `adds`.
      * - `priority`   (int, optional) Import order, lower first. Default 50.
      *
      * @return array<string,array>
@@ -523,6 +527,32 @@ class Typost_Export {
         $tabs = is_array($tabs) ? $tabs : array();
         $tabs[] = array('id' => 'export', 'label' => __('Export & Import', 'typography-stylist'), 'priority' => 90);
         return $tabs;
+    }
+
+    /**
+     * What an item adds to the export (get_sections(), `items`), as JSON
+     * for its checkbox. Escape the result with esc_attr().
+     *
+     * esc_attr() keeps an entity that is in the text already, and a stored
+     * name can hold one: sanitize_text_field() writes "A < B" as "A &lt; B".
+     * The browser would then read `&quot;` as the end of a JSON string, so
+     * each & is written as \u0026.
+     *
+     * @since 2.5.0
+     * @param array $item A section's item.
+     * @return string JSON list of {id, note}, '' when the item has no `adds`.
+     */
+    public static function item_adds_json($item) {
+        if (!isset($item['adds']) || !is_array($item['adds'])) {
+            return '';
+        }
+        $adds = array();
+        foreach ($item['adds'] as $entry) {
+            if (is_array($entry) && !empty($entry['id']) && !empty($entry['note'])) {
+                $adds[] = array('id' => (int) $entry['id'], 'note' => (string) $entry['note']);
+            }
+        }
+        return (string) wp_json_encode($adds, JSON_HEX_AMP);
     }
 
     /**

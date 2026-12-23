@@ -81,28 +81,32 @@ final class Typost_PS_Transfer {
 	}
 
 	/**
-	 * The styles the export UI lists, each with the style it is based on.
+	 * The styles the export UI lists, each with the style it is based on
+	 * and the styles it adds to the export (#391).
 	 *
-	 * @return array[] {id, name, parent}
+	 * @return array[] {id, name, parent, adds: {id, note}[]}
 	 */
 	public function items() {
 		$styles = $this->module->get_styles();
-		$ids    = array();
-		foreach ( $styles as $style ) {
-			if ( isset( $style['id'] ) ) {
-				$ids[ intval( $style['id'] ) ] = true;
-			}
-		}
-		$out = array();
+		$by_id  = self::styles_by_id( $styles );
+		$out    = array();
 		foreach ( $styles as $style ) {
 			if ( ! isset( $style['id'], $style['name'] ) ) {
 				continue;
 			}
-			$parent = ! empty( $style['basedOn'] ) && isset( $ids[ intval( $style['basedOn'] ) ] ) ? intval( $style['basedOn'] ) : 0;
+			$adds = array();
+			foreach ( self::styles_it_adds( $style, $by_id ) as $added ) {
+				$adds[] = array(
+					'id'   => $added['id'],
+					'note' => $added['before'],
+				);
+			}
+			$parent = ! empty( $style['basedOn'] ) && isset( $by_id[ intval( $style['basedOn'] ) ] ) ? intval( $style['basedOn'] ) : 0;
 			$out[]  = array(
 				'id'     => intval( $style['id'] ),
 				'name'   => (string) $style['name'],
 				'parent' => $parent,
+				'adds'   => $adds,
 			);
 		}
 		usort(
@@ -119,8 +123,86 @@ final class Typost_PS_Transfer {
 	// -------------------------------------------------------------------------
 
 	/**
-	 * Write the styles, every one or a selection plus the styles they are
-	 * based on.
+	 * The stored styles by ID.
+	 *
+	 * @param array[] $styles Stored styles.
+	 * @return array<int,array>
+	 */
+	private static function styles_by_id( $styles ) {
+		$by_id = array();
+		foreach ( $styles as $style ) {
+			if ( isset( $style['id'] ) && is_numeric( $style['id'] ) ) {
+				$by_id[ intval( $style['id'] ) ] = $style;
+			}
+		}
+		return $by_id;
+	}
+
+	/**
+	 * The styles a style adds to an export: the style it is based on
+	 * (without it, the style cannot be imported as it looks here), then the
+	 * styles its GREP rules (#196) and its nested rules (#195) apply. Each
+	 * style is listed once, for the first reason.
+	 *
+	 * export() and items() both read this list, so the export adds exactly
+	 * the styles that the tab names before it (#391). A new kind of link
+	 * between styles goes here, with its two sentences.
+	 *
+	 * @param array            $style A stored style.
+	 * @param array<int,array> $by_id styles_by_id().
+	 * @return array[] {id: int, before: string (the tab, before the export),
+	 *                  after: string (the export's own note)}
+	 */
+	private static function styles_it_adds( $style, $by_id ) {
+		$links = array();
+		if ( ! empty( $style['basedOn'] ) ) {
+			$links[] = array(
+				'ids'    => array( intval( $style['basedOn'] ) ),
+				/* translators: 1: name of the style added to the export, 2: name of the style based on it */
+				'before' => __( '“%1$s” is added too, because “%2$s” is based on it.', 'typost-paragraph-styles' ),
+				/* translators: 1: name of the style added to the export, 2: name of the style based on it */
+				'after'  => __( '“%1$s” was added because “%2$s” is based on it.', 'typost-paragraph-styles' ),
+			);
+		}
+		if ( ! empty( $style['grepRules'] ) ) {
+			$links[] = array(
+				'ids'    => Typost_PS_Grep::target_style_ids( $style['grepRules'] ),
+				/* translators: 1: name of the style added to the export, 2: name of the style whose GREP rule applies it */
+				'before' => __( '“%1$s” is added too, because a GREP rule of “%2$s” applies it.', 'typost-paragraph-styles' ),
+				/* translators: 1: name of the style added to the export, 2: name of the style whose GREP rule applies it */
+				'after'  => __( '“%1$s” was added because a GREP rule of “%2$s” applies it.', 'typost-paragraph-styles' ),
+			);
+		}
+		if ( ! empty( $style['nestedRules'] ) ) {
+			$links[] = array(
+				'ids'    => Typost_PS_Nested::target_style_ids( $style['nestedRules'] ),
+				/* translators: 1: name of the style added to the export, 2: name of the style whose nested rule applies it */
+				'before' => __( '“%1$s” is added too, because a nested rule of “%2$s” applies it.', 'typost-paragraph-styles' ),
+				/* translators: 1: name of the style added to the export, 2: name of the style whose nested rule applies it */
+				'after'  => __( '“%1$s” was added because a nested rule of “%2$s” applies it.', 'typost-paragraph-styles' ),
+			);
+		}
+
+		$out = array();
+		foreach ( $links as $link ) {
+			foreach ( $link['ids'] as $id ) {
+				// A deleted style adds nothing, and neither does the style itself.
+				if ( isset( $out[ $id ] ) || ! isset( $by_id[ $id ] ) || intval( $style['id'] ) === $id ) {
+					continue;
+				}
+				$out[ $id ] = array(
+					'id'     => $id,
+					'before' => sprintf( $link['before'], $by_id[ $id ]['name'], $style['name'] ),
+					'after'  => sprintf( $link['after'], $by_id[ $id ]['name'], $style['name'] ),
+				);
+			}
+		}
+		return array_values( $out );
+	}
+
+	/**
+	 * Write the styles, every one or a selection plus the styles that the
+	 * selection needs (styles_it_adds()).
 	 *
 	 * @param Typost_Export_Fonts $fonts Fonts helper.
 	 * @param array               $args  {items: int[]} Style IDs; empty = every style.
@@ -128,13 +210,7 @@ final class Typost_PS_Transfer {
 	 */
 	public function export( $fonts, $args ) {
 		$styles = $this->module->get_styles();
-		$by_id  = array();
-		foreach ( $styles as $style ) {
-			if ( isset( $style['id'] ) && is_numeric( $style['id'] ) ) {
-				$by_id[ intval( $style['id'] ) ] = $style;
-			}
-		}
-
+		$by_id  = self::styles_by_id( $styles );
 		$picked = array();
 		if ( ! empty( $args['items'] ) && is_array( $args['items'] ) ) {
 			foreach ( $args['items'] as $id ) {
@@ -146,51 +222,21 @@ final class Typost_PS_Transfer {
 			$picked = array_fill_keys( array_keys( $by_id ), true );
 		}
 
-		// A style needs the styles it is based on, or it cannot be imported
-		// as it looks here, and the styles its GREP rules (#196) and nested
-		// rules (#195) apply.
-		// Added styles can need others in turn, so this runs until nothing
-		// is added.
+		// Added styles can add others in turn, so this runs until nothing is
+		// added. addedItems() in core's assets/js/admin-export.js walks the
+		// same lists in the same order for the tab (docs/twins.md, row 47).
 		$notes    = array();
 		$selected = $picked;
 		$queue    = array_keys( $picked );
 		while ( ! empty( $queue ) ) {
-			$id      = array_shift( $queue );
-			$current = $by_id[ $id ];
-			if ( ! empty( $current['basedOn'] ) && isset( $by_id[ intval( $current['basedOn'] ) ] ) && ! isset( $selected[ intval( $current['basedOn'] ) ] ) ) {
-				$parent_id              = intval( $current['basedOn'] );
-				$selected[ $parent_id ] = true;
-				$queue[]                = $parent_id;
-				$notes[]                = sprintf(
-					/* translators: 1: name of the style added to the export, 2: name of the style based on it */
-					__( '“%1$s” was added because “%2$s” is based on it.', 'typost-paragraph-styles' ),
-					$by_id[ $parent_id ]['name'],
-					$current['name']
-				);
-			}
-			foreach ( Typost_PS_Grep::target_style_ids( isset( $current['grepRules'] ) ? $current['grepRules'] : array() ) as $target_id ) {
-				if ( isset( $by_id[ $target_id ] ) && ! isset( $selected[ $target_id ] ) ) {
-					$selected[ $target_id ] = true;
-					$queue[]                = $target_id;
-					$notes[]                = sprintf(
-						/* translators: 1: name of the style added to the export, 2: name of the style whose GREP rule applies it */
-						__( '“%1$s” was added because a GREP rule of “%2$s” applies it.', 'typost-paragraph-styles' ),
-						$by_id[ $target_id ]['name'],
-						$current['name']
-					);
+			$id = array_shift( $queue );
+			foreach ( self::styles_it_adds( $by_id[ $id ], $by_id ) as $added ) {
+				if ( isset( $selected[ $added['id'] ] ) ) {
+					continue;
 				}
-			}
-			foreach ( Typost_PS_Nested::target_style_ids( isset( $current['nestedRules'] ) ? $current['nestedRules'] : array() ) as $target_id ) {
-				if ( isset( $by_id[ $target_id ] ) && ! isset( $selected[ $target_id ] ) ) {
-					$selected[ $target_id ] = true;
-					$queue[]                = $target_id;
-					$notes[]                = sprintf(
-						/* translators: 1: name of the style added to the export, 2: name of the style whose nested rule applies it */
-						__( '“%1$s” was added because a nested rule of “%2$s” applies it.', 'typost-paragraph-styles' ),
-						$by_id[ $target_id ]['name'],
-						$current['name']
-					);
-				}
+				$selected[ $added['id'] ] = true;
+				$queue[]                  = $added['id'];
+				$notes[]                  = $added['after'];
 			}
 		}
 

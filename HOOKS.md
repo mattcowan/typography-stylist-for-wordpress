@@ -1134,9 +1134,30 @@ The admin page's JavaScript automatically handles tab switching for all register
 | `export` | callable | `fn( Typost_Export_Fonts $fonts, array $args ): array{data: mixed, notes?: string[]}\|WP_Error`. `$args['items']` holds the ids the author picked, when the section offers `items`. |
 | `preview` | callable | `fn( mixed $data, Typost_Export_Fonts $fonts ): array\|WP_Error`. What the import UI shows. Return `rows` for choices (see "Rows" below), or `items` (each with a `name`) for a plain list. `notes` (string[]) shows under the section heading, `warnings` (string[]) in "Check before you import". |
 | `import` | callable | `fn( mixed $data, array $choices, Typost_Export_Fonts $fonts, bool $dry_run ): array\|WP_Error`. Return `groups` (`[{heading, items: string[]}]`) and `warnings` (string[]) for the result page. |
-| `items` | callable, optional | `fn(): array{id, name, parent?}[]`: the things the author can pick on export. `parent` is the id the item needs with it; the UI says it is added. |
+| `items` | callable, optional | `fn(): array{id, name, parent?, adds?}[]`: the things the author can pick on export. `adds` (since 2.5.0) and `parent` say which other items an item adds to the file; see "Items that add other items" below. |
 | `fontKeys` | callable, optional | `fn( mixed $data ): array<string, string[]>`: file font key → names of the items that use it, for the preview's "Used by". Also decides which fonts import: a font that only left-out sections use is not imported. Without it, your section's fonts import as chosen even when the author leaves the section out. |
 | `priority` | int, optional | Import order, lower first (default 50). Core uses 10 (Feature Visibility), 15 (variable font axes), 20 (paragraph styles), 30 (presets) and 40 (options): per-font settings import before the styles whose warnings read them. |
+
+**Items that add other items.** *`adds` since 2.5.0 (#391).* An item can need other items in the file, as a paragraph style needs the style it is based on. When the author picks some items, the page names each item that the export adds, before the export. Return those items in `adds`:
+
+```php
+array(
+    'id'   => 7,
+    'name' => 'Intro',
+    'adds' => array(
+        array(
+            'id'   => 4,
+            /* translators: 1: name of the added item, 2: name of the item that uses it */
+            'note' => sprintf(__('“%1$s” is added too, because “%2$s” uses it.', 'my-extension'), 'Body', 'Intro'),
+        ),
+    ),
+)
+```
+
+- `id` is the added item. The page then adds what that item adds, so list only what the item itself needs.
+- `note` is the sentence that the page shows, translated in your text domain. The page shows it as text, not as HTML. An entry with no `id` or no `note` is left out.
+- The page starts with the picked items in the order of your list. It goes through them breadth first, and adds each item once, for the first reason it finds. Walk the same lists in the same way in `export`, so that the page and the file agree. `export` decides what the file holds.
+- `parent` (an id, 0 for none) is the short form for one added item from your list. Core writes the sentence: “A” is added too, because “B” is based on it. The page reads `parent` only when the item has no `adds`.
 
 **Rows.** A section that asks the author something returns `rows` from `preview`, and the import page renders them with no code of its own:
 

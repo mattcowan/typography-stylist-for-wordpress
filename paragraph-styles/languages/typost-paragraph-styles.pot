@@ -770,6 +770,12 @@ msgid "Inherited size"
 msgstr ""
 
 #. translators: 1: name of the style added to the export, 2: name of the style based on it
+#: includes/class-typost-ps-transfer.php:162
+#, php-format
+msgid "“%1$s” is added too, because “%2$s” is based on it."
+msgstr ""
+
+#. translators: 1: name of the style added to the export, 2: name of the style based on it
 #: includes/class-typost-ps-transfer.php:148
 #, php-format
 msgid "“%1$s” was added because “%2$s” is based on it."
@@ -1026,6 +1032,12 @@ msgstr ""
 
 #: includes/admin-tab.php:338
 msgid "Add GREP rule"
+msgstr ""
+
+#. translators: 1: name of the style added to the export, 2: name of the style whose GREP rule applies it
+#: includes/class-typost-ps-transfer.php:171
+#, php-format
+msgid "“%1$s” is added too, because a GREP rule of “%2$s” applies it."
 msgstr ""
 
 #: includes/class-typost-ps-transfer.php:168
@@ -1763,6 +1775,12 @@ msgstr ""
 
 #: includes/admin-tab.php:531
 msgid "Add nested rule"
+msgstr ""
+
+#. translators: 1: name of the style added to the export, 2: name of the style whose nested rule applies it
+#: includes/class-typost-ps-transfer.php:180
+#, php-format
+msgid "“%1$s” is added too, because a nested rule of “%2$s” applies it."
 msgstr ""
 
 #. translators: 1: name of the style added to the export, 2: name of the style whose nested rule applies it

@@ -16,7 +16,7 @@ if (!function_exists('typost_render_export_tab')) {
     /**
      * Render the tab content.
      *
-     * @param array $sections   Section id => {label, items: {id, name, parent}[]|null},
+     * @param array $sections   Section id => {label, items: {id, name, parent, adds}[]|null},
      *                          only the sections the user may export. Null
      *                          items: the section is exported whole.
      * @param bool  $can_import Whether the user may import (manage_options).
@@ -33,7 +33,7 @@ if (!function_exists('typost_render_export_tab')) {
                 <ul>
                     <li><?php esc_html_e('The file names each font by its family and where it comes from, not by this site’s font ID. On import, each font is matched to a font on the other site, and you can change the match.', 'typography-stylist'); ?></li>
                     <li><?php esc_html_e('Adobe Fonts projects and custom font definitions can be added from the file. Uploaded font files are not in the file: upload them on the other site first.', 'typography-stylist'); ?></li>
-                    <li><?php esc_html_e('A style that is based on another style keeps that link. When you export some styles, the styles they are based on are added.', 'typography-stylist'); ?></li>
+                    <li><?php esc_html_e('A style that is based on another style keeps that link. When you export some styles, the styles they are based on and the styles their rules apply are added.', 'typography-stylist'); ?></li>
                     <li><?php esc_html_e('Import shows what the file holds first. Nothing is saved until you choose Import, and an existing style changes only when you choose to overwrite it.', 'typography-stylist'); ?></li>
                     <li><?php esc_html_e('For each option that has a different value on this site, you choose which value to keep before you can import.', 'typography-stylist'); ?></li>
                 </ul>
@@ -88,9 +88,12 @@ if (!function_exists('typost_render_export_tab')) {
                                     </p>
                                     <ul class="typost-export-item-list" id="<?php echo esc_attr($field . '-list'); ?>" hidden>
                                         <?php foreach ($section['items'] as $item) : ?>
-                                            <?php $item_field = $field . '-item-' . (int) $item['id']; ?>
+                                            <?php
+                                            $item_field = $field . '-item-' . (int) $item['id'];
+                                            $item_adds = Typost_Export::item_adds_json($item);
+                                            ?>
                                             <li>
-                                                <input type="checkbox" id="<?php echo esc_attr($item_field); ?>" class="typost-export-item" value="<?php echo (int) $item['id']; ?>" data-parent="<?php echo isset($item['parent']) ? (int) $item['parent'] : 0; ?>" data-name="<?php echo esc_attr($item['name']); ?>" />
+                                                <input type="checkbox" id="<?php echo esc_attr($item_field); ?>" class="typost-export-item" value="<?php echo (int) $item['id']; ?>" data-parent="<?php echo isset($item['parent']) ? (int) $item['parent'] : 0; ?>"<?php if ('' !== $item_adds) : ?> data-adds="<?php echo esc_attr($item_adds); ?>"<?php endif; ?> data-name="<?php echo esc_attr($item['name']); ?>" />
                                                 <label for="<?php echo esc_attr($item_field); ?>"><?php echo esc_html($item['name']); ?></label>
                                             </li>
                                         <?php endforeach; ?>

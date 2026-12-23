@@ -2,7 +2,7 @@
 
 How each row of [twins.md](twins.md) was checked: one change to one copy, the tests named in the row run, the change undone, then the next. One line per row and copy file: the first change made to that copy (with how many more were made to it), shown around the first character that changed, and one test that failed. A row of twins.md that has no line here was not checked by a mutation, and says so. Every change listed made at least one named test fail.
 
-Recorded once at commit 936ebff; it is not regenerated. To check a row again, repeat the method in twins.md. A row that a later change removed keeps its lines here as recorded: row 41 (the hook registry) is one module since #394 (twins.md, "Twins removed").
+Recorded once at commit 936ebff; it is not regenerated. To check a row again, repeat the method in twins.md. A row that a later change removed keeps its lines here as recorded: row 41 (the hook registry) is one module since #394 (twins.md, "Twins removed"). The lines of row 47 show its code before #391, which wrote both copies again. They were checked again then: `queue.push(` → `queue.unshift(` in `addedItems()`, and `array_shift( $queue )` → `array_pop( $queue )` in `export()`, each made a test of the row fail.
 
 | Row | Copy | Change (find → replace) | Test that failed |
 |---|---|---|---|
