@@ -109,9 +109,9 @@ msgid "%spx"
 msgstr "%spx"
 
 #. translators: %s: a length in em
-#: paragraph-styles.php:3970
-#: paragraph-styles.php:3991
-#: paragraph-styles.php:4057
+#: paragraph-styles.php:3969
+#: paragraph-styles.php:3989
+#: paragraph-styles.php:4055
 #, php-format
 msgid "%sem"
 msgstr "%sem"
@@ -164,18 +164,17 @@ msgstr "Taille :"
 msgid "Features:"
 msgstr "Fonctionnalités :"
 
-#. translators: %s: a length in em
-#: paragraph-styles.php:3970
-#: paragraph-styles.php:3972
+#: paragraph-styles.php:3969
+#: paragraph-styles.php:3971
 msgid "Spacing:"
 msgstr "Espacement :"
 
-#: paragraph-styles.php:3975
-#: paragraph-styles.php:3977
+#: paragraph-styles.php:3974
+#: paragraph-styles.php:3976
 msgid "Line Height:"
 msgstr "Hauteur de ligne :"
 
-#: paragraph-styles.php:4241
+#: paragraph-styles.php:4239
 msgid "Your theme or another plugin loads this font on the site. This page cannot load it, so the preview can show a fallback font."
 msgstr "Votre thème ou une autre extension charge cette police sur le site. Cette page ne peut pas la charger, l’aperçu peut donc afficher une police de secours."
 
@@ -234,7 +233,7 @@ msgstr "Le nom du style est requis."
 
 #: paragraph-styles.php:3259
 #: paragraph-styles.php:3437
-#: paragraph-styles.php:4561
+#: paragraph-styles.php:4559
 msgid "Style not found."
 msgstr "Style introuvable."
 
@@ -508,7 +507,7 @@ msgstr "Ajusté à la largeur"
 msgid "Inherited size"
 msgstr "Taille héritée"
 
-#: paragraph-styles.php:4141
+#: paragraph-styles.php:4139
 msgid "First Letter Hang:"
 msgstr "Débord de la première lettre :"
 
@@ -525,37 +524,37 @@ msgid "The style applies to the whole block. The block’s own settings override
 msgstr "Le style s’applique à tout le bloc. Les réglages propres du bloc l’emportent sur lui."
 
 #: includes/admin-tab.php:309
-#: paragraph-styles.php:4459
+#: paragraph-styles.php:4457
 msgid "Normal"
 msgstr "Normal"
 
-#: paragraph-styles.php:4460
+#: paragraph-styles.php:4458
 msgid "All Caps"
 msgstr "Tout en capitales"
 
-#: paragraph-styles.php:4461
+#: paragraph-styles.php:4459
 msgid "Lowercase"
 msgstr "Minuscules"
 
-#: paragraph-styles.php:4462
+#: paragraph-styles.php:4460
 msgid "Title Case"
 msgstr "Majuscule à chaque mot"
 
-#: paragraph-styles.php:4463
+#: paragraph-styles.php:4461
 msgid "Small Caps"
 msgstr "Petites capitales"
 
-#: paragraph-styles.php:4464
+#: paragraph-styles.php:4462
 msgid "All Small Caps"
 msgstr "Tout en petites capitales"
 
 #. translators: %s: case setting, such as "Small Caps"
-#: paragraph-styles.php:4066
+#: paragraph-styles.php:4064
 #, php-format
 msgid "%s (no fake small caps)"
 msgstr "%s (sans fausses petites capitales)"
 
-#: paragraph-styles.php:4144
+#: paragraph-styles.php:4142
 msgid "Case:"
 msgstr "Casse :"
 
@@ -659,7 +658,7 @@ msgstr "Réglages des axes"
 msgid "Four-letter axis tags in quotes, each followed by a number, separated by commas. Example: %s. Leave empty for none."
 msgstr "Balises d'axe de quatre lettres entre guillemets, chacune suivie d'un nombre, séparées par des virgules. Exemple : %s. Laissez vide pour aucun axe."
 
-#: paragraph-styles.php:4138
+#: paragraph-styles.php:4136
 msgid "Axes:"
 msgstr "Axes :"
 
@@ -705,39 +704,39 @@ msgstr "Le style reprend la valeur du style choisi pour chaque réglage qu’il 
 msgid "Reset to Base"
 msgstr "Rétablir la base"
 
-#: paragraph-styles.php:4107
+#: paragraph-styles.php:4105
 msgid "Override"
 msgstr "Remplacement"
 
-#: paragraph-styles.php:4110
+#: paragraph-styles.php:4108
 msgid "Inherited"
 msgstr "Hérité"
 
-#: paragraph-styles.php:4128
-#: paragraph-styles.php:4665
-#: paragraph-styles.php:4695
+#: paragraph-styles.php:4126
+#: paragraph-styles.php:4663
+#: paragraph-styles.php:4693
 #: assets/js/admin.js:818
 #: assets/js/admin.js:1740
 #: assets/js/admin.js:2137
 msgid "A deleted style"
 msgstr "Un style supprimé"
 
-#: paragraph-styles.php:4129
+#: paragraph-styles.php:4127
 msgid "Based on:"
 msgstr "Basé sur :"
 
 #: paragraph-styles.php:3192
 #: paragraph-styles.php:3280
-#: paragraph-styles.php:5664
+#: paragraph-styles.php:5662
 msgid "The style to base this style on does not exist."
 msgstr "Le style sur lequel baser ce style n’existe pas."
 
-#: paragraph-styles.php:5667
+#: paragraph-styles.php:5665
 msgid "A style cannot be based on itself or on a style that is based on it."
 msgstr "Un style ne peut pas être basé sur lui-même ni sur un style basé sur lui."
 
 #. translators: %d: largest number of styles in a Based On chain
-#: paragraph-styles.php:5704
+#: paragraph-styles.php:5702
 #, php-format
 msgid "A chain of Based On styles can hold at most %d styles."
 msgstr "Une chaîne de styles « Basé sur » peut contenir au plus %d styles."
@@ -846,47 +845,46 @@ msgstr "« %1$s » utilise des fonctionnalités OpenType masquées pour %3$s dan
 msgid "“%1$s” sets variable font axes that are not defined for %3$s, so the font may not have them: %2$s."
 msgstr "« %1$s » définit des axes de police variable qui ne sont pas définis pour %3$s, la police ne les possède donc peut-être pas : %2$s."
 
-#. translators: %s: a length in em
+#: paragraph-styles.php:3989
 #: paragraph-styles.php:3991
-#: paragraph-styles.php:3993
 msgid "Word Spacing:"
 msgstr "Espacement des mots :"
 
 #. translators: 1: alignment, such as "Justify"; 2: last line alignment, such as "Center"
-#: paragraph-styles.php:4001
+#: paragraph-styles.php:3999
 #, php-format
 msgid "%1$s (last line: %2$s)"
 msgstr "%1$s (dernière ligne : %2$s)"
 
-#: paragraph-styles.php:4147
+#: paragraph-styles.php:4145
 msgid "Alignment:"
 msgstr "Alignement :"
 
-#: paragraph-styles.php:4150
+#: paragraph-styles.php:4148
 msgid "Line Breaking:"
 msgstr "Coupure des lignes :"
 
-#: paragraph-styles.php:4476
+#: paragraph-styles.php:4474
 msgid "Start"
 msgstr "Début"
 
-#: paragraph-styles.php:4477
+#: paragraph-styles.php:4475
 msgid "Center"
 msgstr "Centre"
 
-#: paragraph-styles.php:4478
+#: paragraph-styles.php:4476
 msgid "End"
 msgstr "Fin"
 
-#: paragraph-styles.php:4479
+#: paragraph-styles.php:4477
 msgid "Justify"
 msgstr "Justifié"
 
-#: paragraph-styles.php:4526
+#: paragraph-styles.php:4524
 msgid "Balance lines"
 msgstr "Équilibrer les lignes"
 
-#: paragraph-styles.php:4527
+#: paragraph-styles.php:4525
 msgid "Avoid short last lines"
 msgstr "Éviter les dernières lignes courtes"
 
@@ -1028,7 +1026,7 @@ msgstr "Seuls les administrateurs peuvent ajouter ou modifier un motif GREP pers
 
 #. translators: %s: a regular expression
 #: includes/class-typost-ps-transfer.php:724
-#: paragraph-styles.php:4660
+#: paragraph-styles.php:4658
 #, php-format
 msgid "Custom (%s)"
 msgstr "Personnalisé (%s)"
@@ -1036,13 +1034,13 @@ msgstr "Personnalisé (%s)"
 #. translators: 1: a rule, such as a GREP pattern or a nested rule, 2: the style it applies
 #: includes/class-typost-ps-transfer.php:736
 #: includes/class-typost-ps-transfer.php:742
-#: paragraph-styles.php:4165
-#: paragraph-styles.php:4175
+#: paragraph-styles.php:4163
+#: paragraph-styles.php:4173
 #, php-format
 msgid "%1$s → %2$s"
 msgstr "%1$s → %2$s"
 
-#: paragraph-styles.php:4168
+#: paragraph-styles.php:4166
 msgid "GREP styles:"
 msgstr "Styles GREP :"
 
@@ -1254,29 +1252,29 @@ msgstr "Mettre la première ligne en retrait seulement après un paragraphe du m
 msgid "The book convention: the first paragraph after a heading has no indent. Applies to a positive first line indent only."
 msgstr "La convention des livres : le premier paragraphe après un titre n’a pas de retrait. S’applique seulement à un retrait de première ligne positif."
 
-#: paragraph-styles.php:4032
+#: paragraph-styles.php:4030
 msgid "Left Indent:"
 msgstr "Retrait gauche :"
 
-#: paragraph-styles.php:4033
+#: paragraph-styles.php:4031
 msgid "Right Indent:"
 msgstr "Retrait droit :"
 
-#: paragraph-styles.php:4034
+#: paragraph-styles.php:4032
 msgid "First Line:"
 msgstr "Première ligne :"
 
 #. translators: %s: first line indent, such as "1.5em"
-#: paragraph-styles.php:4037
+#: paragraph-styles.php:4035
 #, php-format
 msgid "%s (after the same style only)"
 msgstr "%s (seulement après le même style)"
 
-#: paragraph-styles.php:4045
+#: paragraph-styles.php:4043
 msgid "Space Before:"
 msgstr "Espace avant :"
 
-#: paragraph-styles.php:4046
+#: paragraph-styles.php:4044
 msgid "Space After:"
 msgstr "Espace après :"
 
@@ -1288,40 +1286,40 @@ msgstr "Saisissez 0 ou plus."
 msgid "Enter a value up to 1000px or 50em."
 msgstr "Saisissez une valeur jusqu’à 1000px ou 50em."
 
-#: paragraph-styles.php:4085
+#: paragraph-styles.php:4083
 #: assets/js/editor.js:491
 msgid "text color"
 msgstr "couleur du texte"
 
 #. translators: 1: outline width in pixels, 2: outline color, 3: "behind the fill" or "on top of the fill"
-#: paragraph-styles.php:4088
+#: paragraph-styles.php:4086
 #, php-format
 msgid "%1$spx, %2$s, %3$s"
 msgstr "%1$s px, %2$s, %3$s"
 
-#: paragraph-styles.php:4092
+#: paragraph-styles.php:4090
 msgid "behind the fill"
 msgstr "derrière le remplissage"
 
-#: paragraph-styles.php:4093
+#: paragraph-styles.php:4091
 msgid "on top of the fill"
 msgstr "au-dessus du remplissage"
 
-#: paragraph-styles.php:4180
+#: paragraph-styles.php:4178
 msgid "Color:"
 msgstr "Couleur :"
 
-#: paragraph-styles.php:4183
+#: paragraph-styles.php:4181
 msgid "Outline:"
 msgstr "Contour :"
 
 #: includes/admin-tab.php:450
-#: paragraph-styles.php:4410
+#: paragraph-styles.php:4408
 msgid "Transparent (outline only)"
 msgstr "Transparent (contour seul)"
 
 #. translators: %s: palette color slug, such as accent-1
-#: paragraph-styles.php:4422
+#: paragraph-styles.php:4420
 #: assets/js/admin.js:555
 #, php-format,js-format
 msgid "%s (not in the theme palette)"
@@ -1637,40 +1635,40 @@ msgstr "Vide : le trait d’union de la langue. Jusqu’à 4 caractères, sans g
 msgid "Empty means the browser decides. Safari ignores these limits and uses its own."
 msgstr "Vide : le navigateur décide. Safari ignore ces limites et applique les siennes."
 
-#: paragraph-styles.php:4153
+#: paragraph-styles.php:4151
 msgid "Hyphenation:"
 msgstr "Césure :"
 
 #. translators: %d: fewest letters in a word that is hyphenated
-#: paragraph-styles.php:4498
+#: paragraph-styles.php:4496
 #, php-format
 msgid "words of %d+ letters"
 msgstr "mots de %d lettres ou plus"
 
 #. translators: %d: fewest letters before a hyphen
-#: paragraph-styles.php:4502
+#: paragraph-styles.php:4500
 #, php-format
 msgid "%d+ before the hyphen"
 msgstr "%d ou plus avant le trait d’union"
 
 #. translators: %d: fewest letters after a hyphen
-#: paragraph-styles.php:4506
+#: paragraph-styles.php:4504
 #, php-format
 msgid "%d+ after the hyphen"
 msgstr "%d ou plus après le trait d’union"
 
 #. translators: %s: the character shown at a line break, such as "="
-#: paragraph-styles.php:4510
+#: paragraph-styles.php:4508
 #, php-format
 msgid "hyphen “%s”"
 msgstr "trait d’union « %s »"
 
-#: paragraph-styles.php:4513
+#: paragraph-styles.php:4511
 msgid "On"
 msgstr "Activée"
 
 #. translators: %s: hyphenation settings, such as "words of 6+ letters, 2+ before the hyphen"
-#: paragraph-styles.php:4516
+#: paragraph-styles.php:4514
 #, php-format
 msgid "On (%s)"
 msgstr "Activée (%s)"
@@ -1808,7 +1806,7 @@ msgstr "Saisissez un seul caractère."
 msgid "This character cannot end a rule. Type a letter, a digit, a punctuation mark or a symbol."
 msgstr "Ce caractère ne peut pas terminer une règle. Saisissez une lettre, un chiffre, un signe de ponctuation ou un symbole."
 
-#: paragraph-styles.php:4177
+#: paragraph-styles.php:4175
 msgid "Nested styles:"
 msgstr "Styles imbriqués :"
 

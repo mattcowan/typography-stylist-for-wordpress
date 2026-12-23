@@ -121,24 +121,22 @@ workflow permissions can stay **read-only** — `release-deploy.yml` requests
 
    ```bash
    wp i18n make-mo languages languages
-   wp i18n make-json languages languages --no-purge      --use-map='{"blocks/typography-stylist/edit.js":"blocks/typography-stylist/build/index.js","blocks/typography-stylist/build/index.js":"blocks/typography-stylist/build/index.js","assets/js/block-editor.js":"assets/js/block-editor.js"}'
+   wp i18n make-json languages languages --no-purge --use-map=scripts/i18n-json-map.json
    ```
 
    Notes that are easy to get wrong here:
    - **`--no-purge` is required.** Without it, make-json strips the JS strings
      out of the `.po` files it just read.
-   - **The map names three files.** `edit.js` is bundled into
-     `build/index.js`, so it maps there. `build/index.js` and
-     `assets/js/block-editor.js` each map to themselves: with `--use-map`,
-     `make-json` drops each reference to a file the map does not name, and
-     the catalogues name these two files for every script string. WordPress
-     always derives the translation filename from the *unminified* path, so
-     one file serves both `block-editor.js` and `block-editor.min.js`.
-   - **After a new `make-pot` the map above is not enough** (#357): since
-     2.4.0 the inline editor's strings are also in
-     `assets/js/inline-editor/`, and `make-pot` then names those files.
-     Each needs an entry that maps it to `assets/js/block-editor.js`. Read
-     `languages/README.md` before you run `make-json`.
+   - **`--use-map` is required, and the map must name every script.**
+     `make-json` drops each string whose script the map does not name, with
+     no warning. `scripts/i18n-json-map.json` sends each source file to the
+     script that bundles it: the files of `assets/js/inline-editor/` to
+     `assets/js/block-editor.js`, and `edit.js` to `build/index.js`. Those
+     two scripts map to themselves. `scripts/__tests__/i18n-json-map.test.js`
+     fails when the template names a script that is not in the map (#444).
+     WordPress always derives the translation filename from the
+     *unminified* path, so one file serves both `block-editor.js` and
+     `block-editor.min.js`.
    - **Check `X-Domain` is `typography-stylist`** in all three catalogues. It
      is what prefixes every generated `.json` filename, and a wrong value
      produces files WordPress will never look for. It has been wrong before.

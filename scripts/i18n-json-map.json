@@ -1,0 +1,16 @@
+{
+  "blocks/typography-stylist/build/index.js": "blocks/typography-stylist/build/index.js",
+  "blocks/typography-stylist/edit.js": "blocks/typography-stylist/build/index.js",
+  "assets/js/block-editor.js": "assets/js/block-editor.js",
+  "assets/js/inline-editor/apply-features.js": "assets/js/block-editor.js",
+  "assets/js/inline-editor/block-dom.js": "assets/js/block-editor.js",
+  "assets/js/inline-editor/convert-to-block.js": "assets/js/block-editor.js",
+  "assets/js/inline-editor/extension-bridge.js": "assets/js/block-editor.js",
+  "assets/js/inline-editor/extension-listeners.js": "assets/js/block-editor.js",
+  "assets/js/inline-editor/feature-options.js": "assets/js/block-editor.js",
+  "assets/js/inline-editor/modal-chrome.js": "assets/js/block-editor.js",
+  "assets/js/inline-editor/modal-panels.js": "assets/js/block-editor.js",
+  "assets/js/inline-editor/sanitize.js": "assets/js/block-editor.js",
+  "assets/js/inline-editor/span-reading.js": "assets/js/block-editor.js",
+  "assets/js/inline-editor/zoom-notice.js": "assets/js/block-editor.js"
+}

@@ -3966,8 +3966,7 @@ final class Typost_Paragraph_Styles {
 		$spacing_rows = array();
 		if ( ! empty( $props['letterSpacing'] ) ) {
 			$em_value = round( $props['letterSpacing'] / 1000, 3 );
-			/* translators: %s: a length in em */
-			$spacing_rows[] = array( __( 'Spacing:', 'typost-paragraph-styles' ), sprintf( __( '%sem', 'typost-paragraph-styles' ), $em_value ), array( 'letterSpacing' ) );
+			$spacing_rows[] = array( __( 'Spacing:', 'typost-paragraph-styles' ), sprintf( /* translators: %s: a length in em */ __( '%sem', 'typost-paragraph-styles' ), $em_value ), array( 'letterSpacing' ) );
 		} elseif ( $unsets( 'letterSpacing' ) ) {
 			$spacing_rows[] = array( __( 'Spacing:', 'typost-paragraph-styles' ), $none, array( 'letterSpacing' ) );
 		}
@@ -3987,8 +3986,7 @@ final class Typost_Paragraph_Styles {
 		if ( ! $is_fit ) {
 			if ( ! empty( $props['wordSpacing'] ) ) {
 				$word_em = round( $props['wordSpacing'] / 1000, 3 );
-				/* translators: %s: a length in em */
-				$spacing_rows[] = array( __( 'Word Spacing:', 'typost-paragraph-styles' ), sprintf( __( '%sem', 'typost-paragraph-styles' ), $word_em ), array( 'wordSpacing' ) );
+				$spacing_rows[] = array( __( 'Word Spacing:', 'typost-paragraph-styles' ), sprintf( /* translators: %s: a length in em */ __( '%sem', 'typost-paragraph-styles' ), $word_em ), array( 'wordSpacing' ) );
 			} elseif ( $unsets( 'wordSpacing' ) ) {
 				$spacing_rows[] = array( __( 'Word Spacing:', 'typost-paragraph-styles' ), $none, array( 'wordSpacing' ) );
 			}
