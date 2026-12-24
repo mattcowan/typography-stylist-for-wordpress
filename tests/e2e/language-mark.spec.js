@@ -61,7 +61,8 @@ test('#612: a word marked with the Language format has its language in the headi
 	const heading = readHeading(page, 'Say bonjour');
 	await expect(heading).toHaveCount(1);
 	expect(await heading.innerHTML()).toBe('Say <bdo lang="fr" dir="ltr">bonjour</bdo>');
-	await expect(page.locator('.wp-block-typost .typost-styled')).toHaveText('Say bonjour');
+	// The template of the site can have blocks of its own
+	await expect(page.locator('.wp-block-typost', { has: page.getByRole('heading', { name: 'Say bonjour' }) }).locator('.typost-styled')).toHaveText('Say bonjour');
 });
 
 test('#612: a link in a marked text keeps its language and its visible focus, over two fit-to-width lines too', async ({ page }) => {
