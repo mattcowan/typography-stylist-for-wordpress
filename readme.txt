@@ -76,6 +76,8 @@ A style on part of a word puts the letters in separate elements. Some screen rea
 * A plain heading for screen readers. It is hidden from view, and it keeps the document outline correct.
 * A styled copy for the screen, with `aria-hidden="true"`.
 
+A link in the block works with screen readers and with the keyboard. Tab stops on each link one time, and the link on the screen shows the focus.
+
 If you style part of a word in a heading or paragraph block, a notice tells you about the risk. The notice has a button that converts the block to a Typography Stylist block. Your change applies whether you convert or not. You can turn the notice off in Settings → Typography Stylist → Accessibility.
 
 The editor panels work with the keyboard and with screen readers.

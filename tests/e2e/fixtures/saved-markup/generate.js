@@ -308,6 +308,8 @@ const GENERATORS = {
 	},
 	'first-letter-hang.html': (page) => currentBlock(page, { initialHang: 0.12 }),
 	'case.html': (page) => currentBlock(page, { textCase: 'small-caps', fakeSmallCaps: false }),
+	// Two links, one with a styled word (#613)
+	'link.html': (page) => currentBlock(page, { content: 'Read <a href="#guide">the <span class="typost-styled" data-features="swsh" style="font-feature-settings: &quot;swsh&quot; 1">guide</span></a> or say <a href="#bonjour" target="_blank" rel="noreferrer noopener">bonjour</a>' }),
 	// The block under a style, then the same block after Detach Style
 	'style-class.html': (page) => styledBlock(page, false),
 	// The same block after two sidebar changes on top of the style (#451)

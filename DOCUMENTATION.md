@@ -711,6 +711,10 @@ The Typography Stylist block writes two copies of your content:
 4. `aria-hidden="true"` stops screen readers from reading the styled copy.
 5. The `screen-reader-text` class hides the plain copy from sighted readers. WordPress hides this class too, so the plain copy stays hidden when the plugin is not active.
 
+**Links in the block:**
+
+If the text has a link, the page has the link in both copies. Screen readers announce the link in the plain copy, and Tab stops on it one time. The link in the styled copy shows the focus, and you can click it. WordPress adds this when it shows the page, so the posts that you published before version 2.5.0 get it without a new save.
+
 ### When You Deactivate the Plugin
 
 A Typography Stylist block that you add in version 2.4.1 or later uses the class `screen-reader-text`. This is also true for a block that you make with “Convert to Typography Stylist Block” or with a block transform. WordPress hides this class, so the block shows its text one time when the plugin is not active.
