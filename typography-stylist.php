@@ -1141,6 +1141,7 @@ class Typost {
      */
     public function register_block() {
         add_filter('block_type_metadata', array($this, 'filter_block_splitting_support'));
+        add_filter('block_type_metadata', array($this, 'filter_block_version'));
         register_block_type(TYPOST_PLUGIN_DIR . 'blocks/typography-stylist');
 
         // Point the block's editor script at this plugin's languages folder.
@@ -1157,6 +1158,27 @@ class Typost {
             TYPOST_PLUGIN_DIR . 'languages'
         );
         remove_filter('block_type_metadata', array($this, 'filter_block_splitting_support'));
+        remove_filter('block_type_metadata', array($this, 'filter_block_version'));
+    }
+
+    /**
+     * Give the block's stylesheets the version of the plugin (#613).
+     *
+     * With no version in the metadata, core puts the version of WordPress in
+     * the address of style.css, so a browser kept its old copy after an
+     * update of the plugin. The markup of a link needs the new rules: with the
+     * old ones, the focus is on a link that nothing shows. Not in block.json,
+     * where a release would have one more version number to change.
+     *
+     * @since 2.5.0
+     * @param array $metadata Block metadata read from block.json.
+     * @return array Metadata, with the version for this plugin's block.
+     */
+    public function filter_block_version($metadata) {
+        if (isset($metadata['name']) && 'typost/block' === $metadata['name']) {
+            $metadata['version'] = TYPOST_VERSION;
+        }
+        return $metadata;
     }
 
     /**
@@ -1368,6 +1390,12 @@ class Typost {
     const LINK_FOCUS_NUMBERS = 10;
 
     /**
+     * The characters that the place of a link expects in a row of text, at
+     * least (#613). A line that has fewer still is one row high.
+     */
+    const LINK_PLACE_ROW = 20;
+
+    /**
      * Give the screen reader copy of a rendered Typography Stylist block the
      * links (#613) and the language marks (#612) of its text.
      *
@@ -1380,7 +1408,9 @@ class Typost {
      * into the screen reader copy, and takes the links of the styled copy out
      * of the Tab order (tabindex="-1"; a click still follows them). Both
      * copies of a link get the same data-typost-link number, and style.css
-     * shows the focus of the hidden link on the styled one.
+     * shows the focus of the hidden link on the styled one. The hidden link
+     * also gets its place in the block, so the browser scrolls to the styled
+     * one (add_link_places()).
      *
      * Language marks: text with core's Language format had its language in
      * the styled copy only, so screen readers read it in the language of the
@@ -1403,12 +1433,17 @@ class Typost {
     public function mark_up_screen_reader_copy($block_content, $block) {
         if (!is_string($block_content) || !is_array($block)
             || !isset($block['blockName']) || 'typost/block' !== $block['blockName']
-            || !preg_match('/<a\s|\slang\s*=/i', $block_content) || false !== strpos($block_content, 'data-typost-link=')) {
+            || !preg_match('/<a\s|\slang\s*=/i', $block_content)) {
             return $block_content;
         }
         // The wrapper with the two copies that save.js writes. Any other form
         // is not this block's markup, so it is left alone.
         if (!preg_match('~^(\s*<div\b[^>]*>\s*<([a-z][a-z0-9]*)\b[^>]*>)(.*?)(</\2>\s*<\2\b[^>]*\saria-hidden="true"[^>]*>)(.*)(</\2>\s*</div>\s*)$~is', $block_content, $parts)) {
+            return $block_content;
+        }
+        // save.js writes no tag in the screen reader copy, so a link there
+        // comes from this filter
+        if (preg_match('/<a\s/i', $parts[3])) {
             return $block_content;
         }
         $copies = self::build_text_copies($parts[5]);
@@ -1435,11 +1470,13 @@ class Typost {
      * Language format writes, or a <span> for any other element.
      *
      * A fit-to-width block has no line breaks: each line is a typost-line
-     * element, and a link or a mark that runs over two lines is in both. It is
-     * one element in the screen reader copy (a link is one Tab stop), and the
-     * parts of a link in the styled copy have the same number. Two marks in
-     * the same language with nothing between them also become one, because the
-     * editor writes two when a style starts or ends inside the marked word.
+     * element, and a link or a mark that runs over two lines is in both. The
+     * editor also writes a link or a mark in parts when a style or Bold starts
+     * or ends inside it. The parts are one element in the screen reader copy (a
+     * link is one Tab stop), and the parts of a link have the same number in
+     * the styled copy. So two links to one address become one when nothing, or
+     * only the start of a fit line, is between them: the styled copy is the
+     * same.
      *
      * @since 2.5.0
      * @param string $styled The content of the styled copy.
@@ -1462,13 +1499,19 @@ class Typost {
         $number = array(); // The last link's number
         $open   = array(); // The open elements. 'end' is '' for one that the screen reader copy leaves out.
         $ended  = array(); // Length of $text where an element ended => its 'start'
+        $lengths = array(0); // Characters in each line, <br> or fit
+        $sizes   = array();  // The size of each fit line, with the key it has in $lengths
+        $places  = array();  // For each link: the end of its start tag in $text, its line, the characters before it
         foreach ($parts as $i => $part) {
             // The name of a tag, with the "/" of an end tag. '' for text and
             // for a comment.
             $name = $i % 2 && preg_match('~^<(/?[a-z][a-z0-9-]*)~i', $part, $tag) ? strtolower($tag[1]) : '';
             $add  = $i % 2 ? '' : $part;
-            if ('br' === $name) {
-                $add = ' ';
+            if (0 === $i % 2) {
+                $lengths[count($lengths) - 1] += mb_strlen(html_entity_decode($part, ENT_QUOTES, 'UTF-8'), 'UTF-8');
+            } elseif ('br' === $name) {
+                $add       = ' ';
+                $lengths[] = 0;
             } elseif ('img' === $name && in_array('</a>', array_column($open, 'end'), true)) {
                 $add = str_replace(array('<', '>'), array('&lt;', '&gt;'), (string) self::tag_attribute($part, 'alt'));
             }
@@ -1511,8 +1554,12 @@ class Typost {
                 $mark  = 'bdo' === $name ? 'bdo' : 'span';
                 $start = '<' . $mark . $language . '>';
                 $end   = '</' . $mark . '>';
-            } elseif (preg_match('~^<span\b.*\sclass="(?:[^"]*\s)?typost-line(?:\s[^"]*)?"~is', $part) && ++$lines > 1) {
-                $space .= ' ';
+            } elseif (preg_match('~^<span\b.*\sclass="(?:[^"]*\s)?typost-line(?:\s[^"]*)?"~is', $part)) {
+                if (++$lines > 1) {
+                    $space    .= ' ';
+                    $lengths[] = 0;
+                }
+                $sizes[count($lengths) - 1] = self::fit_line_size($part);
             }
             $open[] = array('name' => $name, 'start' => $start, 'end' => $end);
             if ('' === $end) {
@@ -1520,8 +1567,8 @@ class Typost {
             }
 
             $length = strlen($text);
-            if (isset($ended[$length]) && $start === $ended[$length] && (!$is_link || ' ' === $space)) {
-                // The link of the line before, or the mark just before, goes on
+            if (isset($ended[$length]) && $start === $ended[$length]) {
+                // The link or the mark just before, or of the line before, goes on
                 $text = substr($text, 0, -strlen($end));
                 unset($ended[$length]);
             } else {
@@ -1529,6 +1576,7 @@ class Typost {
                     $number = array('data-typost-link' => (string) ($links % self::LINK_FOCUS_NUMBERS + 1));
                     $start  = self::set_tag_attributes($part, array('style', 'tabindex'), $number);
                     $links++;
+                    $places[] = array(strlen($text . $space . $start) - 1, count($lengths) - 1, end($lengths));
                 }
                 $text .= $space . $start;
                 $space = '';
@@ -1543,9 +1591,79 @@ class Typost {
             return null;
         }
         return array(
-            'screen_reader' => $text . implode('', array_reverse(array_column($open, 'end'))),
+            'screen_reader' => self::add_link_places($text, $places, $lengths, $sizes) . implode('', array_reverse(array_column($open, 'end'))),
             'styled'        => implode('', $parts),
         );
+    }
+
+    /**
+     * Give each link of the screen reader copy its place in the block (#613).
+     *
+     * That copy is one row of text at the top of the block, so a browser that
+     * scrolls to the focused link shows the top of the block. The visible link
+     * can be far below that. style.css moves the hidden link down to its
+     * place, in percent of the height of the block. PHP does not know where
+     * the text wraps, so the place is an estimate, and style.css also scrolls
+     * to the area around it.
+     *
+     * The height of a line is its number of characters, and at least one row.
+     * A link starts anywhere in its row, so half a row is taken off. A
+     * fit-to-width line has its size in its own style. One with no size there
+     * fills the width, so a line with half the characters is two times as
+     * high (2000 / characters: a character is about half as wide as it is
+     * high, and the block is 1000px wide in fit_line_size()).
+     *
+     * @since 2.5.0
+     * @param string $text    The screen reader copy.
+     * @param array  $places  For each link in $text: the offset of the ">" of
+     *                        its start tag, the index of its line, and the
+     *                        characters before it in that line.
+     * @param int[]  $lengths The characters in each line.
+     * @param array  $sizes   The size of each fit-to-width line, or 0. Empty for
+     *                        a block with no such lines.
+     * @return string The copy, with --typost-link-place on each link.
+     */
+    private static function add_link_places($text, $places, $lengths, $sizes) {
+        $heights = array();
+        foreach ($lengths as $line => $length) {
+            if (!$sizes) {
+                $heights[] = max($length, self::LINK_PLACE_ROW);
+            } else {
+                $heights[] = !empty($sizes[$line]) ? $sizes[$line] : 2000 / ($length ? $length : self::LINK_PLACE_ROW);
+            }
+        }
+        // The last one first, so that the other offsets stay correct
+        foreach (array_reverse($places) as $place) {
+            list($offset, $line, $before) = $place;
+            $top  = array_sum(array_slice($heights, 0, $line)) + ($sizes ? 0 : max(0, $before - self::LINK_PLACE_ROW / 2));
+            $text = substr_replace($text, ' style="--typost-link-place:' . (int) round(100 * $top / array_sum($heights)) . '"', $offset, 0);
+        }
+        return $text;
+    }
+
+    /**
+     * The font size of a fit-to-width line in a block that is 1000px wide
+     * (#613).
+     *
+     * buildFitFontSize() in utils.js writes the size: a ratio of the width,
+     * and the "Maximum font size", in px or rem, as the last value of
+     * min(). With that limit, a line of one letter can be as high as a line
+     * of 20. The width of the page is not known here. 1000px is near that of
+     * most content, and the limit has an effect on a wide block only.
+     *
+     * @since 2.5.0
+     * @param string $tag The start tag of the line.
+     * @return float The size in px, or 0 when the tag has no such size.
+     */
+    private static function fit_line_size($tag) {
+        if (!preg_match('~font-size\s*:\s*(?:min\(\s*)?calc\(\s*(\d*\.?\d+)\s*\*[^;"]*~i', $tag, $size)) {
+            return 0.0;
+        }
+        $px = 1000 * (float) $size[1];
+        if (preg_match('~,\s*(\d*\.?\d+)(px|rem)\s*\)~i', $size[0], $limit)) {
+            $px = min($px, (float) $limit[1] * ('rem' === strtolower($limit[2]) ? 16 : 1));
+        }
+        return $px;
     }
 
     /**

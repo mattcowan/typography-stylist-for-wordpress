@@ -26,10 +26,15 @@ class LanguageMarkRenderTest extends TestCase {
         }
     }
 
+    /**
+     * The rendered block without the place of each link, which has its own
+     * tests in LinkedBlockRenderTest.
+     */
     private function render($html) {
         $reflection = new \ReflectionClass(\Typost::class);
         $plugin = $reflection->newInstanceWithoutConstructor();
-        return $plugin->mark_up_screen_reader_copy($html, array('blockName' => 'typost/block'));
+        $out = $plugin->mark_up_screen_reader_copy($html, array('blockName' => 'typost/block'));
+        return preg_replace('/ style="--typost-link-place:\d+"/', '', $out);
     }
 
     /**
@@ -176,11 +181,16 @@ class LanguageMarkRenderTest extends TestCase {
                 '<a href="/g" lang="fr" data-typost-link="1">le guide</a>',
                 '<a href="/g" lang="fr" tabindex="-1" data-typost-link="1">le guide</a>',
             ),
-            // A mark joins the one before it, a link does not
+            // Each joins the one before it only when its start tag is the same
             'two links in two marks' => array(
+                self::FRENCH . '<a href="/g">un</a></bdo>' . self::FRENCH . '<a href="/h">deux</a></bdo>',
+                self::FRENCH . $link . 'un</a><a href="/h" data-typost-link="2">deux</a></bdo>',
+                self::FRENCH . $clone . 'un</a></bdo>' . self::FRENCH . '<a href="/h" tabindex="-1" data-typost-link="2">deux</a></bdo>',
+            ),
+            'one link in parts, in two marks' => array(
                 self::FRENCH . '<a href="/g">un</a></bdo>' . self::FRENCH . '<a href="/g">deux</a></bdo>',
-                self::FRENCH . $link . 'un</a><a href="/g" data-typost-link="2">deux</a></bdo>',
-                self::FRENCH . $clone . 'un</a></bdo>' . self::FRENCH . '<a href="/g" tabindex="-1" data-typost-link="2">deux</a></bdo>',
+                self::FRENCH . $link . 'undeux</a></bdo>',
+                self::FRENCH . $clone . 'un</a></bdo>' . self::FRENCH . $clone . 'deux</a></bdo>',
             ),
         );
     }
