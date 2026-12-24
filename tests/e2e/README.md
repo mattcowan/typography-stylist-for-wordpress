@@ -218,9 +218,10 @@ The preview of a Typography Stylist block with two links, between core
 Paragraphs with a link: both links are in the heading that screen readers
 read, Tab stops on each link one time and never inside `aria-hidden`, the
 styled copy of the focused link shows an outline, Enter follows the link and
-so does a click on the styled copy. A link over two fit to width lines is one
-Tab stop, and both lines show the focus. Works on its own drafts. The first
-test also runs in Firefox.
+so does a click on the styled copy. Tab scrolls to the styled link of a block
+that is higher than the screen. A link over two fit to width lines, or one that
+Bold splits, is one Tab stop, and all of it shows the focus. Works on its own
+drafts. The first two tests also run in Firefox.
 
 ### `inline-extension-listeners.spec.js` — #386
 

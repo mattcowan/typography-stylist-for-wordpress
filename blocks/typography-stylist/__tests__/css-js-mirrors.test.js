@@ -80,9 +80,11 @@ describe('fit lines that grow with zoom (style.css and buildFitFontSize)', () =>
 describe('focus on a link of the block (style.css and Typost::add_links_to_screen_reader_copy(), #613)', () => {
 	// PHP gives both copies of a link the same number, 1 to
 	// Typost::LINK_FOCUS_NUMBERS. The stylesheet has one selector for each:
-	// the focused link in the screen reader copy, and the link it marks.
+	// the focused link in the screen reader copy, and the link it marks. That
+	// one is in any aria-hidden copy, because an extension can replace the
+	// styled heading with copies that have no typost-styled class.
 	const php = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'typography-stylist.php'), 'utf8');
-	const SELECTOR = /\.wp-block-typost:has\(> :not\(\[aria-hidden\]\) > a\[data-typost-link="(\d+)"\]:focus\) \.typost-styled a\[data-typost-link="(\d+)"\]/g;
+	const SELECTOR = /\.wp-block-typost:has\(> :not\(\[aria-hidden\]\) > a\[data-typost-link="(\d+)"\]:focus\) \[aria-hidden="true"\] a\[data-typost-link="(\d+)"\]/g;
 	const pairs = Array.from(styleCss.matchAll(SELECTOR), (m) => [Number(m[1]), Number(m[2])]);
 
 	test('the stylesheet has a selector for each number that PHP writes', () => {
@@ -91,10 +93,23 @@ describe('focus on a link of the block (style.css and Typost::add_links_to_scree
 		expect(pairs).toEqual(Array.from({ length: count }, (_, i) => [i + 1, i + 1]));
 	});
 
+	test('the stylesheet moves the hidden link to the place that PHP writes', () => {
+		// PHP writes a whole number, 0 to 100, in --typost-link-place
+		expect(php).toMatch(/' style="--typost-link-place:' \. \(int\) round\(100 \* /);
+		const clean = styleCss.replace(/\/\*[\s\S]*?\*\//g, '');
+		const rule = (clean.match(/\.wp-block-typost > :not\(\[aria-hidden\]\) a\[data-typost-link\] \{([^}]*)\}/) || [])[1] || '';
+		expect(rule).toContain('top: calc(var(--typost-link-place, 0) * 1%);');
+		// The rest of the block above and below the link. 1cqh is 1% of the
+		// hidden copy, which is as high as the block
+		expect(rule).toContain('scroll-margin-top: min(var(--typost-link-place, 0) * 1cqh, 40vh);');
+		expect(rule).toContain('scroll-margin-bottom: min((100 - var(--typost-link-place, 0)) * 1cqh, 40vh);');
+		expect(clean).toMatch(/\.wp-block-typost \.screen-reader-text,\s*\.wp-block-typost > \.custom \{[^}]*height: 100%;[^}]*container-type: size;/);
+	});
+
 	test('the rule shows an outline, also in a browser without :has()', () => {
 		const clean = styleCss.replace(/\/\*[\s\S]*?\*\//g, '');
-		expect(clean).toMatch(/:focus\) \.typost-styled a\[data-typost-link="\d+"\] \{\s*outline: 3px auto/);
-		expect(clean).toMatch(/@supports not selector\(:has\(a\)\) \{\s*\.wp-block-typost > :not\(\[aria-hidden\]\):focus-within \+ \.typost-styled a\[data-typost-link\] \{\s*outline: 3px auto/);
+		expect(clean).toMatch(/:focus\) \[aria-hidden="true"\] a\[data-typost-link="\d+"\] \{\s*outline: 3px auto/);
+		expect(clean).toMatch(/@supports not selector\(:has\(a\)\) \{\s*\.wp-block-typost > :not\(\[aria-hidden\]\):focus-within \+ \[aria-hidden="true"\] a\[data-typost-link\] \{\s*outline: 3px auto/);
 	});
 });
 

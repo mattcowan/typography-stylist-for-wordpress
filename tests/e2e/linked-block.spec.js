@@ -10,8 +10,8 @@
  * focus on the styled copy.
  *
  * Each test makes its own draft, looks at its preview, and deletes it. The
- * first test also runs in Firefox, which has its own accessibility tree and
- * focus order.
+ * tests tagged @firefox also run in Firefox, which has its own accessibility
+ * tree, focus order and scrolling.
  */
 const { test, expect } = require('@playwright/test');
 const { BASE, rest, openNewPost, deleteWithoutPage } = require('./helpers');
@@ -85,6 +85,55 @@ test('#613: each link of the block is one Tab stop that screen readers can read,
 	await expect(page).toHaveURL(/#bonjour$/);
 	await page.locator('.wp-block-typost .typost-styled a', { hasText: 'the guide' }).click();
 	await expect(page).toHaveURL(/#guide$/);
+});
+
+test('#613: Tab scrolls to the styled link of a block that is higher than the screen @firefox', async ({ page }) => {
+	// The focused link is in the hidden copy, one row at the top of the block.
+	// The browser scrolled to that row, and the styled link was below the
+	// screen
+	const lines = Array.from({ length: 12 }, (_, i) => `Line ${i + 1}`);
+	const tall = [...lines];
+	tall[10] = '<a href="#tall">Line 11</a>';
+	await page.setViewportSize({ width: 1100, height: 700 });
+	await openPreview(page, [
+		BLOCKS[0],
+		['typost/block', { content: [...lines.slice(0, 3), '<a href="#short">Line 4</a>'].join('<br>'), fontSize: '96', fontSizeUnit: 'px' }],
+		['typost/block', { content: tall.join('<br>'), fontSize: '96', fontSizeUnit: 'px' }],
+		BLOCKS[2],
+	]);
+
+	// How far the first row of the styled link is outside the screen, in px
+	const outside = (href) => page.evaluate((address) => {
+		const box = document.querySelector(`.wp-block-typost .typost-styled a[href="${address}"]`).getClientRects()[0];
+		return Math.max(0, Math.round(-box.top), Math.round(box.bottom - window.innerHeight));
+	}, href);
+	const block = await page.locator('.wp-block-typost', { has: page.locator('a[href="#tall"]') }).boundingBox();
+	expect(block.height).toBeGreaterThan(700);
+
+	await page.getByRole('link', { name: 'before', exact: true }).focus();
+	for (const [key, href] of [['Tab', '#short'], ['Tab', '#tall'], ['Tab', '#after'], ['Shift+Tab', '#tall'], ['Shift+Tab', '#short']]) {
+		await page.keyboard.press(key);
+		expect((await focusState(page)).href).toBe(href);
+		if (href !== '#after') {
+			await expect.poll(() => outside(href), { message: `${key} to ${href}: the styled link is on the screen` }).toBe(0);
+		}
+	}
+});
+
+test('#613: a link that Bold splits is one Tab stop, and all of it shows the focus', async ({ page }) => {
+	await openPreview(page, [
+		BLOCKS[0],
+		// What RichText saves when Bold is on "Read the gu"
+		['typost/block', { content: '<strong>Read the <a href="#guide">gu</a></strong><a href="#guide">ide</a>' }],
+		BLOCKS[2],
+	]);
+
+	await expect(page.getByRole('heading', { name: 'Read the guide' }).getByRole('link')).toHaveText(['guide']);
+	await page.getByRole('link', { name: 'before', exact: true }).focus();
+	await page.keyboard.press('Tab');
+	expect(await focusState(page)).toEqual({ href: '#guide', hidden: false, outlined: ['gu', 'ide'] });
+	await page.keyboard.press('Tab');
+	expect(await focusState(page)).toEqual({ href: '#after', hidden: false, outlined: [] });
 });
 
 test('#613: a link over two fit-to-width lines is one Tab stop, and both lines show the focus', async ({ page }) => {
