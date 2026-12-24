@@ -77,12 +77,13 @@ describe('fit lines that grow with zoom (style.css and buildFitFontSize)', () =>
 	});
 });
 
-describe('focus on a link of the block (style.css and Typost::add_links_to_screen_reader_copy(), #613)', () => {
+describe('focus on a link of the block (style.css and Typost::mark_up_screen_reader_copy(), #613)', () => {
 	// PHP gives both copies of a link the same number, 1 to
 	// Typost::LINK_FOCUS_NUMBERS. The stylesheet has one selector for each:
-	// the focused link in the screen reader copy, and the link it marks.
+	// the focused link in the screen reader copy, and the link it marks. The
+	// focused link can be inside a language mark (#612), so no ">" before it.
 	const php = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'typography-stylist.php'), 'utf8');
-	const SELECTOR = /\.wp-block-typost:has\(> :not\(\[aria-hidden\]\) > a\[data-typost-link="(\d+)"\]:focus\) \.typost-styled a\[data-typost-link="(\d+)"\]/g;
+	const SELECTOR = /\.wp-block-typost:has\(> :not\(\[aria-hidden\]\) a\[data-typost-link="(\d+)"\]:focus\) \.typost-styled a\[data-typost-link="(\d+)"\]/g;
 	const pairs = Array.from(styleCss.matchAll(SELECTOR), (m) => [Number(m[1]), Number(m[2])]);
 
 	test('the stylesheet has a selector for each number that PHP writes', () => {

@@ -1,27 +1,42 @@
-# Links in a Typography Stylist block
+# Links and language marks in a Typography Stylist block
 
-- **Topic:** how a link in the block's text works for screen reader and keyboard users: the link is written into the screen reader copy at render time, and the styled copy shows its focus.
-- **Issues:** #613 (v2.5.0)
-- **Code:** `typography-stylist.php` (`Typost::add_links_to_screen_reader_copy()`, `split_link_copies()`, `LINK_FOCUS_NUMBERS`), `blocks/typography-stylist/style.css` (the `data-typost-link` rules); tests `tests/Unit/LinkedBlockRenderTest.php`, `blocks/typography-stylist/__tests__/css-js-mirrors.test.js`, `tests/e2e/linked-block.spec.js`, fixture `tests/e2e/fixtures/saved-markup/link.html`
+- **Topic:** how a link in the block's text works for screen reader and keyboard users: the link is written into the screen reader copy at render time, and the styled copy shows its focus. The same filter writes the language of marked text into the screen reader copy.
+- **Issues:** #613, #612 (v2.5.0)
+- **Code:** `typography-stylist.php` (`Typost::mark_up_screen_reader_copy()`, `build_text_copies()`, `language_attributes()`, `LINK_FOCUS_NUMBERS`), `blocks/typography-stylist/style.css` (the `data-typost-link` rules); tests `tests/Unit/LinkedBlockRenderTest.php`, `tests/Unit/LanguageMarkRenderTest.php`, `blocks/typography-stylist/__tests__/css-js-mirrors.test.js`, `tests/e2e/linked-block.spec.js`, `tests/e2e/language-mark.spec.js`, fixtures `link.html` and `language.html` in `tests/e2e/fixtures/saved-markup/`
 
 ## The problem
 
 `save()` writes two copies of the text and removes every tag from the screen reader copy. So a link was only in the styled copy, which has `aria-hidden="true"`. Screen readers read plain text and never announced the link. Tab still went to it, so the focus was on an element that is not in the accessibility tree (axe rule `aria-hidden-focus`).
 
+Text with core's Language format (`<bdo lang="fr" dir="ltr">`, WordPress 6.3) had the same problem: its language was in the styled copy only, so screen readers read it in the language of the page (#612).
+
 ## What the filter writes
 
-`add_links_to_screen_reader_copy()` (`render_block`, priority 7) changes a block that has a link, and no other block:
+`mark_up_screen_reader_copy()` (`render_block`, priority 7) changes a block that has a link or a language mark, and no other block. For a link:
 
 ```html
 <h2 class="screen-reader-text">Read <a href="/guide" data-typost-link="1">the guide</a></h2>
 <h2 class="typost-styled" aria-hidden="true">Read <a href="/guide" tabindex="-1" data-typost-link="1">the <span class="typost-styled" …>guide</span></a></h2>
 ```
 
-- **Screen reader copy:** the text of the styled copy with its links and no other tag. A link keeps its attributes (`target`, `rel`, `title`, `id` …) except `style` and `tabindex`. An image in a link gives its alternative text, so a link that holds only an image has a name.
+- **Screen reader copy:** the text of the styled copy with its links, its language marks and no other tag. A link keeps its attributes (`target`, `rel`, `title`, `id` …) except `style` and `tabindex`. An image in a link gives its alternative text, so a link that holds only an image has a name.
 - **Styled copy:** `tabindex="-1"` on each link, so Tab does not stop there and a click still follows the link. The `id` of a link stays on the other copy only, because an `id` can be on one element.
 - **Fit to width:** `save()` puts each line in its own `typost-line` element, and a link that runs over two lines is in both. The two parts become one link in the screen reader copy (one Tab stop), and both have the same number. Two links to the same address in one line stay two links.
 - **An `<a>` with no `href`** is not a link and not a Tab stop, so it does not count.
 - Markup that does not have the wrapper and the two copies comes back unchanged.
+
+## Language marks (#612)
+
+```html
+<h2 class="screen-reader-text">Say <bdo lang="fr" dir="ltr">bonjour</bdo></h2>
+<h2 class="typost-styled" aria-hidden="true">Say <bdo lang="fr" dir="ltr"><span class="typost-styled" …>b</span>onjour</bdo></h2>
+```
+
+- **What counts:** each element with a `lang`. A `bdo` stays a `bdo`. Any other element (a `<strong lang="fr">` typed in the code editor) becomes a `<span>`: the copy needs the language, not what the element is. A `bdo` with only a `dir` is not a language mark. A link keeps its own `lang` and is no second element.
+- **Only `lang` and `dir`,** copied with the quotes that they have in the saved markup. Do not take the value out and write it between double quotes: a value in single quotes can hold a double quote (`lang='fr" onfocus="…'`), and with the new quotes the rest of it becomes an attribute. (kses on WordPress 7.2 writes such a quote as `&quot;`; other versions were not checked.)
+- **One word is one element.** Two marks in the same language with nothing between them become one. The editor writes two when a style starts or ends inside the marked word: mark "bonjour" as French, make "Say b" bold, and the content is `<strong>Say <bdo …>b</bdo></strong><bdo …>onjour</bdo>` (measured with `wp.richText` on 7.2). Two marks would give the screen reader the split word that the clean copy exists to avoid. A mark over two fit lines becomes one in the same way. Links do not join like this in one line, because two links are two Tab stops.
+- **The styled copy does not change.** A block with a mark and no link has the same styled copy, byte for byte.
+- **A link in a mark** is not a child of the heading. The `:has()` rules for the focus use a descendant selector for this reason: with `> a`, such a link had no visible focus.
 
 ## The visible focus
 
@@ -31,13 +46,17 @@ The ring is the browser's own (`Highlight`, then `-webkit-focus-ring-color`) and
 
 ## Why at render time and not in `save()`
 
+This is true for the links and for the language marks, except the last point, which is about links only: kses keeps `bdo`, and `lang` and `dir` on every element since WordPress 6.0.
+
 - Posts that are published now are repaired without a new save. With a change in `save()`, each post keeps the problem until someone opens it and saves it again.
 - Saved markup does not change, so there is no deprecation. The block supports use the same way ([block-supports-at-render-time.md](block-supports-at-render-time.md)).
 - `tabindex` in saved content does not survive on the versions that the plugin supports. kses allows it since WordPress 7.1 (`wp-includes/kses.php`, "Added `tabindex` attribute"). Before 7.1, a save by a user without `unfiltered_html` removes it, and the block becomes invalid. See [kses.md](kses.md).
 
-The cost: content that is read without `render_block` (the raw post content, or a page after the plugin is deactivated) has the saved markup, with the link in the styled copy only.
+The cost: content that is read without `render_block` (the raw post content, or a page after the plugin is deactivated) has the saved markup, with the link and the language in the styled copy only.
 
 ## Rejected
+
+- **Keep the language marks in `save()`, with a block deprecation** (the fix shape in #612). It repairs a post only when someone saves it again, it adds a third frozen `save()`, and a block with a link still needs the marks in this filter.
 
 - **Remove the Link format from the block.** Authors lose a function that they use, and links that are already published stay broken.
 - **Write one copy when the text has a link.** The clean copy is the purpose of the block. With one copy, a screen reader reads split words again, and extensions that repeat the text in the `aria-hidden` copy (layers, animations) could have it read more than once. A link over two fit lines stays two Tab stops.
@@ -48,10 +67,11 @@ The cost: content that is read without `render_block` (the raw post content, or 
 
 The filter runs before the nested and GREP styles (8 and 9) and before extensions (10), so it reads the markup as `save()` wrote it. Text that a later filter adds to the styled copy never reaches the screen reader copy. The nested and GREP spans go inside the link and keep its attributes.
 
-The filter builds the screen reader copy again from the styled copy. A change that keeps another tag in the screen reader copy (the language marks of #612) must keep it here too, or a block with a link loses it.
+The filter builds the screen reader copy again from the styled copy. So a tag that `save()` starts to keep in the screen reader copy must be kept here too, or a block with a link or a language mark loses it. For the same reason, #612 is in this filter and not in `save()`: with both, two places would decide what the copy keeps.
 
 ## Checked
 
 - WordPress 7.2, Chromium: axe 4.14.1 reported `aria-hidden-focus` on each block with a link before, and nothing after. Tab stops one time on each link. With no focus in the block, it looks the same before and after, pixel for pixel, at 1100, 600 and 360px.
 - Firefox 162: the links are in the heading with the role `link` and the right name, and the ring is on the styled copy of the focused link.
-- Not checked with a screen reader, and not in Safari.
+- Language marks: WordPress 7.2, Chromium. The word is marked with the toolbar's Language button. `wp_filter_post_kses()` keeps the mark (it writes `dir` before `lang`), and the filter reads the result.
+- Not checked with a screen reader, and not in Safari. The language marks are not checked in Firefox.

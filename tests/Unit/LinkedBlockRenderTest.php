@@ -27,7 +27,7 @@ class LinkedBlockRenderTest extends TestCase {
     private function render($html, $block_name = 'typost/block') {
         $reflection = new \ReflectionClass(\Typost::class);
         $plugin = $reflection->newInstanceWithoutConstructor();
-        return $plugin->add_links_to_screen_reader_copy($html, array('blockName' => $block_name));
+        return $plugin->mark_up_screen_reader_copy($html, array('blockName' => $block_name));
     }
 
     /**
@@ -218,6 +218,6 @@ class LinkedBlockRenderTest extends TestCase {
         // Nested styles run at 8, GREP styles at 9 and extensions at 10
         $source = file_get_contents(TYPOST_PLUGIN_DIR . '/typography-stylist.php');
 
-        $this->assertSame(1, preg_match("/^\\s*add_filter\\('render_block', array\\(\\\$this, 'add_links_to_screen_reader_copy'\\), 7, 2\\);/m", $source));
+        $this->assertSame(1, preg_match("/^\\s*add_filter\\('render_block', array\\(\\\$this, 'mark_up_screen_reader_copy'\\), 7, 2\\);/m", $source));
     }
 }
