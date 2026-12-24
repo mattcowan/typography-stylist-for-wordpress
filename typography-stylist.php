@@ -1481,6 +1481,7 @@ class Typost {
         $line_start = -1;    // Where the current fit line starts in $text
         $number     = array();
         $lengths    = array(0); // Characters in each line, <br> or fit
+        $sizes      = array();  // The size of each fit line, with the key it has in $lengths
         $places     = array();  // For each link: the end of its start tag in $text, its line, the characters before it
         foreach ($parts as $i => $part) {
             if (0 === $i % 2) {
@@ -1495,6 +1496,7 @@ class Typost {
                     $line_start = strlen($text);
                     $lengths[]  = 0;
                 }
+                $sizes[count($lengths) - 1] = self::fit_line_size($part);
             } elseif ($in_link && preg_match('~^<img\s~i', $part)) {
                 $text .= str_replace(array('<', '>'), array('&lt;', '&gt;'), (string) self::tag_attribute($part, 'alt'));
             } elseif ($in_link && preg_match('~^</a\b~i', $part)) {
@@ -1523,7 +1525,7 @@ class Typost {
             return null;
         }
         return array(
-            'screen_reader' => self::add_link_places($text, $places, $lengths, $lines > 0) . ($in_link ? '</a>' : ''),
+            'screen_reader' => self::add_link_places($text, $places, $lengths, $sizes) . ($in_link ? '</a>' : ''),
             'styled'        => implode('', $parts),
         );
     }
@@ -1539,9 +1541,11 @@ class Typost {
      * to the area around it.
      *
      * The height of a line is its number of characters, and at least one row.
-     * A link starts anywhere in its row, so half a row is taken off. The text
-     * of a fit-to-width line fills the width, so there a line with half the
-     * characters is two times as high.
+     * A link starts anywhere in its row, so half a row is taken off. A
+     * fit-to-width line has its size in its own style. One with no size there
+     * fills the width, so a line with half the characters is two times as
+     * high (2000 / characters: a character is about half as wide as it is
+     * high, and the block is 1000px wide in fit_line_size()).
      *
      * @since 2.5.0
      * @param string $text    The screen reader copy.
@@ -1549,21 +1553,51 @@ class Typost {
      *                        its start tag, the index of its line, and the
      *                        characters before it in that line.
      * @param int[]  $lengths The characters in each line.
-     * @param bool   $is_fit  Whether the lines are fit-to-width lines.
+     * @param array  $sizes   The size of each fit-to-width line, or 0. Empty for
+     *                        a block with no such lines.
      * @return string The copy, with --typost-link-place on each link.
      */
-    private static function add_link_places($text, $places, $lengths, $is_fit) {
+    private static function add_link_places($text, $places, $lengths, $sizes) {
         $heights = array();
-        foreach ($lengths as $length) {
-            $heights[] = $is_fit ? 1 / ($length ? $length : self::LINK_PLACE_ROW) : max($length, self::LINK_PLACE_ROW);
+        foreach ($lengths as $line => $length) {
+            if (!$sizes) {
+                $heights[] = max($length, self::LINK_PLACE_ROW);
+            } else {
+                $heights[] = !empty($sizes[$line]) ? $sizes[$line] : 2000 / ($length ? $length : self::LINK_PLACE_ROW);
+            }
         }
         // The last one first, so that the other offsets stay correct
         foreach (array_reverse($places) as $place) {
             list($offset, $line, $before) = $place;
-            $top  = array_sum(array_slice($heights, 0, $line)) + ($is_fit ? 0 : max(0, $before - self::LINK_PLACE_ROW / 2));
+            $top  = array_sum(array_slice($heights, 0, $line)) + ($sizes ? 0 : max(0, $before - self::LINK_PLACE_ROW / 2));
             $text = substr_replace($text, ' style="--typost-link-place:' . (int) round(100 * $top / array_sum($heights)) . '"', $offset, 0);
         }
         return $text;
+    }
+
+    /**
+     * The font size of a fit-to-width line in a block that is 1000px wide
+     * (#613).
+     *
+     * buildFitFontSize() in utils.js writes the size: a ratio of the width,
+     * and the "Maximum font size", in px or rem, as the last value of
+     * min(). With that limit, a line of one letter can be as high as a line
+     * of 20. The width of the page is not known here. 1000px is near that of
+     * most content, and the limit has an effect on a wide block only.
+     *
+     * @since 2.5.0
+     * @param string $tag The start tag of the line.
+     * @return float The size in px, or 0 when the tag has no such size.
+     */
+    private static function fit_line_size($tag) {
+        if (!preg_match('~font-size\s*:\s*(?:min\(\s*)?calc\(\s*(\d*\.?\d+)\s*\*[^;"]*~i', $tag, $size)) {
+            return 0.0;
+        }
+        $px = 1000 * (float) $size[1];
+        if (preg_match('~,\s*(\d*\.?\d+)(px|rem)\s*\)~i', $size[0], $limit)) {
+            $px = min($px, (float) $limit[1] * ('rem' === strtolower($limit[2]) ? 16 : 1));
+        }
+        return $px;
     }
 
     /**

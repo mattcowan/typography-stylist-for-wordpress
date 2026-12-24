@@ -308,7 +308,8 @@ class LinkedBlockRenderTest extends TestCase {
     }
 
     public function test_the_place_in_a_fit_block_counts_the_height_of_each_line() {
-        // The text of each line fills the width, so a short line is a high one
+        // No size to read here. The text of each line fills the width, so a
+        // short line is a high one
         $lines = '';
         foreach (array('SALT', '&amp;', '<a href="/p">PEPPER</a>') as $line) {
             $lines .= '<span class="typost-line" style="font-size:9cqi">' . $line . '</span>';
@@ -316,6 +317,43 @@ class LinkedBlockRenderTest extends TestCase {
 
         // 1/4 + 1 of 1/4 + 1 + 1/6
         $this->assertSame(array(88), $this->places($lines, 'typost-styled typost-fit'));
+    }
+
+    /**
+     * @dataProvider fit_line_sizes
+     */
+    public function test_the_place_in_a_fit_block_reads_the_size_of_each_line($lines, $place) {
+        $styled = '';
+        foreach ($lines as $line) {
+            $styled .= '<span class="typost-line"' . ($line[1] ? ' style="font-size:' . $line[1] . '"' : '') . '>' . $line[0] . '</span>';
+        }
+        $this->assertSame(array($place), $this->places($styled, 'typost-styled typost-fit'));
+    }
+
+    public function fit_line_sizes() {
+        $link = '<a href="/g">garden party moonlit</a>';
+        $row  = array('moonlit garden party', 'min(calc(0.1 * 100cqi), 48px)');
+        return array(
+            // By characters, the first line is 20 times as high and the place is
+            // 41: the browser then scrolls past the visible link
+            'a limit makes 30 lines equally high' => array(
+                array_merge(array(array('I', 'min(calc(2.5 * 100cqi), 48px)'), array($link, $row[1])), array_fill(0, 28, $row)),
+                3,
+            ),
+            'a limit in rem'                      => array(
+                array(array('I', 'min(calc(2.5 * var(--typost-fit-width, 100cqi)), calc(2.5 * 100cqi), 3rem)'), array($link, 'min(calc(0.1 * var(--typost-fit-width, 100cqi)), calc(0.1 * 100cqi), 3rem)')),
+                50,
+            ),
+            'no limit'                            => array(
+                array(array('WWW', 'calc(0.3 * 100cqi)'), array('illicit', 'calc(0.3 * 100cqi)'), array($link, 'calc(0.1 * 100cqi)')),
+                86,
+            ),
+            // 2000 / 10 characters = 200, and 300 of the line that has a size
+            'one line has no size'                => array(
+                array(array('ten of it.', ''), array('<a href="/g">sale</a>', 'calc(0.3 * 100cqi)')),
+                40,
+            ),
+        );
     }
 
     public function test_a_browser_gets_the_new_stylesheet_after_an_update() {
