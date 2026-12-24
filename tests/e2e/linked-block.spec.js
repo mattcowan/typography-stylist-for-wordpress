@@ -5,7 +5,7 @@
  * The block has two copies of its text, and the styled one has
  * aria-hidden="true". The link was only in the styled copy: screen readers
  * read plain text, and Tab went to an element that is not in the
- * accessibility tree. Typost::add_links_to_screen_reader_copy() writes the
+ * accessibility tree. Typost::mark_up_screen_reader_copy() writes the
  * link into the screen reader copy at render time, and style.css shows its
  * focus on the styled copy.
  *

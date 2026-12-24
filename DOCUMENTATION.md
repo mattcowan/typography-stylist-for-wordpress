@@ -715,6 +715,10 @@ The Typography Stylist block writes two copies of your content:
 
 If the text has a link, the page has the link in both copies. Screen readers announce the link in the plain copy, and Tab stops on it one time. The link in the styled copy shows the focus, and you can click it. WordPress adds this when it shows the page, so the posts that you published before version 2.5.0 get it without a new save.
 
+**Text in another language:**
+
+If a part of the text is in another language, select it and choose Language in the block toolbar (WordPress 6.3 and later). The page has the language in both copies, so a screen reader can read that part with the correct voice. WordPress adds this too when it shows the page, so you do not need to save your posts again.
+
 ### When You Deactivate the Plugin
 
 A Typography Stylist block that you add in version 2.4.1 or later uses the class `screen-reader-text`. This is also true for a block that you make with “Convert to Typography Stylist Block” or with a block transform. WordPress hides this class, so the block shows its text one time when the plugin is not active.
