@@ -713,11 +713,13 @@ The Typography Stylist block writes two copies of your content:
 
 **Links in the block:**
 
-If the text has a link, the page has the link in both copies. Screen readers announce the link in the plain copy, and Tab stops on it one time. The link in the styled copy shows the focus, and you can click it. WordPress adds this when it shows the page, so the posts that you published before version 2.5.0 get it without a new save.
+If the text has a link, the page has the link in both copies. Screen readers announce the link in the plain copy, and Tab stops on it one time. The link in the styled copy shows the focus, and you can click it. The plugin adds this when WordPress shows the page, so the posts that you published before version 2.5.0 get it without a new save.
 
 **Text in another language:**
 
-If a part of the text is in another language, select it and choose Language in the block toolbar (WordPress 6.3 and later). The page has the language in both copies, so a screen reader can read that part with the correct voice. WordPress adds this too when it shows the page, so you do not need to save your posts again.
+If a part of the text is in another language, select it and choose Language in the block toolbar (WordPress 6.3 and later). The page has the language in both copies, so a screen reader can read that part with the correct voice. The plugin adds this too when WordPress shows the page, so you do not need to save your posts again.
+
+When the plugin is not active, the links and the languages are only in the styled copy, which screen readers do not read.
 
 ### When You Deactivate the Plugin
 

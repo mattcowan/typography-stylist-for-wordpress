@@ -133,6 +133,20 @@ class LanguageMarkRenderTest extends TestCase {
     }
 
     /**
+     * Markup written by hand can have both orders. The editor writes lang
+     * first in the whole text, and kses writes dir first.
+     */
+    public function test_the_order_of_the_attributes_does_not_split_a_word() {
+        $styled = '<strong>Say <bdo dir="ltr" lang="fr">b</bdo></strong>' . self::FRENCH . 'onjour</bdo> <bdo lang="ar" dir="rtl">x</bdo><bdo dir="ltr" lang="ar">y</bdo>';
+
+        $this->assertSame(
+            self::block('Say ' . self::FRENCH . 'bonjour</bdo> <bdo lang="ar" dir="rtl">x</bdo><bdo lang="ar" dir="ltr">y</bdo>', $styled),
+            $this->render(self::block('Say bonjour xy', $styled)),
+            'one mark for one language and direction, and two for two directions'
+        );
+    }
+
+    /**
      * @dataProvider unchanged_markup
      */
     public function test_a_block_with_no_language_mark_is_unchanged($styled) {

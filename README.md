@@ -483,7 +483,7 @@ The block writes two copies of your content:
 
 Screen readers read the plain text in a semantic heading. Thus the document outline and heading navigation stay correct. Sighted readers see the styled copy.
 
-If the text has a link, the page also has the link in the plain heading. Screen readers announce it there, and Tab stops on it one time. The styled copy of the link shows the focus. If you mark a part of the text with the Language format, the plain heading has that language too. WordPress adds this when it shows the page, so the posts that you published before get it without a new save.
+If the text has a link, the page also has the link in the plain heading. Screen readers announce it there, and Tab stops on it one time. The styled copy of the link shows the focus. If you mark a part of the text with the Language format, the plain heading has that language too. The plugin adds this when WordPress shows the page, so the posts that you published before get it without a new save. When the plugin is not active, the links and the languages are only in the styled copy.
 
 ### Will my text show two times if I deactivate the plugin?
 

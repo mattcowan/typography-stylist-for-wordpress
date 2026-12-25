@@ -1467,7 +1467,8 @@ class Typost {
      * writes it. An image inside a link gives its alternative text, so a link
      * that holds only an image has a name. A language mark is an element with
      * a lang: it keeps its lang and dir only, and is a <bdo>, which core's
-     * Language format writes, or a <span> for any other element.
+     * Language format writes, or a <span> for any other element. A link with a
+     * lang is no mark: it keeps its lang with its other attributes.
      *
      * A fit-to-width block has no line breaks: each line is a typost-line
      * element, and a link or a mark that runs over two lines is in both. The
@@ -1695,10 +1696,14 @@ class Typost {
     }
 
     /**
-     * The lang and dir of a start tag, as they are written there.
+     * The lang and dir of a start tag.
      *
-     * With their own quotes, so a value in single quotes that holds a double
-     * quote stays one value.
+     * Always lang first, because build_text_copies() compares the result to
+     * join the parts of one marked word. The editor writes lang first and
+     * kses writes dir first; markup written by hand can have both.
+     *
+     * Each value keeps its own quotes, so a value in single quotes that holds
+     * a double quote stays one value.
      *
      * @since 2.5.0
      * @param string $tag A start tag.
@@ -1706,17 +1711,19 @@ class Typost {
      *                tag has no lang.
      */
     private static function language_attributes($tag) {
-        if (null === self::tag_attribute($tag, 'lang')) {
-            return '';
-        }
         preg_match_all(self::TAG_ATTRIBUTE_PATTERN, $tag, $attributes, PREG_SET_ORDER);
-        $kept = '';
+        $kept = array();
         foreach ($attributes as $attribute) {
-            if (in_array(strtolower($attribute[1]), array('lang', 'dir'), true)) {
-                $kept .= ' ' . trim($attribute[0]);
+            $name = strtolower($attribute[1]);
+            // The first one counts when a tag has an attribute two times
+            if (!isset($kept[$name])) {
+                $kept[$name] = ' ' . $name . (isset($attribute[2]) ? '=' . $attribute[2] : '');
             }
         }
-        return $kept;
+        if (!isset($kept['lang'])) {
+            return '';
+        }
+        return $kept['lang'] . (isset($kept['dir']) ? $kept['dir'] : '');
     }
 
     /**
