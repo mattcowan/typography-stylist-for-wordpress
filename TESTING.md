@@ -25,7 +25,7 @@ Jest runs every file in a `__tests__/` folder:
 - `assets/js/__tests__/`: the inline editor modules, the shared modules and the settings page scripts.
 - `blocks/typography-stylist/__tests__/`: the Typography Stylist block.
 - `glyphs-panel/__tests__/`, `variable-fonts/__tests__/`, `paragraph-styles/__tests__/`: the bundled modules.
-- `scripts/__tests__/`: the scripts in `scripts/`: the version check (`check-versions.js`), the zip guard (`package-guard.js`) and the npm audit check of CI (`audit-check.js`, tested on saved audit reports in `scripts/__tests__/fixtures/`, without the network).
+- `scripts/__tests__/`: the scripts in `scripts/`: the version check (`check-versions.js`), the zip guard (`package-guard.js`), the npm audit check of CI (`audit-check.js`, tested on saved audit reports in `scripts/__tests__/fixtures/`, without the network) and the translation commands (`i18n.js`, tested without WP-CLI). `i18n-catalogs.test.js` in this folder compares the strings in the code with the committed translation catalogs.
 - `tests/e2e-sr/__tests__/`: the setup code of the screen-reader journeys (not the journeys).
 
 Shared fixtures are in `tests/fixtures/` and `paragraph-styles/__tests__/fixtures/`. Some fixtures are read by Jest and by PHPUnit, so that the JavaScript and the PHP copy of a function give the same result. [docs/twins.md](docs/twins.md) lists these pairs and their tests.

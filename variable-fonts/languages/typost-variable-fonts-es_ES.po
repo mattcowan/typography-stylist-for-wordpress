@@ -9,7 +9,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "POT-Creation-Date: 2026-10-06 15:00+0000\n"
 "PO-Revision-Date: 2026-10-06 15:00+0000\n"
-"Language: es\n"
+"Language: es_ES\n"
 "X-Domain: typost-variable-fonts\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 

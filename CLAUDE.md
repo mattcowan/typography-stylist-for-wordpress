@@ -36,7 +36,7 @@ Each rule protects saved content, block validity or a release. The link names th
 - **Write bursts:** all `typost/v1` write routes share 50 writes per minute per user; debounce admin saves. See [rest-api.md](docs/decisions/rest-api.md).
 - **New typography property or text-styling setting:** walk [docs/typography-property-checklist.md](docs/typography-property-checklist.md) end to end.
 - **No logging:** no `console.*` in JavaScript and no `error_log()` in PHP, in production code or tests. See [code-patterns.md](docs/decisions/code-patterns.md).
-- **Translations:** wrap user-facing strings in `__()` and its variants with the file's text domain; after adding strings, update the `.pot` and the fr_FR and es_ES `.po` of that catalog (each bundled module has its own). See [code-patterns.md](docs/decisions/code-patterns.md).
+- **Translations:** wrap user-facing strings in `__()` and its variants with the file's text domain; after adding, changing or removing strings, run `npm run i18n:pot`, update the fr_FR and es_ES `.po` of that catalog (each bundled module has its own), then run `npm run i18n:mo` and `npm run i18n:json`; `scripts/__tests__/i18n-catalogs.test.js` fails otherwise. See [languages/README.md](languages/README.md) and [code-patterns.md](docs/decisions/code-patterns.md).
 - **Floor:** PHP 7.4+ and WordPress 6.2+: no PHP 8 syntax, and no WordPress API newer than 6.2 without a feature check. The floor was 5.8 until 2.4.0; the inline editor has needed `wp.compose.debounce` (WordPress 6.2, Gutenberg 14.2) since 2.2.0. Comments that describe WordPress 5.8 to 6.1 behavior explain compatibility code that 2.5 can remove.
 - **Version numbers:** do not update the version number unless asked.
 
@@ -196,6 +196,6 @@ PHPUnit: `npm run test:php` (`tests/Unit/`). Playwright: `npm run test:e2e` (`te
   1. Running unit tests (`npm test`) to verify no regressions
   2. Adding tests for new utility functions or business logic
   3. Updating the readme files (readme.txt and/or README.md)
-  4. Adding new translatable strings to languages/typography-stylist.pot
+  4. Updating the translation catalogs when a string changed (`npm run i18n:pot`, `i18n:mo`, `i18n:json`, see [languages/README.md](languages/README.md))
   5. Running build process if JavaScript/CSS was modified (`npm run build`)
   6. Running tests again after build to ensure everything still works
