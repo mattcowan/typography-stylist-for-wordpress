@@ -645,6 +645,41 @@
 	}
 
 	/**
+	 * Which settings of a style a core block sets for itself (#638). The
+	 * block's own value already showed over the style's: it is an inline
+	 * style, a preset class with !important, or (the alignment) it turns the
+	 * style's guarded rule off. So Detach does not change it, and the notice
+	 * must not name it.
+	 *
+	 * Core writes nothing for an empty value or a number 0 (the string '0'
+	 * is a value), so then the style's value showed. A value that a style
+	 * cannot hold (a preset size, a weight of 350) counts here, which is why
+	 * this does not read readCoreBlockTypography().
+	 *
+	 * @param {Object} attrs The block's attributes.
+	 * @return {Object} Style key => true. `textCase` is the block's
+	 *   text-transform only: it does not replace a style's small caps.
+	 */
+	function coreBlockOwnSettings(attrs) {
+		var a = attrs && typeof attrs === 'object' ? attrs : {};
+		var style = a.style && typeof a.style === 'object' ? a.style : {};
+		var t = style.typography && typeof style.typography === 'object' ? style.typography : {};
+		// `align` holds a text alignment on an older Paragraph, and a block
+		// width (wide, full) on others: see buildCoreBlockAlignUpdate()
+		var alignIsText = ['left', 'center', 'right', 'justify'].indexOf(a.align) !== -1;
+		return {
+			fontId: !!(a.fontFamily || t.fontFamily),
+			fontWeight: !!t.fontWeight,
+			fontStyle: !!t.fontStyle,
+			fontSize: !!(a.fontSize || t.fontSize),
+			letterSpacing: !!t.letterSpacing,
+			lineHeight: !!t.lineHeight,
+			textCase: !!t.textTransform,
+			alignment: !!(t.textAlign || a.textAlign || alignIsText),
+		};
+	}
+
+	/**
 	 * What a whole block keeps of a style's own values when it is detached
 	 * (#346). The values a block setting can hold go to that setting: text
 	 * color, margin top and bottom, padding left and right, and (#348) a
@@ -834,6 +869,10 @@
 			}
 		}
 
+		// Settings that a core block has of its own did not come from the
+		// style, so they are not named (#638)
+		var own = opts.coreBlock ? coreBlockOwnSettings(a) : {};
+
 		// No block setting holds these
 		if (normalizeStrokeWidth(props.textStrokeWidth) > 0) removed.push('textStrokeWidth');
 		if (firstLine && !keepsFirstLine) {
@@ -844,8 +883,8 @@
 			if (phpInt(props.wordSpacing)) removed.push('wordSpacing');
 			if (normalizeTextWrap(props.textWrap)) removed.push('textWrap');
 			if (normalizeHyphens(props.hyphens)) removed.push('hyphens');
-			if (opts.coreBlock && normalizeAlignment(props.alignment) === 'justify') removed.push('alignment');
-			if (normalizeAlignLast(props.alignment, props.alignLast)) removed.push('alignLast');
+			if (opts.coreBlock && !own.alignment && normalizeAlignment(props.alignment) === 'justify') removed.push('alignment');
+			if (!own.alignment && normalizeAlignLast(props.alignment, props.alignLast)) removed.push('alignLast');
 		}
 		// The GREP rules go with the class; text in a fit block never matched
 		if (opts.hasGrepRules && !isFit) removed.push('grepRules');
@@ -855,16 +894,18 @@
 		// A Typography Stylist block keeps these as its working copy; a core
 		// block has only the class
 		if (opts.coreBlock) {
-			if (phpInt(props.fontId) > 0) removed.push('fontId');
-			if (props.fontWeight) removed.push('fontWeight');
-			if (props.fontStyle) removed.push('fontStyle');
-			if (props.fontSize && props.fontSize !== 'inherit') removed.push('fontSize');
-			if (phpInt(props.letterSpacing)) removed.push('letterSpacing');
-			if (props.lineHeight) removed.push('lineHeight');
+			if (phpInt(props.fontId) > 0 && !own.fontId) removed.push('fontId');
+			if (props.fontWeight && !own.fontWeight) removed.push('fontWeight');
+			if (props.fontStyle && !own.fontStyle) removed.push('fontStyle');
+			if (props.fontSize && props.fontSize !== 'inherit' && !own.fontSize) removed.push('fontSize');
+			if (phpInt(props.letterSpacing) && !own.letterSpacing) removed.push('letterSpacing');
+			if (props.lineHeight && !own.lineHeight) removed.push('lineHeight');
 			if (Array.isArray(props.features) && props.features.length) removed.push('features');
 			if (props.fontVariationSettings) removed.push('fontVariationSettings');
 			if (normalizeHang(props.initialHang) > 0) removed.push('initialHang');
-			if (props.textCase) removed.push('textCase');
+			// The block's own case is text-transform; a style's small caps are
+			// font-variant-caps, which showed with it and are lost
+			if (props.textCase && (!own.textCase || isSmallCapsCase(normalizeTextCase(props.textCase)))) removed.push('textCase');
 		}
 
 		if (nextStyle) attributes.style = nextStyle;
