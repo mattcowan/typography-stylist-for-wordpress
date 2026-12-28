@@ -2787,7 +2787,7 @@
 				case 'lineHeight':
 					return Math.abs(s.lineHeight - (Number(p.lineHeight) || 0)) > LINE_HEIGHT_TOLERANCE;
 				case 'letterSpacing':
-					return s.letterSpacing !== (Number(p.letterSpacing) || 0);
+					return s.letterSpacing !== phpInt(p.letterSpacing);
 				case 'textCase':
 					return s.textCase !== normalizeTextCase(p.textCase);
 			}

@@ -1,8 +1,9 @@
 /**
  * One rule compares letter spacing with a style's in the "(modified)" badge
  * (isStyleModified), in Based On (computeStyleOverrides, and PHP
- * property_values_equal()) and in the block preview
- * (stylePropertyOverrides): #398, docs/twins.md row 67.
+ * property_values_equal()), in the block preview (stylePropertyOverrides)
+ * and in the panel of a core block (coreBlockStyleDifferences): #398,
+ * docs/twins.md row 67.
  *
  * The cases are the letter spacing cases of the shared Based On fixture,
  * which PHP reads too (ParagraphStylesBasedOnTest).
@@ -28,5 +29,14 @@ describe('letter spacing compares the same way in the badge, Based On and the bl
 			preview: !('letterSpacing' in stylePropertyOverrides(a, b)),
 			previewSwapped: !('letterSpacing' in stylePropertyOverrides(b, a)),
 		}).toEqual({ badge: equal, badgeSwapped: equal, basedOn: equal, preview: equal, previewSwapped: equal });
+	});
+
+	// readCoreBlockTypography() gives the block's side as a whole number, so
+	// each value of a case is the style's side once
+	test.each(cases)('the panel of a core block: %s', (label, a, b, equal) => {
+		const differences = (block, style) => psUtils.coreBlockStyleDifferences(
+			{ state: { letterSpacing: Math.trunc(parseFloat(block.letterSpacing)) || 0 }, keys: ['letterSpacing'] }, style);
+		const expected = equal ? [] : ['letterSpacing'];
+		expect([differences(a, b), differences(b, a)]).toEqual([expected, expected]);
 	});
 });
