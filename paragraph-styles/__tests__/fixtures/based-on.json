@@ -697,6 +697,81 @@
 			"equal": false
 		},
 		{
+			"label": "letter spacing as text and number (#398)",
+			"key": "letterSpacing",
+			"a": {
+				"letterSpacing": "40"
+			},
+			"b": {
+				"letterSpacing": 40
+			},
+			"equal": true
+		},
+		{
+			"label": "different letter spacing, one as text (#398)",
+			"key": "letterSpacing",
+			"a": {
+				"letterSpacing": "41"
+			},
+			"b": {
+				"letterSpacing": 40
+			},
+			"equal": false
+		},
+		{
+			"label": "letter spacing with the other sign (#398)",
+			"key": "letterSpacing",
+			"a": {
+				"letterSpacing": -40
+			},
+			"b": {
+				"letterSpacing": 40
+			},
+			"equal": false
+		},
+		{
+			"label": "no letter spacing and the text 0 (#398)",
+			"key": "letterSpacing",
+			"a": {
+				"letterSpacing": "0"
+			},
+			"b": {},
+			"equal": true
+		},
+		{
+			"label": "empty letter spacing and 0 (#398)",
+			"key": "letterSpacing",
+			"a": {
+				"letterSpacing": ""
+			},
+			"b": {
+				"letterSpacing": 0
+			},
+			"equal": true
+		},
+		{
+			"label": "a part of a unit of letter spacing, which a style does not store (#398)",
+			"key": "letterSpacing",
+			"a": {
+				"letterSpacing": 12.9
+			},
+			"b": {
+				"letterSpacing": 12
+			},
+			"equal": true
+		},
+		{
+			"label": "a part of a negative unit of letter spacing (#398)",
+			"key": "letterSpacing",
+			"a": {
+				"letterSpacing": "-12.9"
+			},
+			"b": {
+				"letterSpacing": -12
+			},
+			"equal": true
+		},
+		{
 			"label": "spacing 0 and none",
 			"key": "letterSpacing",
 			"a": {

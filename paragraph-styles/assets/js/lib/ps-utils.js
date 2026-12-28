@@ -1511,8 +1511,10 @@
 			if ((state.fitMaxSize || 0) !== (styleProps.fitMaxSize || 0)) return true;
 		}
 
-		// Compare letterSpacing
-		if ((state.letterSpacing || 0) !== (styleProps.letterSpacing || 0)) return true;
+		// Compare letterSpacing as the whole number a style stores, as
+		// propertyValuesEqual() does (#398): '40' from an extension is 40, and
+		// none is 0. stylePropertyOverrides() in utils.js has the same rule.
+		if (phpInt(state.letterSpacing) !== phpInt(styleProps.letterSpacing)) return true;
 
 		// Compare lineHeight with a tolerance: the stored value has been
 		// through PHP floatval and JSON (1.6 came back as
