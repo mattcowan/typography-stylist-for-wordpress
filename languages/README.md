@@ -38,23 +38,18 @@ The `{md5}` part of the file name is the MD5 hash of the script path, relative t
 
 WordPress uses the path without `.min` when it calculates the hash. Thus one `.json` file serves both `block-editor.js` and `block-editor.min.js`.
 
-The block’s source files (`edit.js` and the others) go into `build/index.js` when you build the block. WordPress loads `build/index.js`, so the block’s strings must come from that file. If they come from `edit.js`, the hash does not match and WordPress does not find the file.
-
 A module’s `.json` file name also uses the path from the plugin root, for example `paragraph-styles/assets/js/editor.js`.
 
-### The inline editor has more than one source file
+### A script that is made from many source files
 
-Since 2.4.0, the inline editor’s strings are in `assets/js/block-editor.js` and in the files of `assets/js/inline-editor/`. Browserify puts all of these files into one script, `assets/js/block-editor.min.js`. WordPress loads one `.json` file for that script: the file for `assets/js/block-editor.js`.
+A bundler makes these two scripts of the core catalog from many source files:
 
-Thus, a string in `assets/js/inline-editor/` must go into the `.json` file of `assets/js/block-editor.js`. If it goes into a `.json` file with the hash of its own path, WordPress does not load that file, and the string shows in English.
+- **The inline editor:** `assets/js/block-editor.js`, the files of `assets/js/inline-editor/` and some shared modules in `assets/js/` go into `assets/js/block-editor.min.js`.
+- **The Typography Stylist block:** `edit.js`, the other files of `blocks/typography-stylist/` and some shared modules in `assets/js/` go into `blocks/typography-stylist/build/index.js`.
 
-The template names the files in `assets/js/inline-editor/` for the strings that they hold. The file `scripts/i18n-json-map.json` tells `make-json` which script each file goes into. Read these facts before you change it (WP-CLI 2.12):
+WordPress loads one `.json` file for each of these scripts, and no `.json` file for a source file. Thus a string from a source file must go into the `.json` file of the script that contains it. If it does not, the string shows in English.
 
-- With `--use-map`, `make-json` drops each reference to a file that is not in the map, with no warning. Thus the map must also name `assets/js/block-editor.js` and `blocks/typography-stylist/build/index.js`, each to itself.
-- When you add a file to `assets/js/inline-editor/`, add it to the map. A test fails if you do not.
-- `make-json` removes `.min` from a file name before it calculates the hash.
-
-The same rule applies to a shared module in `assets/js/` (for example `font-size-units.js`) if it gets a translatable string: both scripts bundle it. Today the shared modules hold no translatable strings.
+`npm run i18n:json` finds the source files of each script from their `import` and `require` lines. If the two scripts contain the same shared module, its strings go into the two `.json` files. When you add a source file, you do not change a list.
 
 ## For translators
 
@@ -68,62 +63,48 @@ Send the `.po` file to the developer. The developer makes the `.mo` and `.json` 
 
 ## For developers
 
-Run all the commands from the plugin root. The commands need [WP-CLI](https://wp-cli.org/).
+Run all the commands from the plugin root, after `npm install`. Each command does the work for the four catalogs.
 
-### Make the core template
+| Command | Result | Needs WP-CLI |
+| --- | --- | --- |
+| `npm run i18n:pot` | Builds the block, then makes the `.pot` files from the code. | Yes |
+| `npm run i18n:mo` | Makes the `.mo` files from the `.po` files. | Yes |
+| `npm run i18n:json` | Makes the `.json` files from the `.po` files. Removes a `.json` file that no script loads. | Yes |
+| `npm run i18n:version` | Writes the version from `package.json` into the headers of the catalogs. This is a step of a release: see `RELEASING.md`. | No |
 
-```bash
-wp i18n make-pot . languages/typography-stylist.pot --slug=typography-stylist --domain=typography-stylist --exclude=node_modules,vendor,tests,test-results,playwright-report-sr,playwright-profile,private,glyphs-panel,variable-fonts,paragraph-styles,blocks/typography-stylist/edit.js,blocks/typography-stylist/save.js,blocks/typography-stylist/utils.js,blocks/typography-stylist/index.js,blocks/typography-stylist/deprecated.js,blocks/typography-stylist/qft-preview.js,blocks/typography-stylist/editor-style.js,blocks/typography-stylist/feature-categories.js,blocks/typography-stylist/components,blocks/typography-stylist/hooks,blocks/typography-stylist/qft,blocks/typography-stylist/__tests__,blocks/typography-stylist/__mocks__,blocks/typography-stylist/heading-levels.js,blocks/typography-stylist/strip-styles,blocks/typography-stylist/transforms,*.min.js
-```
+Install [WP-CLI](https://wp-cli.org/) first. The command `wp --version` must work in your terminal. The commands are tested with WP-CLI 2.12.
 
-The command reads the block’s strings from `blocks/typography-stylist/build/index.js`, so build the block first (`npm run build:block`). If you do not, the template gets the strings of the old build.
+Each command prints `new`, `updated`, `removed` or `no change` for each file. If a file has no new content, the command does not write it. If a command stops with "No file was changed.", correct the error and run the command again.
 
-Keep `--slug`. Without it, `make-pot` takes the name of the folder for the support address in the template, and that address is wrong when the folder has a different name.
+### After you add, change or remove a string
 
-The `--exclude` list names each source file and folder of the block. When you add a source file or folder to the block, add it to the list. Do not use a wildcard such as `blocks/typography-stylist/*.js`: WP-CLI lets `*` match across folders, so it also excludes `build/index.js`.
+1. Run `npm run i18n:pot`.
+2. Open the French and the Spanish `.po` file of the catalog whose `.pot` file changed.
+3. Copy each new entry from the `.pot` file into the two `.po` files, with its `#:` lines and its `msgctxt` line. Write the translation in `msgstr`.
+4. Remove each entry that is no longer in the `.pot` file.
+5. Run `npm run i18n:mo`.
+6. Run `npm run i18n:json`.
+7. Run `npm test`.
 
-### Make a module template
+Obey these rules:
 
-Give the module folder as the source. The command still runs from the plugin root. For example:
+- Do not edit a `.pot`, `.mo` or `.json` file by hand. The `.po` files are the only place for a translation, and no command changes a translation in them.
+- Keep the `#:` lines correct. `npm run i18n:json` reads the file names in them to find the script of each string. If an entry names a JavaScript file that is not in the catalog, the command stops.
+- Keep the `msgctxt` lines. The block title, description and keywords from `block.json` need them.
+- The template names `blocks/typography-stylist/build/index.js` for the strings of the block, not `edit.js`. This is correct.
 
-```bash
-wp i18n make-pot variable-fonts variable-fonts/languages/typost-variable-fonts.pot --domain=typost-variable-fonts --exclude=__tests__,node_modules,*.min.js
-```
+The test `scripts/__tests__/i18n-catalogs.test.js` compares the code with the committed catalogs. It fails when a string of the code is not in the `.pot` file, when a `.po` file does not have the same strings as its `.pot` file, and when a `.mo` or `.json` file does not have a translation from the `.po` file. An entry with an empty `msgstr` does not fail the test: its string shows in English. The test does not need WP-CLI or a build.
 
-After you change a template, update the French and Spanish `.po` files to match it.
+To add a language, put its `.po` file into the `languages/` directory of the catalog. Then do steps 5 to 7.
 
-### Compile the `.mo` files
-
-Use `wp i18n make-mo` for the core catalog and for each module:
-
-```bash
-wp i18n make-mo languages languages
-wp i18n make-mo paragraph-styles/languages paragraph-styles/languages
-```
-
-`make-mo` keeps `msgctxt` entries. The block title, description, and keywords from `block.json` need them.
-
-### Make the `.json` files
-
-```bash
-wp i18n make-json languages languages --no-purge --use-map=scripts/i18n-json-map.json
-```
-
-Always use `--no-purge`. Without it, the command removes the JavaScript strings from the `.po` files.
-
-Always use `--use-map` for the core catalog. Without it, the strings of the inline editor go into files that WordPress does not load.
-
-This command is correct only for the core catalog. For a module, do not use the map. In a module catalog, the file references are relative to the module folder (`assets/js/admin.js`). WordPress looks for the md5 hash of the path from the plugin root (`variable-fonts/assets/js/admin.js`). So, after you run `make-json` in a module, rename each file to the hash of the full path. To get the hash, run `php -r "echo md5('variable-fonts/assets/js/admin.js');"`.
-
-WP-CLI 2.12 has a fault in the pattern that removes `.min` from a file name: it also changes `admin.js` to `a.js`. Thus the file for `assets/js/admin.js` has the hash of `assets/js/a.js`, and its `source` value is `assets/js/a.js`. Give that file the hash of the full path of `admin.js`. A later version of the i18n command corrects the pattern.
-
-### Add a translatable string
+### Write a translatable string
 
 - **PHP:** Use `__()`, `_e()`, `_n()`, `_x()`, `esc_html__()`, `esc_attr__()`, or `esc_html_e()`.
 - **JavaScript:** Use `__()`, `_n()`, `_x()`, or `sprintf()` from `wp.i18n`.
 - **Text domain:** Use the domain of the part of the plugin that holds the string (see the table above).
+- **Text:** Write the text as one literal string. A template cannot contain a text from a variable.
 
-Then update the `.pot` file and both `.po` files of that catalog.
+A script that gets its first string must load its translations: call `wp_set_script_translations()` for it in PHP. The test fails if the call is missing.
 
 ### Test a translation
 

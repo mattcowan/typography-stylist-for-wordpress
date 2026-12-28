@@ -66,9 +66,8 @@ A paragraph style property and a plugin option travel to other sites through Set
 
 ## 8. i18n
 
-- [ ] Core strings → [languages/typography-stylist.pot](../languages/typography-stylist.pot) + fr/es .po, compile with `wp i18n make-mo languages languages` (see [languages/README.md](../languages/README.md)).
-- [ ] Module strings → the module's own catalog (e.g. `paragraph-styles/languages/typost-paragraph-styles.*`, its own text domain). Compile it with `wp i18n make-mo <module>/languages <module>/languages`. JS-facing strings additionally need the JED .json (filename hashes the plugin-relative script path, so a module file made by `make-json` must be renamed; see languages/README.md).
-- [ ] The .po/.pot files are CRLF — scripts that split on `\n\n` must normalize first.
+- [ ] New strings, core or module: `npm run i18n:pot`, then the fr_FR and es_ES `.po` of the catalog that changed (each module has its own text domain, e.g. `paragraph-styles/languages/typost-paragraph-styles.*`), then `npm run i18n:mo` and `npm run i18n:json` (see [languages/README.md](../languages/README.md)). `scripts/__tests__/i18n-catalogs.test.js` fails otherwise.
+- [ ] The .po/.pot files are LF (`.gitattributes`), but an old Windows clone can still hold CRLF — scripts that split on `\n\n` must normalize first.
 
 ## 9. Tests and docs
 
