@@ -743,6 +743,7 @@
 		var mode = {
 			clientId: clientId,
 			styleId: style.id,
+			styleRefs: utils.styleRefs(style),
 			styleName: style.name,
 			source: source,
 			applyTo: scope ? scope.applyTo : undefined,
@@ -1001,21 +1002,24 @@
 		// from the toolbar's style browser or the Quick Feature Toggles, or
 		// a Detach there, shows here at once (#452). Read from the store,
 		// not through the editor state filter, so a keystroke costs one
-		// attribute read.
+		// attribute read. The class of a deleted style shows the style that
+		// replaces it (#203), as the block's editor state reports it.
 		useEffect(function() {
 			if (editorSource !== 'inspector' || !window.wp || !wp.data || !wp.data.subscribe) return undefined;
-			function readBlockStyleId() {
+			function readBlockStyleRef() {
 				var store = wp.data.select('core/block-editor');
 				var clientId = store && store.getSelectedBlockClientId ? store.getSelectedBlockClientId() : null;
 				var attrs = clientId ? store.getBlockAttributes(clientId) : null;
-				var match = attrs && typeof attrs.styleClass === 'string' ? attrs.styleClass.match(/typost-ps-(\d+)/) : null;
-				return match ? parseInt(match[1], 10) : 0;
+				var match = attrs && typeof attrs.styleClass === 'string' ? attrs.styleClass.match(/typost-ps-([A-Za-z0-9_-]+)/) : null;
+				return match ? match[1] : '';
 			}
-			var last = readBlockStyleId();
+			var last = readBlockStyleRef();
 			return wp.data.subscribe(function() {
-				var next = readBlockStyleId();
-				if (next === last) return;
-				last = next;
+				var ref = readBlockStyleRef();
+				if (ref === last) return;
+				last = ref;
+				var style = findStyleByRef(getStyles(), ref);
+				var next = style ? style.id : (parseInt(ref, 10) || 0);
 				setActiveStyleId(next);
 				setSelectedStyleId(next ? String(next) : '');
 			});
@@ -1091,13 +1095,7 @@
 
 		// Look up the active style object
 		var activeStyle = useMemo(function() {
-			if (!activeStyleId) return null;
-			for (var i = 0; i < currentStyles.length; i++) {
-				if (String(currentStyles[i].id) === String(activeStyleId)) {
-					return currentStyles[i];
-				}
-			}
-			return null;
+			return activeStyleId ? findStyleByRef(currentStyles, activeStyleId) : null;
 		}, [activeStyleId, currentStyles]);
 
 		// In the edit mode the panel shows the mode's style and reads the
@@ -1105,13 +1103,7 @@
 		// sidebar stays whole-block in the Quick Feature Toggles
 		var modeStyleId = editMode ? editMode.styleId : 0;
 		var shownStyle = useMemo(function() {
-			if (!modeStyleId) return activeStyle;
-			for (var i = 0; i < currentStyles.length; i++) {
-				if (String(currentStyles[i].id) === String(modeStyleId)) {
-					return currentStyles[i];
-				}
-			}
-			return activeStyle;
+			return (modeStyleId && findStyleByRef(currentStyles, modeStyleId)) || activeStyle;
 		}, [modeStyleId, activeStyle, currentStyles]);
 		var scopeSource = editMode ? editMode.source : editorSource;
 

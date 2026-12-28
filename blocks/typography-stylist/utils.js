@@ -12,6 +12,7 @@ import { buildTextOffsetMap, buildBreakOffsetMap } from '../../assets/js/text-of
 import { filterToolbarButtons } from '../../assets/js/toolbar-buttons.js';
 import { getClosestWeight, normalizeRenderedWeight } from '../../assets/js/font-weights.js';
 import { sanitizeFontVariationSettings } from '../../assets/js/font-variation-settings.js';
+import { findStyleByRef } from '../../assets/js/style-refs.js';
 
 /**
  * Build a text offset map from a DOM container, accounting for <br> elements.
@@ -4115,9 +4116,12 @@ export function selectionHasOneStyleSet(htmlContent, start, end) {
  * @param {string} htmlContent Block content
  * @param {number} start       Selection start (text offset)
  * @param {number} end         Selection end (text offset, exclusive)
+ * @param {Array}  [styles]    Stored paragraph styles. With them, a legacy id
+ *   and the id of a deleted style give the id of the style that renders the
+ *   text (#203); without them, the number on the span.
  * @returns {number} Style id, 0 when no single style covers the selection
  */
-export function findCoveringParagraphStyleId(htmlContent, start, end) {
+export function findCoveringParagraphStyleId(htmlContent, start, end, styles) {
 	if (!htmlContent || !(end > start)) {
 		return 0;
 	}
@@ -4141,7 +4145,9 @@ export function findCoveringParagraphStyleId(htmlContent, start, end) {
 	});
 	let node = innermost;
 	while (node && node !== container) {
-		const id = parseInt(node.getAttribute && node.getAttribute('data-style-id'), 10);
+		const ref = node.getAttribute && node.getAttribute('data-style-id');
+		const style = findStyleByRef(styles, ref);
+		const id = parseInt(style ? style.id : ref, 10);
 		if (id > 0) {
 			return id;
 		}
@@ -4734,7 +4740,10 @@ export function adjustInsertionRangeForSwap(range, lastInsert, swap, fullText) {
 }
 
 /**
- * Find the paragraph style a block's `styleClass` attribute points at.
+ * Find the paragraph style a block's `styleClass` attribute points at. The
+ * class of a deleted style points at the style that replaces it (#203,
+ * findStyleByRef() in style-refs.js): the block keeps its class and
+ * follows the replacement.
  *
  * @param {string} styleClass Block attribute, e.g. "typost-ps-4".
  * @param {Array}  styles     Localized style list (window.typostData.paragraphStyles).
@@ -4745,11 +4754,7 @@ export function findParagraphStyleByClass(styleClass, styles) {
 		return null;
 	}
 	const match = String(styleClass).match(/typost-ps-([A-Za-z0-9_-]+)/);
-	if (!match) {
-		return null;
-	}
-	const ref = match[1];
-	return styles.find((style) => style && (String(style.id) === ref || (style.legacyId && String(style.legacyId) === ref))) || null;
+	return match ? findStyleByRef(styles, match[1]) : null;
 }
 
 export { resolveStyleFontSizeUnit };

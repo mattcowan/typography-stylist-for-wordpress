@@ -154,13 +154,35 @@
     }
 
     /**
+     * Whether a paragraph style answers to one of the references in content:
+     * its ID, its legacy ID, or the reference of a deleted style it replaces
+     * (#203). Twin of styleRefs() in style-refs.js, which this file cannot
+     * load: it ships without a build (docs/twins.md, row 66).
+     *
+     * @param {?Object}  style Stored style ({id, legacyId?, aliases?}).
+     * @param {string[]} refs  References in content.
+     * @return {boolean}
+     */
+    function styleAnswersTo(style, refs) {
+        if (!style || style.id === undefined || style.id === null) {
+            return false;
+        }
+        var own = [String(style.id)];
+        if (style.legacyId) {
+            own.push(String(style.legacyId));
+        }
+        return own.concat((Array.isArray(style.aliases) ? style.aliases : []).map(String)).some(function(ref) {
+            return refs.indexOf(ref) !== -1;
+        });
+    }
+
+    /**
      * Every font ID that a list of block attribute objects uses.
      *
      * Reads each block's `fontId`, its `paragraphStyleId`, and font and style
      * references in every attribute (inline spans in `content`, the
      * `styleClass` class, `var(--font-N)` in a `style` object). Paragraph
-     * style references resolve to the style's `fontId`, matching a style by
-     * its ID or its legacy ID.
+     * style references resolve to the style's `fontId` (styleAnswersTo()).
      *
      * @param {Array} attributesList  One attributes object per block.
      * @param {Array} paragraphStyles typostData.paragraphStyles.
@@ -201,12 +223,7 @@
 
         if (styleRefs.length && Array.isArray(paragraphStyles)) {
             paragraphStyles.forEach(function(style) {
-                if (!style) {
-                    return;
-                }
-                var id = style.id !== undefined ? String(style.id) : '';
-                var legacy = style.legacyId ? String(style.legacyId) : '';
-                if ((id && styleRefs.indexOf(id) !== -1) || (legacy && styleRefs.indexOf(legacy) !== -1)) {
+                if (styleAnswersTo(style, styleRefs)) {
                     addId(style.properties && style.properties.fontId);
                     // The editor previews nested styles (#195), so the fonts of
                     // the styles their rules apply are in use too

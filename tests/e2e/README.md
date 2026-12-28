@@ -154,6 +154,17 @@ puts focus on the panel heading. A core Paragraph block gives its own
 weight and line height to its style and loses them; its preset size stays.
 Tests tagged `@firefox` also run in Firefox.
 
+### `paragraph-style-replace.spec.js` — #203
+The Delete dialog of the Paragraph Styles tab, by keyboard (focus in and back,
+Tab stays inside, Escape and Cancel send no request), and a delete with a
+replacement: a Typography Stylist block, a core Paragraph and an inline span
+that name the deleted style show the replacement on the frontend and in the
+editor, the post opens with no unsaved change, and a save keeps the
+references. Then the replacement is replaced, and deleted with "None". The
+spec makes its own styles and draft through REST and deletes them. The site's
+cached style CSS is shared by every copy of the plugin on one database: do not
+run it while an older version of the plugin serves the same site.
+
 ### `saved-markup.spec.js` — #373
 
 The editor opens each save format and feature the plugin has written and

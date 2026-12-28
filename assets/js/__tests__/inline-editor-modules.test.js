@@ -120,6 +120,28 @@ describe('extension bridge', () => {
 		expect(Object.keys(inline)).toEqual(['editorType', 'fontId', 'explicitFontId', 'fontWeight', 'explicitFontWeight', 'selectionFontWeight', 'fontStyle', 'explicitFontStyle', 'textCase', 'fakeSmallCaps', 'fontSize', 'fontSizeMin', 'fontSizePreferred', 'fontSizeMax', 'letterSpacing', 'lineHeight', 'features', 'paragraphStyleId', 'selectionParagraphStyleId', 'animationId', 'fontVariationSettings']);
 	});
 
+	test('the state reports the style that replaces a deleted one, and the component keeps the id of the span (#203)', () => {
+		const self = {
+			state: Object.assign({}, state, { paragraphStyleId: '3' }),
+			getInheritedFontId: () => 0,
+			getExplicitFontId: () => 0,
+			getEffectiveFontWeight: () => '',
+			getSetFontWeight: () => '',
+			getStoredFontWeight: () => '',
+			getRenderedFontStyle: () => '',
+			getExplicitFontStyle: () => '',
+		};
+		window.typostData = { paragraphStyles: [{ id: 4, aliases: ['3'] }] };
+		const inline = createStateProviderFilter(self)({}, 'inline');
+		expect(inline).toMatchObject({ paragraphStyleId: 4, selectionParagraphStyleId: 4 });
+		expect(self.state.paragraphStyleId).toBe('3');
+		// Deleted with no replacement: the id of the span, as before
+		window.typostData = { paragraphStyles: [{ id: 4 }] };
+		expect(createStateProviderFilter(self)({}, 'inline').paragraphStyleId).toBe('3');
+		delete window.typostData;
+		expect(createStateProviderFilter(self)({}, 'inline').paragraphStyleId).toBe('3');
+	});
+
 	// A stand-in instance: readOpenState() reports the range it was given
 	// (the real builder is tested in inline-reopen-state.test.js)
 	function reopenInstance(state) {

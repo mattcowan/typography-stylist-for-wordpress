@@ -80,8 +80,10 @@ export default function createParagraphStyleActions(ctx) {
 		const conflicts = countParagraphStyleConflicts(content, start, end);
 		// The selection already carries this style and nothing overrides it
 		// (Update Style re-applies the style it just saved): nothing to do,
-		// and re-wrapping would only split the style's span (#303 review)
-		if (conflicts === 0 && findCoveringParagraphStyleId(content, start, end) === id) {
+		// and re-wrapping would only split the style's span (#303 review).
+		// The same for text that this style renders in place of a deleted
+		// style (#203): its span keeps the reference it has.
+		if (conflicts === 0 && findCoveringParagraphStyleId(content, start, end, window.typostData && window.typostData.paragraphStyles) === id) {
 			return true;
 		}
 		if (conflicts > 0 && !(savedFromSelection && selectionHasOneStyleSet(content, start, end))) {

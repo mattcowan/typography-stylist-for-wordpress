@@ -15,7 +15,7 @@
 
 import { normalizeTextCase } from '../../assets/js/text-case.js';
 import { keepValidFontWeight } from '../../assets/js/font-weights.js';
-import { normalizeHang, findCoveringParagraphStyleId, resolveSelectionStyleState } from './utils';
+import { normalizeHang, findCoveringParagraphStyleId, findParagraphStyleByClass, resolveSelectionStyleState } from './utils';
 
 /**
  * Resolve the target text range for content insertion in the Typography Stylist
@@ -193,7 +193,6 @@ export function resolveSelectionFontWeights(inlineStyles, strongBold) {
  */
 export function buildQftEditorState(s) {
 	const source = s || {};
-	const styleIdMatch = source.styleClass ? String(source.styleClass).match(/typost-ps-(\d+)/) : null;
 	// Prefer the font of the inline span at the cursor (stored as a string
 	// data-font-id) over the block-level font, so consumers like the Glyphs
 	// panel reflect the actually-selected font. With neither set, fall back to
@@ -208,9 +207,14 @@ export function buildQftEditorState(s) {
 	const hasSelection = !!(range && range.end > range.start);
 	const styles = source.paragraphStyles ||
 		(typeof window !== 'undefined' && window.typostData ? window.typostData.paragraphStyles : null);
+	// The style that renders the block: the class of a deleted style gives
+	// the id of the style that replaces it (#203). With no such style, the
+	// number in the class.
+	const styleIdMatch = source.styleClass ? String(source.styleClass).match(/typost-ps-(\d+)/) : null;
+	const blockStyle = findParagraphStyleByClass(source.styleClass, styles) || { id: styleIdMatch ? styleIdMatch[1] : 0 };
 	let selectionStyleId = parseInt(source.selectionStyleId, 10) || 0;
 	if (source.selectionStyleId === undefined && hasSelection) {
-		selectionStyleId = findCoveringParagraphStyleId(source.content, range.start, range.end);
+		selectionStyleId = findCoveringParagraphStyleId(source.content, range.start, range.end, styles);
 	}
 	// Every weight goes through keepValidFontWeight() (font-weights.js):
 	// extensions read them as font-weight values, and an attribute or a
@@ -275,7 +279,7 @@ export function buildQftEditorState(s) {
 		letterSpacing: source.letterSpacing,
 		lineHeight: source.lineHeight,
 		features: source.features,
-		paragraphStyleId: styleIdMatch ? parseInt(styleIdMatch[1], 10) : 0,
+		paragraphStyleId: parseInt(blockStyle.id, 10) || 0,
 		// Style on the selected text itself (a data-style-id span), as
 		// opposed to the block-level style above. Consumers that apply to a
 		// selection (the toolbar style browser, the Quick Feature Toggles'

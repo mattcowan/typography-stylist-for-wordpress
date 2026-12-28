@@ -136,7 +136,7 @@ export default function createModalActions(ctx) {
 		// Containment, so a style over part of the selection does not count.
 		const captured = snapshot.capturedSelection;
 		const selectionStyleId = captured && captured.start !== captured.end
-			? findCoveringParagraphStyleId(content, captured.start, captured.end)
+			? findCoveringParagraphStyleId(content, captured.start, captured.end, window.typostData && window.typostData.paragraphStyles)
 			: 0;
 		button.onClick({
 			source: 'qft',
