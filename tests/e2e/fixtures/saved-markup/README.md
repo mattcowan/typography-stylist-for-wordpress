@@ -23,6 +23,7 @@ These files hold post content as the editor saved it, one file for each save for
 | `first-letter-hang.html` | First Letter Hang 0.12 (#242). | current |
 | `case.html` | Small Caps with fake small caps off (#214). | current |
 | `link.html` | Two links, one with a styled word. The saved links are in the visual copy only: a `render_block` filter writes them into the screen reader copy (#613). `tests/Unit/LinkedBlockRenderTest.php` reads this file too. | current |
+| `language.html` | A word with core's Language format (`<bdo lang dir>`) and a styled first letter. The saved language is in the visual copy only: the same filter writes it into the screen reader copy (#612). `tests/Unit/LanguageMarkRenderTest.php` reads this file too. | current |
 | `style-class.html` | A block with a paragraph style class. | current |
 | `style-override.html` | The same block after Font Weight 400 and Discretionary Ligatures off in the sidebar: `"overrideKeys":["features","fontWeight"]`, and the visual copy keeps the class and has `font-feature-settings:normal;font-weight:400` only (#451). | current |
 | `after-detach.html` | The same block after Detach Style. | current |

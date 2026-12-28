@@ -101,6 +101,11 @@ const FIXTURES = [
 		paths: [ 'current' ],
 	},
 	{
+		file: 'language.html',
+		title: 'language mark: in the visual copy only (#612)',
+		paths: [ 'current' ],
+	},
+	{
 		file: 'style-class.html',
 		title: 'block with a paragraph style class',
 		paths: [ 'current' ],

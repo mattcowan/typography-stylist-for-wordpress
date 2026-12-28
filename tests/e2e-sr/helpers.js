@@ -60,8 +60,11 @@ const BROWSER_TITLE = /^(Add Post|Edit Post|Typography Stylist)\b.*Word ?Press.*
  * the page body (which has hung in headed Firefox) and presses Ctrl+Home.
  * This version only checks the window title through NVDA and Alt+Esc-cycles
  * applications until the browser reports the title in BROWSER_TITLE.
+ *
+ * A journey on the frontend passes its own pattern. It must name the page and
+ * "Nightly", for the reason in the comment of BROWSER_TITLE.
  */
-async function focusBrowser(page, nvda) {
+async function focusBrowser(page, nvda, browserTitle = BROWSER_TITLE) {
   await page.bringToFront();
   await delay(300);
   const seen = [];
@@ -70,7 +73,7 @@ async function focusBrowser(page, nvda) {
     await nvda.perform(nvda.keyboardCommands.reportTitle);
     const title = await nvda.lastSpokenPhrase();
     seen.push(title);
-    if (BROWSER_TITLE.test(title)) {
+    if (browserTitle.test(title)) {
       focused = true;
       break;
     }
