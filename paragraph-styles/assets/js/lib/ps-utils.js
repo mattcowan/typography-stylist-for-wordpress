@@ -609,6 +609,33 @@
 	}
 
 	/**
+	 * Whether a core block has a font size of its own: an inline size, or
+	 * the slug of a theme size.
+	 *
+	 * A core block that was made from a Typography Stylist block before
+	 * 2.4.0 can still hold that block's size ('inherit', 'responsive',
+	 * 'fit' or a number) in `fontSize` (#423, drop-copied-font-size.js).
+	 * Its class has no CSS, so the style's size showed. A theme can name a
+	 * size "48", so such a value counts when the editor knows that slug.
+	 *
+	 * @param {Object} attrs The block's attributes.
+	 * @return {boolean}
+	 */
+	function coreBlockHasOwnSize(attrs) {
+		var a = attrs && typeof attrs === 'object' ? attrs : {};
+		var style = a.style && typeof a.style === 'object' ? a.style : {};
+		if (style.typography && typeof style.typography === 'object' && style.typography.fontSize) return true;
+		if (!a.fontSize) return false;
+		if (!/^(inherit|responsive|fit|\d*\.?\d+)$/.test(String(a.fontSize))) return true;
+		var data = typeof window !== 'undefined' && window.wp && window.wp.data;
+		var store = data && data.select && data.select('core/block-editor');
+		var settings = (store && store.getSettings && store.getSettings()) || {};
+		var slug = paletteSlugToKebab(a.fontSize);
+		return !!(findFontSizePreset(settings.__experimentalFeatures || {}, slug) ||
+			findFontSizePreset({ typography: { fontSizes: settings.fontSizes } }, slug));
+	}
+
+	/**
 	 * The size a core block's text has after Detach, for its em values
 	 * (#363): 'keep' when it does not change — the style sets no size, or
 	 * the block's own size setting already beat it (a preset class with
@@ -621,9 +648,7 @@
 	 * @return {string} 'keep' or a CSS font-size value.
 	 */
 	function coreDetachEmBasis(properties, attrs) {
-		var a = attrs && typeof attrs === 'object' ? attrs : {};
-		var typography = a.style && typeof a.style === 'object' && a.style.typography && typeof a.style.typography === 'object' ? a.style.typography : {};
-		if (a.fontSize || typography.fontSize) return 'keep';
+		if (coreBlockHasOwnSize(attrs)) return 'keep';
 		return styleFontSizeCss(properties) || 'keep';
 	}
 
@@ -671,7 +696,7 @@
 			fontId: !!(a.fontFamily || t.fontFamily),
 			fontWeight: !!t.fontWeight,
 			fontStyle: !!t.fontStyle,
-			fontSize: !!(a.fontSize || t.fontSize),
+			fontSize: coreBlockHasOwnSize(a),
 			letterSpacing: !!t.letterSpacing,
 			lineHeight: !!t.lineHeight,
 			textCase: !!t.textTransform,
