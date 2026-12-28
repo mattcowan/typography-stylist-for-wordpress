@@ -13,7 +13,8 @@
  *   follows. With "None" that text loses the look.
  *
  * Each test makes its own styles (named "ZZ #203 …") and draft post through
- * REST and deletes them. The looks are compared by letter spacing, which a
+ * REST and deletes them. One of them is never deleted by the test: with no
+ * other style on the site, the dialog has no "Replace it with" list. The looks are compared by letter spacing, which a
  * theme does not set on these elements.
  */
 const { test, expect: baseExpect } = require('@playwright/test');
@@ -124,6 +125,7 @@ async function createPost(page, id) {
 
 test('The Delete dialog works with the keyboard, and Escape and Cancel delete nothing', async ({ page }) => {
 	const old = await createStyle(page, 'keyboard', 100);
+	await createStyle(page, 'other', 100);
 	await openTab(page);
 	const deletes = trackDeletes(page);
 	const opener = deleteButton(page, old.id);
@@ -165,6 +167,7 @@ test('Text of a deleted style shows the replacement, and the post keeps its refe
 	const old = await createStyle(page, 'old', 100);
 	const next = await createStyle(page, 'new', 200);
 	const third = await createStyle(page, 'third', 300);
+	await createStyle(page, 'other', 400);
 	const postId = await createPost(page, old.id);
 	expect(await frontendSpacings(page, postId)).toEqual(['2px', '2px', '2px']);
 
