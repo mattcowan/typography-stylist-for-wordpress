@@ -34,9 +34,12 @@ const { installHookRegistry } = require('./hook-registry.js');
 const { escapeHTML, hasHTMLTags, validateSelectionBounds, isFlagEnabled, sanitizeFontFamily, sanitizeCSSValue } = require('./inline-editor/sanitize.js');
 const { getBlockInheritedFont, getBlockInheritedWeight, getSelectedBlockInheritedFont, getSelectedBlockInheritedWeight } = require('./inline-editor/block-dom.js');
 const { findStyledSpanInContent, readSpanFeatures } = require('./inline-editor/span-reading.js');
+// The dialog's values for text with no styling: its start state and "Clear" (#635)
+const { noStylingValues, describeStyling } = require('./inline-editor/dialog-values.js');
 const { isSelectionLost, findSelectionFormat, resolveRawFeatureSettings, isEmptyFormatState, buildFormatAttributes, buildPatchFromPending, applyPatchToRuns, isStyleSpanChange, buildStyleSpanAttributes, hasPendingChanges, findStyleSpanTarget, buildFeatureListToggles, buildPresetStyleSpanChanges } = require('./inline-editor/apply-features.js');
 const { resolveConvertTagName, buildPartialConvertContent, scheduleConvertFallback } = require('./inline-editor/convert-to-block.js');
 const { createExtensionListeners, attachExtensionListeners, detachExtensionListeners } = require('./inline-editor/extension-listeners.js');
+const { getSavedRange } = require('./inline-editor/extension-bridge.js');
 const { groupFeatures, getFilteredWeightOptions, getWeightFaceHelp, getFontStyleHelp } = require('./inline-editor/feature-options.js');
 const { InlineToolbar, ModalHeader, TipsNotice, HookPoint, ResizeHandles } = require('./inline-editor/modal-chrome.js');
 const { WordBoundaryNotice, FontDetectionNotice, FontFamilyPanel, FontWeightPanel, FontStylePanel, CasePanel, FontSizePanel, LineHeightPanel, LetterSpacingPanel, PresetsPanel, FeaturesPanel, ConvertSection, ClearConfirmation, ModalActions } = require('./inline-editor/modal-panels.js');
@@ -164,6 +167,15 @@ class TypographyFeaturesControl extends Component {
         // fontWeight on typost-apply-block-properties): both apply paths
         // strip data-fontweight/font-weight instead of writing '400'
         this._clearWeight = false;
+        // Each "Clear" since the dialog opened: the text's styling before it
+        // and after it (describeStyling()), so an undo of it is seen (#635)
+        this._clears = [];
+        // The last change to the text that _followClearHistory() acted on
+        // was an undo of a "Clear"
+        this._clearUndone = false;
+        // How many times "Clear" ran: a font that is still being added to the
+        // site when it runs is not applied afterward (setFont())
+        this._clearCount = 0;
 
         this.state = this._buildInitialState();
 
@@ -280,9 +292,11 @@ class TypographyFeaturesControl extends Component {
 
     /**
      * The initial state: the selection's own properties as the format
-     * reports them, the choices stored for this session and browser, and
-     * the modal defaults. Called once, from the constructor, after the
-     * pending-change fields exist.
+     * reports them, over the values for text with no styling
+     * (noStylingValues()), the choices stored for this session and browser,
+     * and the modal defaults. The paragraph style and the animation stay 0:
+     * the dialog is closed (see togglePopover()). Called once, from the
+     * constructor, after the pending-change fields exist.
      *
      * @return {Object} Initial state
      */
@@ -307,6 +321,7 @@ class TypographyFeaturesControl extends Component {
 
         return {
             isOpen: false,
+            ...noStylingValues(),
             selectedFeatures: this.getActiveFeatures() || [],
             selectedFont: this.resolveActiveFont(),
             selectedFontId: this.getActiveFontId() || 0,
@@ -360,10 +375,6 @@ class TypographyFeaturesControl extends Component {
             resizeStartWidth: 0,
             resizeStartHeight: 0,
             resizeDirection: null,
-            // Paragraph style ID (set by extension via event, 0 = no style)
-            paragraphStyleId: 0,
-            // Animation config ID (set by extension via event, 0 = none)
-            animationId: 0,
             // Font variation settings (set by extension via event, '' = none)
             fontVariationSettings: this.getActiveFontVariationSettings() || ''
         };
@@ -1230,6 +1241,8 @@ class TypographyFeaturesControl extends Component {
         this._resetPendingChanges();
         this._authorPickedWeight = false;
         this._clearWeight = false;
+        this._clears = [];
+        this._clearUndone = false;
 
         const openState = !wasOpen ? this.readOpenState(null) : null;
         // Initialize modal position when opening
@@ -1378,6 +1391,7 @@ class TypographyFeaturesControl extends Component {
             // allocates a numeric font_id), then apply like any other font
             const slug = wpSlugFromValue(value);
             const self = this;
+            const clearCount = this._clearCount;
             this.setState({ wpAdoptError: false });
             adoptWpFont(slug).then(font => {
                 self.fontIdMap[font.font_id] = {
@@ -1385,6 +1399,10 @@ class TypographyFeaturesControl extends Component {
                     fallbacks: font.fallbacks || '',
                     availableWeights: []
                 };
+                // "Clear" ran while the request did: the text stays clear (#635)
+                if (clearCount !== self._clearCount) {
+                    return;
+                }
                 self.setState({
                     selectedFont: font.font_family,
                     selectedFontId: font.font_id
@@ -2315,35 +2333,94 @@ class TypographyFeaturesControl extends Component {
     }
 
     /**
-     * Clear all features
+     * Clear all styling from the selected text.
+     *
+     * The dialog stays open, in the state that an open on text with no
+     * styling gives (#635): every value comes from noStylingValues(), so the
+     * next change writes only that change. Before, the font ID, the paragraph
+     * style, the italic, the font axes and the animation stayed in the state
+     * and came back with the next change.
      */
     clearFeatures() {
         const { value, onChange } = this.props;
         const { savedSelectionStart, savedSelectionEnd } = this.state;
-        // Clearing removes the format wholesale by design — drop any
-        // recorded property changes so a later apply doesn't resurrect them
+        // Clearing removes the format wholesale by design, and starts a new
+        // session as an open does: no change waits (one that did brought the
+        // styling back a moment later), and no weight pick is kept (the next
+        // change wrote font-weight: 400 for it)
+        this._cancelScheduledApplies();
         this._resetPendingChanges();
-        const selectionLost = isSelectionLost(value, savedSelectionStart, savedSelectionEnd);
+        this._authorPickedWeight = false;
+        this._clearWeight = false;
+        this._clearCount += 1;
 
-        if (selectionLost) {
-            onChange(removeFormat(value, FORMAT_TYPE, savedSelectionStart, savedSelectionEnd));
-        } else {
-            onChange(removeFormat(value, FORMAT_TYPE));
+        const cleared = isSelectionLost(value, savedSelectionStart, savedSelectionEnd)
+            ? removeFormat(value, FORMAT_TYPE, savedSelectionStart, savedSelectionEnd)
+            : removeFormat(value, FORMAT_TYPE);
+        const clear = { styled: describeStyling(value, FORMAT_TYPE), cleared: describeStyling(cleared, FORMAT_TYPE) };
+        if (clear.styled !== clear.cleared) {
+            this._clears = (this._clears || []).concat([clear]);
         }
-        this.setState({
-            selectedFeatures: [],
-            selectedFont: '',
-            fontSize: 'inherit',
-            fontSizeMin: 16,
-            fontSizePreferred: 24,
-            fontSizeMax: 32,
-            fontWeight: '400',
-            textCase: '',
-            fakeSmallCaps: true,
-            letterSpacing: 0,
-            lineHeight: 0,
+        this._clearUndone = false;
+        onChange(cleared);
+
+        // Keep popover open (isOpen: true) so user can see cleared state
+        this.setState(this._clearedState());
+    }
+
+    /**
+     * The state of an open dialog on text with no styling: what "Clear"
+     * leaves, and a redo of it.
+     *
+     * @return {Object} State fields
+     */
+    _clearedState() {
+        return {
+            ...noStylingValues(),
+            // The rendered weight, as an open shows it (700 on a theme-bold
+            // heading). Read from the block, not with
+            // getEffectiveFontWeight(): "Clear" calls this while the props
+            // still have the old format
+            fontWeight: this.getBlockInheritedWeight() || '400',
+            // As readOpenState() decides it for text with no font of its own
+            fontDetectionFailed: !this.state.blockInheritedFont,
             activePreset: null
-            // Note: Keep popover open (isOpen: true) so user can see cleared state
+        };
+    }
+
+    /**
+     * Load the controls from the text again when an undo takes a "Clear"
+     * back, or a redo does it again, while the dialog is open (#635).
+     *
+     * The dialog stays open on an undo (Ctrl+Z), and its state is that of
+     * the cleared text: the next change would write that state over the
+     * styling the undo brought back. The text is compared with the text
+     * before and after each "Clear" of this dialog session, so an undo of
+     * later changes first, one step at a time, is seen too. A change that
+     * still waits is dropped, as at the end of a paragraph style edit mode
+     * (handleStyleEditMode()).
+     */
+    _followClearHistory() {
+        const current = describeStyling(this.props.value, FORMAT_TYPE);
+        const undone = this._clears.some((clear) => clear.styled === current);
+        const redone = this._clearUndone && this._clears.some((clear) => clear.cleared === current);
+        if (!undone && !redone) {
+            return;
+        }
+        this._clearUndone = undone;
+        this._cancelScheduledApplies();
+        this._resetPendingChanges();
+        this._authorPickedWeight = false;
+        this._clearWeight = false;
+        if (!undone) {
+            this.setState(this._clearedState());
+            return;
+        }
+        const read = this.readSelectionProperties(getSavedRange(this.state));
+        this.setState({
+            ...read,
+            fontDetectionFailed: !this.state.blockInheritedFont && !read.selectedFont,
+            activePreset: null
         });
     }
 
@@ -2555,6 +2632,10 @@ class TypographyFeaturesControl extends Component {
         if (this.state.isOpen && fontId && (fontId !== prevState.selectedFontId || !prevState.isOpen) &&
             window.typostFontKits && typeof window.typostFontKits.ensureFontId === 'function') {
             window.typostFontKits.ensureFontId(fontId);
+        }
+        // An undo or a redo of "Clear" changes the text under the open dialog
+        if (this.state.isOpen && this._clears && this._clears.length > 0 && this.props.value !== prevProps.value) {
+            this._followClearHistory();
         }
     }
 

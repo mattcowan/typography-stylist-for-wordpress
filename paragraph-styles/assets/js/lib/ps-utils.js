@@ -2365,7 +2365,8 @@
 	 * - 'style-changed': a whole-block mode, and the block no longer carries
 	 *   the style (Remove all styling, the toolbar's style browser). The
 	 *   author's later action wins, so nothing is put back. A mode on
-	 *   selected text cannot see its span's style here, so it does not check.
+	 *   selected text cannot see its span's style here, so it does not
+	 *   check: the inline editor's panel ends its mode itself (#635).
 	 *
 	 * @param {Object} mode  The mode (see createStyleEditRegistry()).
 	 * @param {Object} store {selectedClientId, attributes} (attributes of the
@@ -3582,6 +3583,38 @@
 			state: onSelection ? (s.selection || {}) : blockState,
 			activeStyleId: resolveBrowserActiveStyleId(s, onSelection),
 		};
+	}
+
+	/**
+	 * Whether the text still has the look that a new style was saved from
+	 * (#635). The request takes a moment, and "Clear" can take the look off
+	 * the text meanwhile; the new style is then not applied.
+	 *
+	 * The look is there while the style that the text had is still on it, and
+	 * one of the values that the save took still has the same value. One is
+	 * enough: a value the author changed since the click does not stop the
+	 * style. Text that had no values has nothing to lose, so its look counts
+	 * as there.
+	 *
+	 * @param {Object} before resolvePanelScope() result at the save.
+	 * @param {Object} after  resolvePanelScope() result now.
+	 * @return {boolean}
+	 */
+	function keepsSavedLook(before, after) {
+		var b = before || {};
+		var a = after || {};
+		if (b.activeStyleId && b.activeStyleId !== a.activeStyleId) return false;
+		var saved = buildPropertiesFromState(b.state);
+		var current = buildPropertiesFromState(a.state);
+		var keys = Object.keys(saved);
+		if (!keys.length) return true;
+		return keys.some(function (key) {
+			if (BASED_ON_GROUPS[key]) {
+				return groupSignature(key, saved) === groupSignature(key, current);
+			}
+			// A group's other keys mean nothing without its first
+			return !isGroupKey(key) && propertyValuesEqual(key, saved, current);
+		});
 	}
 
 	// -------------------------------------------------------------------------
@@ -5079,6 +5112,7 @@
 		resolveBrowserCursorKey: resolveBrowserCursorKey,
 		findTypeAheadMatch: findTypeAheadMatch,
 		buildPropertiesFromState: buildPropertiesFromState,
+		keepsSavedLook: keepsSavedLook,
 		buildPropertiesForStyleSave: buildPropertiesForStyleSave,
 		MAX_BASED_ON_LEVELS: MAX_BASED_ON_LEVELS,
 		BASED_ON_GROUPS: BASED_ON_GROUPS,

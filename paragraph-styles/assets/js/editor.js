@@ -770,8 +770,9 @@
 	}
 
 	/**
-	 * End the edit mode. Every end but a save (and a block that lost its
-	 * style or is gone) puts the block back as it was at the start. The
+	 * End the edit mode. Every end but a save (and a block or a text that
+	 * lost its style, or a block that is gone) puts the block back as it was
+	 * at the start. The
 	 * event goes first, so the editors drop changes they have not applied
 	 * yet, then the attributes go back in one change through the store
 	 * (not the block's own setter, which would list them as overrides).
@@ -1021,6 +1022,86 @@
 			});
 		}, [editorSource]);
 
+		// What the panel checks after a change of the editor's stores. Each
+		// check gets the editor state that the one subscription below read.
+		var storeChecksRef = useRef({ textStyle: null, modified: null });
+
+		// The dialogs' panels stay mounted too while the style of their text
+		// changes without them (#635): "Clear" and an undo of it in the inline
+		// editor, "Clear All" in the Quick Feature Toggles. The panel kept the
+		// style it had read when it mounted. Only a change of the style is
+		// followed, so a style that was picked here and waits for the host's
+		// question stays on the badge.
+		useEffect(function() {
+			if (editorSource === 'inspector' || !window.typostHooks) return undefined;
+			var checks = storeChecksRef.current;
+			var last = resolvePanelScope(editorSource, getCurrentState()).activeStyleId;
+			checks.textStyle = function(state) {
+				var scope = resolvePanelScope(editorSource, state);
+				var next = scope.activeStyleId;
+				if (next === last) return;
+				last = next;
+				setActiveStyleId(next);
+				setSelectedStyleId(next ? String(next) : '');
+				// An edit mode begun on text in this dialog ends when its style
+				// leaves the text, as a whole-block mode does in
+				// resolveEditModeEnd(): "Clear" or "Clear All" is the author's
+				// later action, so the text stays clear. Without this the close
+				// of the dialog put the style back. The scope is compared too:
+				// with no text selected, the Quick Feature Toggles report the
+				// block's style, which says nothing about the text.
+				var mode = editRegistry.get();
+				if (mode && mode.source === editorSource && !mode.blockScope && mode.applyTo === scope.applyTo &&
+					mode.clientId === panelClientIdRef.current && String(mode.styleId) !== String(next)) {
+					endStyleEdit('style-changed', mode);
+				}
+			};
+			return function() {
+				checks.textStyle = null;
+			};
+		}, [editorSource]); // eslint-disable-line react-hooks/exhaustive-deps -- reads through the filter, the registry and refs
+
+		// One subscription for the checks, and one read of the editor state
+		// for each change: every read runs the filters of all extensions. Both
+		// checks can share it, because an edit mode shown here began in the
+		// same editor (the block sidebar and the Quick Feature Toggles report
+		// one state).
+		//
+		// A store change is checked after the current task, not in the
+		// subscriber (#527): the subscriber runs inside the dispatch,
+		// before React renders the block, and the block's state provider
+		// (the 'qft' filter) reads values the block sets while it renders,
+		// so it still reported the state before the change. React renders
+		// a store update (useSelect) and an event's update before the next
+		// task, so a 0 ms timer reads the new state. With React 18 a later
+		// store change usually came after that render and hid the
+		// problem; with React 19 often none came. One timer covers a burst
+		// of changes (a keystroke changes the store several times). The
+		// block must not write a value it is about to replace (#527 found
+		// the style sync doing that, use-paragraph-style-sync.js): a read
+		// at that moment flips "modified" and clears "is updated".
+		useEffect(function() {
+			if (!window.typostHooks || !window.wp || !wp.data || !wp.data.subscribe) return undefined;
+			var timer = null;
+			function runChecks() {
+				timer = null;
+				var checks = storeChecksRef.current;
+				if (!checks.textStyle && !checks.modified) return;
+				var state = getCurrentState();
+				if (checks.textStyle) checks.textStyle(state);
+				if (checks.modified) checks.modified(state);
+			}
+			var unsubscribe = wp.data.subscribe(function() {
+				if (timer === null) {
+					timer = setTimeout(runChecks, 0);
+				}
+			});
+			return function() {
+				clearTimeout(timer);
+				unsubscribe();
+			};
+		}, [editorSource]); // eslint-disable-line react-hooks/exhaustive-deps -- reads through the filter and refs
+
 		// The style shown before the last pick, so a cancelled apply (the
 		// host asked before replacing the selection's own styling and the
 		// author said no) can put the badge back. The host reports the cancel
@@ -1139,7 +1220,7 @@
 				setModified(false);
 				return undefined;
 			}
-			var editorType = scopeSource === 'inspector' ? 'qft' : scopeSource;
+			var checks = storeChecksRef.current;
 			var cancelled = false;
 			// The dialogs show the panel at their top, out of view when the
 			// author changes a setting further down. The first time the text
@@ -1150,13 +1231,15 @@
 			// check). Not in the edit mode: the author is already there.
 			var settled = false;
 			var last = null;
-			var compute = function() {
+			var compute = function(state) {
 				if (cancelled) return;
-				var state = window.typostHooks.applyFilters('typost_current_editor_state', {}, editorType);
-				var scope = resolvePanelScope(scopeSource, state);
+				var scope = resolvePanelScope(scopeSource, state || getCurrentState(scopeSource));
 				var next = isStyleModified(scope.state, shownStyle.properties);
 				// .hint: a dialog (not the block sidebar) and not locked
+				// Nor when the style left the text ("Clear", #635): then there
+				// is no style to change
 				if (settled && last === false && next && !editingRef.current && !hintSpokenRef.current &&
+					scope.activeStyleId === parseInt(shownStyle.id, 10) &&
 					utils.resolveStylePanelView({ editorSource: editorSource, locked: styleChangesLocked() }).hint) {
 					hintSpokenRef.current = true;
 					speak(sprintf(
@@ -1173,38 +1256,19 @@
 			// The apply that made this style active is dispatched as an event and
 			// lands in the store a tick later; check now and again after it.
 			compute();
-			var timer = setTimeout(compute, 150);
+			var timer = setTimeout(function() {
+				compute();
+			}, 150);
 			var settleTimer = setTimeout(function() {
 				settled = true;
 			}, 300);
-			// A store change is checked after the current task, not in the
-			// subscriber (#527): the subscriber runs inside the dispatch,
-			// before React renders the block, and the block's state provider
-			// (the 'qft' filter) reads values the block sets while it renders,
-			// so it still reported the state before the change. React renders
-			// a store update (useSelect) and an event's update before the next
-			// task, so a 0 ms timer reads the new state. With React 18 a later
-			// store change usually came after that render and hid the
-			// problem; with React 19 often none came. One timer covers a burst
-			// of changes (a keystroke changes the store several times). The
-			// block must not write a value it is about to replace (#527 found
-			// the style sync doing that, use-paragraph-style-sync.js): a read
-			// at that moment flips "modified" and clears "is updated".
-			var changeTimer = null;
-			function onStoreChange() {
-				if (changeTimer !== null) return;
-				changeTimer = setTimeout(function() {
-					changeTimer = null;
-					compute();
-				}, 0);
-			}
-			var unsubscribe = (window.wp && wp.data && wp.data.subscribe) ? wp.data.subscribe(onStoreChange) : function() {};
+			// And after each store change (the subscription above)
+			checks.modified = compute;
 			return function() {
 				cancelled = true;
 				clearTimeout(timer);
 				clearTimeout(settleTimer);
-				clearTimeout(changeTimer);
-				unsubscribe();
+				checks.modified = null;
 			};
 		}, [shownStyle, scopeSource]);
 
@@ -1270,6 +1334,18 @@
 			dispatchApply(style, editorSource, undefined, resolvePanelScope(editorSource, getCurrentState()).applyTo);
 		}, [currentStyles, editorSource]);
 
+		// Apply a style that was just saved from this text or block. A save
+		// from selected text can come back after "Clear" took the look off
+		// that text: the style is saved, and the text stays clear (#635). The
+		// same rule as Update Style's after "Clear All" (#629).
+		function applySavedStyle(newStyle, scope) {
+			var fromSelection = savesFromSelection(editorSource, scope);
+			if (fromSelection && !utils.keepsSavedLook(scope, resolvePanelScope(editorSource, getCurrentState()))) return;
+			setActiveStyleId(newStyle.id);
+			setSelectedStyleId(String(newStyle.id));
+			dispatchApply(newStyle, editorSource, undefined, scope.applyTo, fromSelection);
+		}
+
 		// Handle save new style
 		var onSave = useCallback(function() {
 			if (!styleName.trim()) return;
@@ -1299,10 +1375,7 @@
 				setShowSave(false);
 				setIsSaving(false);
 
-				// Apply the new style
-				setActiveStyleId(newStyle.id);
-				setSelectedStyleId(String(newStyle.id));
-				dispatchApply(newStyle, editorSource, undefined, scope.applyTo, savesFromSelection(editorSource, scope));
+				applySavedStyle(newStyle, scope);
 			}).catch(function() {
 				// Nothing changed and focus is still in the form: no refocus
 				// is due later
@@ -1347,8 +1420,9 @@
 				// its dialog closed, and an apply then would land on whatever
 				// text is selected by now. Nor when the style of the text is
 				// not the one it had when the author confirmed (#629): "Clear
-				// All" in the Quick Feature Toggles took the style off while
-				// the request ran, and an apply would bring it back.
+				// All" in the Quick Feature Toggles, or "Clear" in the inline
+				// editor (#635), took the style off while the request ran, and
+				// an apply would bring it back.
 				if ((scope.applyTo === 'selection' || source === 'inline') &&
 					resolvePanelScope(source, getCurrentState(source)).activeStyleId === scope.activeStyleId) {
 					// A cancelled apply puts this style back on the badge
@@ -1407,9 +1481,7 @@
 				setIsSaving(false);
 
 				// Switch to the new style
-				setActiveStyleId(newStyle.id);
-				setSelectedStyleId(String(newStyle.id));
-				dispatchApply(newStyle, editorSource, undefined, scope.applyTo, savesFromSelection(editorSource, scope));
+				applySavedStyle(newStyle, scope);
 			}).catch(function() {
 				// Nothing changed and focus is still in the form: no refocus
 				// is due later

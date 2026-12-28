@@ -17,6 +17,9 @@
  * the dialog opens: both forms are checked on every site, and the site's
  * option is never changed.
  *
+ * "Clear" (#635) takes all the styling off the text: the next change writes
+ * only itself, and the Paragraph Style panel shows no style.
+ *
  * Each test works on its own draft post. afterEach deletes it without the
  * test's page, so it goes also after a time-out.
  */
@@ -220,6 +223,102 @@ test('Text in a style span: letter spacing from the dialog shows over the style,
 	await expect.poll(() => blockContent(page, clientId)).not.toContain('letter-spacing');
 	expect(await blockContent(page, clientId)).toContain(`data-style-id="${style.id}"`);
 	await expect.poll(async () => (await computed(page, clientId, span)).spacing).toBe(before.spacing);
+});
+
+// Every value that "Clear" left in the dialog before #635. The style exists
+// only in the page, and the animation id is one that no extension has. With
+// and without the question that a site can ask first (Settings →
+// Accessibility), which each test sets in the page
+for (const asks of [ false, true ]) {
+	test(`Clear takes all the styling off the text, and the next change writes only itself, ${asks ? 'after the question' : 'without a question'} (#635)`, async ({ page }) => {
+		await openNewPost(page);
+		const postId = await page.evaluate(() => wp.data.select('core/editor').getCurrentPostId());
+		created.push(`/wp/v2/posts/${postId}?force=true`);
+		const styleId = 9635901;
+		await page.evaluate(({ id, confirm }) => {
+			window.typostData.showClearConfirmation = confirm ? '1' : '';
+			window.typostData.paragraphStyles = window.typostData.paragraphStyles.concat([ { id, name: 'ZZ #635', properties: { fontStyle: 'italic', letterSpacing: 20 } } ]);
+			document.dispatchEvent(new CustomEvent('typost-paragraph-styles-updated'));
+		}, { id: styleId, confirm: asks });
+
+		const spans = {
+			'a paragraph style': styleSpan(styleId),
+			'a font, italic, axes, an animation and letter spacing': '<span data-font="Georgia" data-fontstyle="italic" data-letterspacing="50" data-font-variation-settings="&quot;wdth&quot; 80" data-animation-id="5" style="font-family: Georgia; font-style: italic; letter-spacing: 0.05em; font-variation-settings: &quot;wdth&quot; 80" class="typost-styled">garden</span>',
+		};
+		const button = page.getByRole('button', { name: 'Typography Stylist Features' });
+		const modal = page.locator('.typost-modal').first();
+		for (const [ label, span ] of Object.entries(spans)) {
+			const styled = `Moonlit ${span} party`;
+			const clientId = await page.evaluate((content) => {
+				const block = wp.blocks.createBlock('core/paragraph', { content });
+				wp.data.dispatch('core/block-editor').insertBlocks(block);
+				return block.clientId;
+			}, styled);
+			await select(page, clientId, ...GARDEN);
+			await button.click();
+			await expect(modal).toBeVisible();
+			const badge = modal.locator('.typost-ps-badge-name');
+			await expect(badge, label).toHaveCount(label === 'a paragraph style' ? 1 : 0);
+
+			await modal.getByRole('button', { name: 'Clear', exact: true }).click();
+			if (asks) {
+				await modal.getByRole('button', { name: 'Clear All Settings' }).click();
+			}
+			await expect.poll(() => blockContent(page, clientId), label).toBe(TEXT);
+			// The panel shows no style
+			await expect(badge, label).toHaveCount(0);
+
+			await modal.getByRole('combobox', { name: 'Case' }).selectOption('uppercase');
+			const onlyCase = 'Moonlit <span data-textcase="uppercase" style="text-transform: uppercase; font-variant-caps: normal" class="typost-styled">garden</span> party';
+			await expect.poll(() => blockContent(page, clientId), label).toBe(onlyCase);
+
+			// Close and open: the dialog reads the same from the text. Escape
+			// from the control, where the author is: the answer to the
+			// question leaves the focus on the page body
+			await modal.getByRole('combobox', { name: 'Case' }).press('Escape');
+			await expect(modal).toHaveCount(0);
+			await select(page, clientId, ...GARDEN);
+			await button.click();
+			await expect(modal).toBeVisible();
+			await expect(modal.getByRole('combobox', { name: 'Case' }), label).toHaveValue('uppercase');
+			await expect(modal.getByRole('spinbutton', { name: 'Letter Spacing' }), label).toHaveValue('0');
+			await expect(badge, label).toHaveCount(0);
+			expect(await blockContent(page, clientId), label).toBe(onlyCase);
+			await modal.getByRole('combobox', { name: 'Case' }).press('Escape');
+			await expect(modal).toHaveCount(0);
+		}
+	});
+}
+
+test('An undo of Clear while the dialog is open gives the styling back, and the next change keeps it (#635)', async ({ page }) => {
+	await openNewPost(page);
+	const postId = await page.evaluate(() => wp.data.select('core/editor').getCurrentPostId());
+	created.push(`/wp/v2/posts/${postId}?force=true`);
+	const span = '<span data-fontstyle="italic" data-letterspacing="50" style="font-style: italic; letter-spacing: 0.05em" class="typost-styled">garden</span>';
+	const clientId = await page.evaluate((content) => {
+		window.typostData.showClearConfirmation = '';
+		const block = wp.blocks.createBlock('core/paragraph', { content });
+		wp.data.dispatch('core/block-editor').insertBlocks(block);
+		return block.clientId;
+	}, `Moonlit ${span} party`);
+	await select(page, clientId, ...GARDEN);
+	await page.getByRole('button', { name: 'Typography Stylist Features' }).click();
+	const modal = page.locator('.typost-modal').first();
+	await expect(modal).toBeVisible();
+	await modal.getByRole('button', { name: 'Clear', exact: true }).click();
+	await expect.poll(() => blockContent(page, clientId)).toBe(TEXT);
+	await expect(modal.getByRole('spinbutton', { name: 'Letter Spacing' })).toHaveValue('0');
+
+	await page.evaluate(() => wp.data.dispatch('core/editor').undo());
+	await expect.poll(() => blockContent(page, clientId)).toContain('data-fontstyle="italic"');
+	await expect(modal).toBeVisible();
+	await expect(modal.getByRole('spinbutton', { name: 'Letter Spacing' })).toHaveValue('50');
+
+	await modal.getByRole('combobox', { name: 'Case' }).selectOption('uppercase');
+	await expect.poll(() => blockContent(page, clientId)).toContain('data-textcase="uppercase"');
+	const content = await blockContent(page, clientId);
+	expect(content).toContain('data-fontstyle="italic"');
+	expect(content).toContain('data-letterspacing="50"');
 });
 
 test('After the style changes, a style span reads the new values and an override keeps its weight, in the editor and on the frontend (#450)', async ({ page }) => {

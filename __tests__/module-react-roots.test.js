@@ -553,6 +553,51 @@ describe.each([ 'React 19', 'React 17' ])('with the wp.element of %s', (shape) =
 		}
 	});
 
+	// #635: "Clear" in the inline dialog and "Clear All" in the Quick Feature
+	// Toggles take the style off the text while the panel stays mounted. The
+	// panel had read the style when it mounted, and kept showing it
+	test.each([
+		[ 'the inline dialog', 'typost_inline_modal_top', (id) => ({ paragraphStyleId: id }) ],
+		[ 'the Quick Feature Toggles with text selected', 'typost_qft_modal_top', (id) => ({ paragraphStyleId: 0, hasSelection: true, selectionParagraphStyleId: id, selection: {} }) ],
+	])('Paragraph Styles: the panel in %s follows the style of its text', async (label, hook, stateFor) => {
+		const { data } = setUp(shape);
+		window.typostData = { paragraphStyles: [ { id: 3, name: 'Display', properties: { fontWeight: '700' } }, { id: 4, name: 'Quote', properties: {} } ] };
+		window.typostPSUtils = require('../paragraph-styles/assets/js/lib/ps-utils.js');
+		let styleId = 3;
+		window.typostHooks.addFilter('typost_current_editor_state', () => stateFor(styleId));
+		loadScript(MODULE_SCRIPTS['paragraph-styles']);
+		const container = hookContainer(hook);
+		const shown = () => {
+			const badge = container.querySelector('.typost-ps-badge-name');
+			return badge ? badge.textContent : '';
+		};
+		const changeTo = async (id) => {
+			styleId = id;
+			await act(async () => {
+				data.change();
+				await afterMutations();
+			});
+		};
+		await act(async () => {
+			window.typostHooks.doAction(hook, container, {});
+		});
+		expect(shown()).toBe('Display');
+
+		// "Clear", an undo of it, and a style from somewhere else
+		await changeTo(0);
+		expect(shown()).toBe('');
+		await changeTo(3);
+		expect(shown()).toBe('Display');
+		await changeTo(4);
+		expect(shown()).toBe('Quote');
+
+		container.parentNode.remove();
+		await act(async () => {
+			await afterMutations();
+		});
+		expect(data.subscribers.size).toBe(0);
+	});
+
 	test('Variable Fonts: the axes panels show, share one session, and unmount when the sidebar shows another block', async () => {
 		const { roots, lifecycle } = setUp(shape);
 		window.typostData = {

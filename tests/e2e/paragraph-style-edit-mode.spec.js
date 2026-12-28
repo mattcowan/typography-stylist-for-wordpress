@@ -9,9 +9,12 @@
  * - "Save Style…" asks first and sends one request (busy while it runs);
  *   the result is spoken and focus goes to the badge. A style based on
  *   another sends only what differs from its parent. A style that "Clear
- *   All" took off the text while the request ran does not come back (#629).
+ *   All" took off the text while the request ran does not come back (#629),
+ *   nor one that "Clear" took off in the inline dialog (#635).
  * - "Cancel", Escape, closing the dialog and selecting another block end
  *   the mode and put the block's attributes (or its content) back.
+ *   "Clear" in the inline dialog and "Clear All" in the Quick Feature
+ *   Toggles end the mode too, and the text stays clear (#635).
  * - The block sidebar and the Quick Feature Toggles of one block show the
  *   same mode; the status stays in view at the top of a scrolled dialog or
  *   sidebar.
@@ -170,6 +173,15 @@ async function openInlineDialog(page) {
 	const dialog = page.getByRole('dialog', { name: 'Typography Stylist', exact: true });
 	await expect(dialog.locator('.typost-ps-panel')).toBeVisible();
 	return dialog;
+}
+
+// "Clear" at the end of the inline dialog. The site can ask first
+// (Settings → Accessibility); the question is off in this page
+async function clickClear(page, dialog) {
+	await page.evaluate(() => {
+		window.typostData.showClearConfirmation = '';
+	});
+	await dialog.getByRole('button', { name: 'Clear', exact: true }).click();
 }
 
 // The hook container's top, relative to the element that scrolls it, after
@@ -537,6 +549,41 @@ test('Quick Feature Toggles with text selected: a style that the author clears w
 	expect(sent[0].features).toHaveLength(1);
 });
 
+// The same rule as "Clear" in the inline dialog: the close of the dialog put
+// the look back, as if the author had only canceled the style edit
+test('Quick Feature Toggles with text selected: Clear All ends the mode, and the text stays clear when the dialog closes (#635)', async ({ page }) => {
+	await openNewPost(page);
+	await countModeEvents(page);
+	const style = await fakeStyle(page, 'qft clear mode', { fontWeight: '300', letterSpacing: 20 });
+	const clientId = await page.evaluate((id) => {
+		const block = wp.blocks.createBlock('typost/block', { content: `Lead <span class="typost-styled" data-style-id="${id}">styled words</span> tail` });
+		wp.data.dispatch('core/block-editor').insertBlocks(block);
+		return block.clientId;
+	}, style.id);
+	await select(page, clientId, 5, 17);
+	const modal = await openQuickFeatureToggles(page);
+	await modal.getByRole('button', { name: 'Edit Style' }).click();
+	const category = modal.locator('.typost-feature-category-panel').first();
+	await category.getByRole('button').first().click();
+	await category.getByRole('checkbox').first().click();
+	await expect.poll(async () => (await attributesOf(page, clientId)).content).toContain('data-features');
+	expect(await locks(page)).toEqual({ saving: true, autosaving: true });
+
+	// With the keyboard, as in the test above
+	await modal.getByRole('button', { name: 'Clear All', exact: true }).press('Enter');
+	await expect.poll(async () => (await attributesOf(page, clientId)).content).toBe('Lead styled words tail');
+	await expect.poll(() => modeEvents(page)).toEqual({ start: 1, end: 1, ends: ['style-changed:false'] });
+	await expect(modal.locator('.typost-ps-badge-name, .typost-ps-edit-banner')).toHaveCount(0);
+	expect(await locks(page)).toEqual({ saving: false, autosaving: false });
+
+	await modal.getByRole('button', { name: 'Close', exact: true }).first().click();
+	await expect(modal).toHaveCount(0);
+	// A restore comes in the task after the close
+	await page.waitForTimeout(500);
+	expect((await attributesOf(page, clientId)).content).toBe('Lead styled words tail');
+	expect((await modeEvents(page)).end).toBe(1);
+});
+
 test('Inline dialog: Edit Style, Cancel puts the text back; Save Style… sends one request; Escape closes and puts it back @firefox', async ({ page }) => {
 	await openNewPost(page);
 	await countModeEvents(page);
@@ -588,6 +635,73 @@ test('Inline dialog: Edit Style, Cancel puts the text back; Save Style… sends 
 	expect(await modeEvents(page)).toEqual({ start: 3, end: 3, ends: ['cancel:true', 'saved:false', 'closed:true'] });
 	expect(await locks(page)).toEqual({ saving: false, autosaving: false });
 	dialog = null;
+});
+
+// "Clear" is the author's later action. The mode stayed on, with its banner
+// and the locked post, and the close of the dialog put the style back
+test('Inline dialog: Clear ends the mode, and the text stays clear when the dialog closes (#635)', async ({ page }) => {
+	await openNewPost(page);
+	await countModeEvents(page);
+	const writes = trackWrites(page);
+	const style = await fakeStyle(page, 'inline clear', { fontWeight: '300', letterSpacing: 20 });
+	const clientId = await page.evaluate((id) => {
+		const block = wp.blocks.createBlock('core/paragraph', { content: `Lead <span class="typost-styled" data-style-id="${id}">styled words</span> tail` });
+		wp.data.dispatch('core/block-editor').insertBlocks(block);
+		return block.clientId;
+	}, style.id);
+	await select(page, clientId, 5, 17);
+	const dialog = await openInlineDialog(page);
+	await dialog.getByRole('button', { name: 'Edit Style' }).click();
+	await dialog.getByLabel('Case', { exact: true }).selectOption('uppercase');
+	await expect.poll(async () => (await attributesOf(page, clientId)).content).toContain('uppercase');
+	expect(await locks(page)).toEqual({ saving: true, autosaving: true });
+
+	await clickClear(page, dialog);
+	await expect.poll(async () => (await attributesOf(page, clientId)).content).toBe('Lead styled words tail');
+	await expect(dialog.locator('.typost-ps-badge-name, .typost-ps-edit-banner')).toHaveCount(0);
+	await expect.poll(() => modeEvents(page)).toEqual({ start: 1, end: 1, ends: ['style-changed:false'] });
+	expect(await locks(page)).toEqual({ saving: false, autosaving: false });
+
+	await page.keyboard.press('Escape');
+	await expect(dialog).toHaveCount(0);
+	// A restore comes in the task after the close
+	await page.waitForTimeout(500);
+	expect((await attributesOf(page, clientId)).content).toBe('Lead styled words tail');
+	expect((await modeEvents(page)).end).toBe(1);
+	expect(writes).toEqual([]);
+});
+
+test('Inline dialog: a style that the author clears while the save runs does not come back (#635)', async ({ page }) => {
+	await openNewPost(page);
+	let release;
+	const sent = await fakeUpdates(page, new Promise((resolve) => {
+		release = resolve;
+	}));
+	const style = await fakeStyle(page, 'inline clear in save', { fontWeight: '300', letterSpacing: 20 });
+	const clientId = await page.evaluate((id) => {
+		const block = wp.blocks.createBlock('core/paragraph', { content: `Lead <span class="typost-styled" data-style-id="${id}">styled words</span> tail` });
+		wp.data.dispatch('core/block-editor').insertBlocks(block);
+		return block.clientId;
+	}, style.id);
+	await select(page, clientId, 5, 17);
+	const dialog = await openInlineDialog(page);
+	await dialog.getByRole('button', { name: 'Edit Style' }).click();
+	await dialog.getByLabel('Case', { exact: true }).selectOption('uppercase');
+	await expect.poll(async () => (await attributesOf(page, clientId)).content).toContain('uppercase');
+	await dialog.getByRole('button', { name: 'Save Style…' }).click();
+	await dialog.getByRole('button', { name: 'Yes, Update Style' }).click();
+	await expect.poll(() => sent.length).toBe(1);
+
+	await clickClear(page, dialog);
+	await expect.poll(async () => (await attributesOf(page, clientId)).content).toBe('Lead styled words tail');
+	release();
+	// The style is saved in the page's list; an apply writes the content a
+	// moment after that
+	await expect.poll(() => page.evaluate((id) => window.typostData.paragraphStyles.find((s) => s.id === id).properties.textCase, style.id)).toBe('uppercase');
+	await page.waitForTimeout(800);
+	expect((await attributesOf(page, clientId)).content).toBe('Lead styled words tail');
+	await expect(dialog.locator('.typost-ps-badge-name')).toHaveCount(0);
+	expect(await locks(page)).toEqual({ saving: false, autosaving: false });
 });
 
 test('Inline dialog: the status stays in view; a second dialog that closes it ends the mode and puts the text back', async ({ page }) => {

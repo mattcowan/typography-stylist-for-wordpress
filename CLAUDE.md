@@ -95,7 +95,7 @@ The plugin provides two distinct interfaces for applying OpenType features:
    - **When:** Use for applying features to complete words/phrases in any heading or paragraph block
    - **How:** Opens a modal with presets, individual features, font controls, and preview
    - **Implementation:** Registers custom format type `typost/features` using WordPress `@wordpress/format-api`
-   - **Code (#357):** `assets/js/block-editor.js` keeps the class component and the format registration; its logic is in `assets/js/inline-editor/` (11 CommonJS modules), bundled with browserify into `block-editor.min.js`
+   - **Code (#357):** `assets/js/block-editor.js` keeps the class component and the format registration; its logic is in `assets/js/inline-editor/` (12 CommonJS modules), bundled with browserify into `block-editor.min.js`
    - **Output:** Applies formatting using inline `<span class="typost-styled" data-features="..." style="font-feature-settings: ...">`
    - **Storage:** Features are stored directly in post content (no separate meta table)
    - **Note:** There is no "Apply" button: since 2.0.0 each change applies on its own. A feature toggle and a preset apply at once; sliders (400 ms), selects (300 ms) and the font size (600 ms) are debounced; a close (Escape, Close, or a panel that opens) first applies a change that still waits (#554)

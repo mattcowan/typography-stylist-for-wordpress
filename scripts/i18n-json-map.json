@@ -5,6 +5,7 @@
   "assets/js/inline-editor/apply-features.js": "assets/js/block-editor.js",
   "assets/js/inline-editor/block-dom.js": "assets/js/block-editor.js",
   "assets/js/inline-editor/convert-to-block.js": "assets/js/block-editor.js",
+  "assets/js/inline-editor/dialog-values.js": "assets/js/block-editor.js",
   "assets/js/inline-editor/extension-bridge.js": "assets/js/block-editor.js",
   "assets/js/inline-editor/extension-listeners.js": "assets/js/block-editor.js",
   "assets/js/inline-editor/feature-options.js": "assets/js/block-editor.js",
