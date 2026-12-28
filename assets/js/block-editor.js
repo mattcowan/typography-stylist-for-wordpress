@@ -5,6 +5,8 @@
 
 // Import drag/resize utilities (CommonJS for browserify)
 const { constrainToViewport, calculateDragDelta, calculateResize } = require('./modal-drag-resize.js');
+// Keeps the focused control clear of the bar that sticks to the top (#637)
+const { dialogContentRef } = require('./dialog-sticky-top.js');
 
 // Shared font picker option builder + WP Font Library adoption helpers
 const { buildFontOptions, isWpLibraryValue, wpSlugFromValue, adoptWpFont, resolveActiveFontFamily, resolveFontIdFromFamily } = require('./font-options.js');
@@ -2686,8 +2688,10 @@ class TypographyFeaturesControl extends Component {
                             text and checkbox, ~600 words) at one Tab stop,
                             twice (QA finding SR-3). The controls inside are
                             still reachable and scroll the container into
-                            view, which is what keyboard users need. */}
-                        <div className="typost-modal-content" tabIndex={-1} style={{
+                            view, which is what keyboard users need. The ref
+                            keeps a focused control clear of the bar that
+                            sticks to the top (#637). */}
+                        <div className="typost-modal-content" tabIndex={-1} ref={dialogContentRef} style={{
                             height: `calc(${this.state.modalHeight}px - 60px)`,
                             overflowY: 'auto'
                         }}>

@@ -339,7 +339,7 @@ text color, and outline.
 To change a style on all pages:
 
 1. Select text or a block that uses the style. In the Paragraph Style panel, click “Edit Style”. The panel says “Editing the style “Name”. Changes apply to all pages when you save.”
-2. Change the settings with the editor’s controls. The text shows each change. The panel says “This text is different from the style.” (or “This block is different from the style.”). In the dialogs, the panel stays at the top while you scroll.
+2. Change the settings with the editor’s controls. The text shows each change. The panel says “This text is different from the style.” (or “This block is different from the style.”). In the dialogs, the panel stays at the top while you scroll. If the dialog is too small to show a control below the panel, the panel scrolls with the controls. Make the dialog higher to keep the panel in view.
 3. Click “Save Style…”. The panel asks if you want to update the style, and names it.
 4. Click “Yes, Update Style”. All text and blocks that use the style change, on every page. You cannot undo this. The panel shows the result, and a screen reader announces it.
 

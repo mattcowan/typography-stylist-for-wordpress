@@ -11,6 +11,7 @@
 
 import { Button, Modal, Notice, PanelBody, RangeControl, SelectControl, ToggleControl } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
+import { dialogContentRef } from '../../../assets/js/dialog-sticky-top.js';
 import { adoptWpFont, isWpLibraryValue, wpSlugFromValue } from '../../../assets/js/font-options.js';
 import { FontPicker } from '../../../assets/js/font-picker.js';
 import { hookContainerRef } from '../../../assets/js/hook-container.js';
@@ -118,8 +119,9 @@ export default function renderQuickFeatureToggles(props) {
 			{/* Modal content wrapper with scroll. tabIndex -1: a scroll
 			    container is otherwise a Tab stop that a screen reader
 			    reads in full (QA finding SR-3); its controls remain
-			    reachable and scroll it into view. */}
-			<div className="typost-modal-content" tabIndex={-1} style={{
+			    reachable and scroll it into view. The ref keeps them clear
+			    of the bar that sticks to the top (#637). */}
+			<div className="typost-modal-content" tabIndex={-1} ref={dialogContentRef} style={{
 				height: `calc(${modalHeight}px - 60px)`,
 				overflowY: 'auto'
 			}}>
