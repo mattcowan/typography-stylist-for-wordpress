@@ -15,6 +15,8 @@
  * - The block sidebar and the Quick Feature Toggles of one block show the
  *   same mode; the status stays in view at the top of a scrolled dialog or
  *   sidebar.
+ * - No control that has focus is behind the bar at the top of a dialog, the
+ *   panel or the tips bar (#637).
  *
  * The styles are made up in the page (typostData) and the update request is
  * answered by page.route(): no style on the site changes. Each test deletes
@@ -191,6 +193,74 @@ function stickyOffset(page, hook) {
 			covered: document.elementFromPoint(container.getBoundingClientRect().left + 20, container.getBoundingClientRect().top + 10).closest(`[data-hook="${name}"]`) !== null,
 		};
 	}, hook);
+}
+
+// Press `key` from the dialog's first button until focus is on it again.
+// Returns the number of controls in the scrolled part that had focus, and
+// each one that was fully or partly behind the bar that sticks to its top:
+// the panel in the edit mode, or the tips bar.
+async function walkControls(page, key) {
+	await page.locator('.typost-modal .typost-modal-move-button').focus();
+	const behind = [];
+	let stops = 0;
+	for (let i = 0; i < 150; i++) {
+		await page.keyboard.press(key);
+		const stop = await page.evaluate(() => new Promise((resolve) => {
+			// After the frame in which the dialog scrolls
+			requestAnimationFrame(() => requestAnimationFrame(() => {
+				const control = document.activeElement;
+				const content = document.querySelector('.typost-modal .typost-modal-content');
+				const rect = control.getBoundingClientRect();
+				const covered = [...content.querySelectorAll('.typost-sticky-notice-wrapper, .typost-hook-point')].some((bar) => {
+					// The panel is above the tips bar, so its own buttons
+					// are never behind that
+					if (bar.contains(control) || getComputedStyle(bar).position !== 'sticky' ||
+						(control.closest('.typost-hook-point') && bar.matches('.typost-sticky-notice-wrapper'))) {
+						return false;
+					}
+					const box = bar.getBoundingClientRect();
+					return Math.min(rect.bottom, box.bottom) - Math.max(rect.top, box.top) > 0.5;
+				});
+				resolve({
+					first: control.matches('.typost-modal-move-button'),
+					inside: content.contains(control),
+					covered,
+					name: `${control.tagName} ${control.getAttribute('aria-label') || control.id || control.textContent}`,
+				});
+			}));
+		}));
+		if (stop.first) {
+			return { stops, behind };
+		}
+		if (stop.inside) {
+			stops += 1;
+			if (stop.covered) {
+				behind.push(stop.name);
+			}
+		}
+	}
+	throw new Error(`${key} did not come back to the first button`);
+}
+
+async function expectNoControlBehindTheBar(page) {
+	for (const key of ['Tab', 'Shift+Tab']) {
+		const walk = await walkControls(page, key);
+		expect(walk.stops, `${key}: controls that had focus`).toBeGreaterThan(15);
+		expect(walk.behind, `${key}: controls behind the bar`).toEqual([]);
+	}
+}
+
+// Drag the dialog's bottom edge until the dialog has this height
+async function resizeDialog(page, dialog, height) {
+	const box = await dialog.boundingBox();
+	const edge = await page.locator('.typost-modal .typost-resize-handle-s').boundingBox();
+	const x = edge.x + edge.width / 2;
+	const y = edge.y + edge.height / 2;
+	await page.mouse.move(x, y);
+	await page.mouse.down();
+	await page.mouse.move(x, y + height - box.height, { steps: 5 });
+	await page.mouse.up();
+	await expect.poll(async () => Math.round((await dialog.boundingBox()).height)).toBe(height);
 }
 
 test.afterEach(async ({ page }) => {
@@ -654,6 +724,146 @@ test('Inline dialog: no Convert to Typography Stylist Block while the mode is on
 	await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
 	await expect(convert).toBeVisible();
 	await expect(dialog.locator('.typost-convert-blocked')).toHaveCount(0);
+});
+
+test('Quick Feature Toggles: Tab and Shift+Tab leave no focused control behind the panel @firefox', async ({ page }) => {
+	// Firefox takes about a minute for the four walks
+	test.setTimeout(300000);
+	await openNewPost(page);
+	const style = await fakeStyle(page, 'qft focus', { fontWeight: '300', letterSpacing: 20 });
+	const clientId = await insertStyledBlock(page, style, 'Quick toggles focus');
+	await canvas(page).locator(`[data-block="${clientId}"]`).click();
+	const modal = await openQuickFeatureToggles(page);
+	await modal.getByRole('button', { name: 'Edit Style' }).click();
+	await page.evaluate((id) => wp.data.dispatch('core/block-editor').updateBlockAttributes(id, { lineHeight: 2.2, overrideKeys: ['lineHeight'] }), clientId);
+	await expect(modal.locator('.typost-ps-status')).toHaveText('This block is different from the style.');
+	await expectNoControlBehindTheBar(page);
+
+	// The confirmation makes the panel higher
+	const hook = modal.locator('[data-hook="typost_qft_modal_top"]');
+	const height = (await hook.boundingBox()).height;
+	await modal.getByRole('button', { name: 'Save Style…' }).click();
+	await expect.poll(() => focused(page)).toContain('typost-ps-confirm-cancel');
+	expect((await hook.boundingBox()).height).toBeGreaterThan(height);
+	await expectNoControlBehindTheBar(page);
+});
+
+test('Inline dialog: Tab and Shift+Tab leave no focused control behind the panel @firefox', async ({ page }) => {
+	test.setTimeout(300000);
+	await openNewPost(page);
+	const style = await fakeStyle(page, 'inline focus', { fontWeight: '300' });
+	const clientId = await page.evaluate((id) => {
+		const block = wp.blocks.createBlock('core/paragraph', { content: `Lead <span class="typost-styled" data-style-id="${id}">styled words</span> tail` });
+		wp.data.dispatch('core/block-editor').insertBlocks(block);
+		return block.clientId;
+	}, style.id);
+	await select(page, clientId, 5, 17);
+	const dialog = await openInlineDialog(page);
+	await dialog.getByRole('button', { name: 'Edit Style' }).click();
+	await dialog.getByLabel('Case', { exact: true }).selectOption('uppercase');
+	await expect(dialog.locator('.typost-ps-status')).toHaveText('This text is different from the style.');
+	await expectNoControlBehindTheBar(page);
+	await dialog.getByRole('button', { name: 'Save Style…' }).click();
+	await expect.poll(() => focused(page)).toContain('typost-ps-confirm-cancel');
+	await expectNoControlBehindTheBar(page);
+});
+
+test('Quick Feature Toggles: the tips bar hides no focused control; without a bar the dialog has no scroll padding', async ({ page }) => {
+	await openNewPost(page);
+	const style = await fakeStyle(page, 'tips', { fontWeight: '300' });
+	const clientId = await insertStyledBlock(page, style, 'Tips bar');
+	await canvas(page).locator(`[data-block="${clientId}"]`).click();
+	const modal = await openQuickFeatureToggles(page);
+	await expect(modal.locator('.typost-sticky-notice-wrapper')).toBeVisible();
+	await expectNoControlBehindTheBar(page);
+
+	const inlineStyles = () => modal.evaluate((frame) => [
+		frame.querySelector('.typost-modal-content').style.scrollPaddingTop,
+		frame.querySelector('.typost-hook-point').style.position,
+	]);
+	await modal.getByRole('button', { name: 'Dismiss tip' }).press('Enter');
+	await expect.poll(inlineStyles).toEqual(['', '']);
+	await modal.getByRole('button', { name: 'Edit Style' }).press('Enter');
+	await expect.poll(async () => parseInt((await inlineStyles())[0], 10)).toBeGreaterThan(0);
+	await modal.getByRole('button', { name: 'Cancel', exact: true }).press('Enter');
+	await expect.poll(inlineStyles).toEqual(['', '']);
+});
+
+test('Quick Feature Toggles in a small dialog: the panel scrolls with the controls, and sticks again when there is room', async ({ page }) => {
+	await openNewPost(page);
+	const style = await fakeStyle(page, 'small', { fontWeight: '300' });
+	const clientId = await insertStyledBlock(page, style, 'Small dialog');
+	await canvas(page).locator(`[data-block="${clientId}"]`).click();
+	const modal = await openQuickFeatureToggles(page);
+	await modal.getByRole('button', { name: 'Edit Style' }).click();
+	const position = () => modal.locator('[data-hook="typost_qft_modal_top"]').evaluate((hook) => getComputedStyle(hook).position);
+	await expect.poll(position).toBe('sticky');
+
+	// 200 px, the smallest: the panel is higher than the part that scrolls
+	await resizeDialog(page, modal, 200);
+	await expect.poll(position).toBe('static');
+	await expectNoControlBehindTheBar(page);
+	// The last control is in view, and not only a part of it
+	await modal.getByRole('button', { name: 'Close', exact: true }).focus();
+	await page.keyboard.press('Shift+Tab');
+	await page.keyboard.press('Shift+Tab');
+	await expect.poll(() => page.evaluate(() => {
+		const control = document.activeElement.getBoundingClientRect();
+		const area = document.querySelector('.typost-modal .typost-modal-content').getBoundingClientRect();
+		return control.height > 0 && control.top >= area.top - 0.5 && control.bottom <= area.bottom + 0.5;
+	})).toBe(true);
+
+	await resizeDialog(page, modal, 600);
+	await expect.poll(position).toBe('sticky');
+});
+
+test('Quick Feature Toggles: a mouse click on a control that is partly behind the panel does not scroll the dialog', async ({ page }) => {
+	// Core scrolls a section that opens into view, smoothly. That scroll was
+	// still running when the test measured the control
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await openNewPost(page);
+	const style = await fakeStyle(page, 'mouse', { fontWeight: '300' });
+	const clientId = await insertStyledBlock(page, style, 'Mouse click');
+	await canvas(page).locator(`[data-block="${clientId}"]`).click();
+	const modal = await openQuickFeatureToggles(page);
+	await modal.getByRole('button', { name: 'Edit Style' }).click();
+	const category = modal.locator('.typost-feature-category-panel').first();
+	await category.getByRole('button').first().click();
+	await expect(category.getByRole('checkbox').first()).toBeVisible();
+	// A key turns the padding on again after the clicks above
+	await page.keyboard.press('Shift');
+	const content = modal.locator('.typost-modal-content');
+	await expect.poll(() => content.evaluate((el) => parseInt(el.style.scrollPaddingTop, 10))).toBeGreaterThan(0);
+
+	// Only the lower edge of the label and its checkbox shows below the panel
+	const at = await category.getByRole('checkbox').first().evaluate(async (checkbox) => {
+		const label = checkbox.closest('label');
+		const scroller = checkbox.closest('.typost-modal-content');
+		const panel = scroller.querySelector('[data-hook="typost_qft_modal_top"]');
+		// The label's place has to be the same for 10 frames
+		const still = async () => {
+			for (let same = 0, last = null; same < 10;) {
+				await new Promise((resolve) => requestAnimationFrame(resolve));
+				const now = label.getBoundingClientRect().top;
+				same = now === last ? same + 1 : 0;
+				last = now;
+			}
+		};
+		await still();
+		scroller.scrollTop += label.getBoundingClientRect().bottom - panel.getBoundingClientRect().bottom - 7;
+		await still();
+		const rect = label.getBoundingClientRect();
+		return { x: rect.left + 40, y: rect.bottom - 3, top: checkbox.getBoundingClientRect().top };
+	});
+	await page.mouse.click(at.x, at.y);
+	await expect(category.getByRole('checkbox').first()).toBeChecked();
+	await expect(category.getByRole('checkbox').first()).toBeFocused();
+	// The status line makes the panel higher, and the browser scrolls by the
+	// same amount: the control stays at its place on the screen
+	await expect(modal.locator('.typost-ps-status')).toBeVisible();
+	await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+	const top = await category.getByRole('checkbox').first().evaluate((checkbox) => checkbox.getBoundingClientRect().top);
+	expect(Math.abs(top - at.top)).toBeLessThan(2);
 });
 
 test('With the lock on, no panel offers Edit Style', async ({ page }) => {
