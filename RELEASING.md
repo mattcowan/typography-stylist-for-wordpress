@@ -114,53 +114,35 @@ workflow permissions can stay **read-only** — `release-deploy.yml` requests
    the same check on a `release/*` PR, and the deploy runs it again in tag
    mode, so a missed bump fails before the release ships (#287). The check
    needs the tags: run `git fetch --tags` first if your clone has none.
-2. **Rebuild the translation catalogues** if any user-facing string changed
-   this cycle. The `.po`/`.pot` files are edited by hand; the compiled `.mo`
-   and the JavaScript `.json` files are generated, and stale ones ship
-   silently — nothing fails, translations just quietly stop updating.
+2. **Update the translation catalogs.** Every release, even with no string
+   changes, needs the new version in the `Project-Id-Version` header of the
+   core `.pot` and of every `.po`. The `.mo` files carry that header too:
 
    ```bash
-   wp i18n make-mo languages languages
-   wp i18n make-json languages languages --no-purge --use-map=scripts/i18n-json-map.json
+   npm run i18n:version
+   npm run i18n:mo
    ```
 
-   Notes that are easy to get wrong here:
-   - **`--no-purge` is required.** Without it, make-json strips the JS strings
-     out of the `.po` files it just read.
-   - **`--use-map` is required, and the map must name every script.**
-     `make-json` drops each string whose script the map does not name, with
-     no warning. `scripts/i18n-json-map.json` sends each source file to the
-     script that bundles it: the files of `assets/js/inline-editor/` to
-     `assets/js/block-editor.js`, and `edit.js` to `build/index.js`. Those
-     two scripts map to themselves. `scripts/__tests__/i18n-json-map.test.js`
-     fails when the template names a script that is not in the map (#444).
-     WordPress always derives the translation filename from the
-     *unminified* path, so one file serves both `block-editor.js` and
-     `block-editor.min.js`.
-   - **Check `X-Domain` is `typography-stylist`** in all three catalogues. It
-     is what prefixes every generated `.json` filename, and a wrong value
-     produces files WordPress will never look for. It has been wrong before.
-   - **A module needs its own commands**, not the two above, if its strings
-     changed. `glyphs-panel/`, `paragraph-styles/` and `variable-fonts/`
-     each have their own domain and `languages/` directory. Run `make-mo`
-     and `make-json --no-purge` on that directory, with no `--use-map`: the
-     core map names no module file, so it would drop every module string.
-     A module catalogue names its scripts relative to the module folder
-     (`assets/js/admin.js`), but WordPress looks for the hash of the path
-     from the plugin root (`variable-fonts/assets/js/admin.js`), so rename
-     each new `.json` file to that hash. `languages/README.md`, "Make the
-     `.json` files", has the steps.
+   `i18n:version` takes the version from `package.json`, so do step 1 first.
+   The other three commands need WP-CLI as the command `wp`
+   (`languages/README.md`, "For developers").
 
-   Confirm the result rather than assuming it: the new string should appear in
-   the `.mo` (`wp i18n make-mo` reports the file count) and in the matching
-   `languages/*.json`.
+   Then check that the catalogs match the code. The commands write only the
+   files whose content changes, for all four text domains:
 
-   Every release, even with no string changes: set
-   `Project-Id-Version: Typography Stylist X.Y.Z` in each catalogue that
-   carries it (the core `.pot` and every `.po`, modules included), then run
-   `wp i18n make-mo` in all four `languages/` directories, because the `.mo`
-   carries the header too. The rebuilt `.mo` must hold the same entries as
-   before; only the header changes.
+   ```bash
+   npm run i18n:pot
+   npm run i18n:json
+   ```
+
+   `i18n:json` must print `no change` for every file. `i18n:pot` can update
+   the line numbers in the `#:` lines, because the code moved: commit that.
+   If its diff adds or removes a `msgid`, a string changed without its
+   translations. Finish the `.po` files as `languages/README.md` describes
+   ("After you add, change or remove a string"), then run `i18n:mo` and
+   `i18n:json` again.
+   `scripts/__tests__/i18n-catalogs.test.js` checks the same in CI, without
+   WP-CLI, so a string without a catalog entry fails before the release.
 
 3. Add a changelog entry in `readme.txt` (recent releases) and move older
    entries to `changelog.txt` if the readme section is growing. Entries for
@@ -244,7 +226,7 @@ small stable release from `main`. If `main` holds unreleased work:
    entries in `changelog.txt` already sit under that number, the hotfix
    takes it anyway and `main`'s work moves to the next one (step 7).
    Bump all six places, plus any module constant whose `assets/` the fix
-   changed (§4 step 1), and set `Project-Id-Version` (§4 step 2).
+   changed (§4 step 1), and update the catalogs (§4 step 2).
 4. **Changelog:** a `= X.Y.Z =` section in readme.txt and changelog.txt,
    and a `### Version X.Y.Z` section in README.md, each with the hotfix
    entry only. readme.txt on this branch comes
@@ -265,11 +247,12 @@ small stable release from `main`. If `main` holds unreleased work:
    need the new number too; `grep -rn "X.Y.Z"` finds them. The merge is
    also what makes the hotfix tag an ancestor of `main`, so the next
    release's module check diffs against it. Compiled `.mo` files conflict
-   as binaries: rebuild each from its merged `.po` (§4 step 2) instead of
-   picking a side. The merge commit on `release/X.Y.Z` runs CI's module
-   check again, against the tag before the hotfix, so it flags every
-   module whose `assets/` `main` changed: bump those module constants in
-   the merge, since their next release needs the bump anyway.
+   as binaries: merge the `.po` files, then run `npm run i18n:mo` and
+   `npm run i18n:json` instead of picking a side. The merge commit on
+   `release/X.Y.Z` runs CI's module check again, against the tag before
+   the hotfix, so it flags every module whose `assets/` `main` changed:
+   bump those module constants in the merge, since their next release
+   needs the bump anyway.
 
 Between the release and the merge back, do not run the readme/assets sync
 (§7) from `main`: it would put `main`'s readme on the listing. Run it from
