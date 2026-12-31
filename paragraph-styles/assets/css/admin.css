@@ -239,7 +239,8 @@
 	font-size: 13px;
 }
 
-.typost-ps-edit-error {
+.typost-ps-edit-error,
+.typost-ps-delete-modal .typost-ps-delete-error {
 	margin: 12px 0 0;
 	padding: 8px 12px;
 	border-left: 4px solid #d63638;
@@ -275,6 +276,56 @@
 	display: flex;
 	gap: 8px;
 	margin-top: 10px;
+}
+
+/* Delete dialog (#203). The frame is core's .typost-modal (admin-page.css);
+   these classes stand in for the ones that admin-page.js binds the font
+   dialog's handlers to (see admin-tab.php) */
+.typost-ps-delete-modal[hidden] {
+	display: none;
+}
+
+.typost-ps-delete-overlay {
+	position: absolute;
+	inset: 0;
+	background: rgba(0, 0, 0, 0.7);
+	z-index: 1;
+}
+
+/* A long list of style names must not push the buttons off a small screen */
+.typost-ps-delete-modal .typost-modal-content {
+	max-height: 90vh;
+	overflow-y: auto;
+}
+
+.typost-ps-delete-modal .typost-modal-header h2 {
+	padding-right: 32px;
+}
+
+.typost-ps-delete-modal .typost-modal-header h2,
+.typost-ps-delete-modal .typost-modal-body p {
+	overflow-wrap: anywhere;
+}
+
+.typost-ps-delete-modal .typost-modal-body p {
+	margin: 0 0 12px;
+}
+
+.typost-ps-delete-close {
+	position: absolute;
+	top: 10px;
+	right: 10px;
+	padding: 5px 10px;
+	border: none;
+	background: none;
+	color: var(--typost-text-secondary);
+	font-size: 28px;
+	line-height: 1;
+	cursor: pointer;
+}
+
+.typost-ps-delete-close:hover {
+	color: var(--typost-color-primary-dark);
 }
 
 /* Deleting animation */

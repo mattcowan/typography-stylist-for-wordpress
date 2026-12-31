@@ -17,6 +17,8 @@
  * @since 2.3.2
  */
 
+var findStyleByRef = require('./style-refs.js').findStyleByRef;
+
 var FONT_SIZE_UNIT_PX = 'px';
 var FONT_SIZE_UNIT_REM = 'rem';
 
@@ -411,24 +413,16 @@ function resolveStyleFontSizeUnit(style) {
 }
 
 /**
- * Find a paragraph style by numeric or legacy id.
+ * Find the paragraph style that a data-style-id names: by its numeric id,
+ * its legacy id, or the id of a deleted style it replaces (#203,
+ * findStyleByRef() in style-refs.js).
  *
  * @param {Array}         styles Stored styles (typostData.paragraphStyles)
  * @param {number|string} id     Style id, as in data-style-id
  * @return {Object|null} The style, or null
  */
 function findStyleById(styles, id) {
-	if (!Array.isArray(styles) || id === undefined || id === null || id === '') {
-		return null;
-	}
-	var ref = String(id);
-	for (var i = 0; i < styles.length; i++) {
-		var style = styles[i];
-		if (style && (String(style.id) === ref || (style.legacyId && String(style.legacyId) === ref))) {
-			return style;
-		}
-	}
-	return null;
+	return findStyleByRef(styles, id);
 }
 
 /**

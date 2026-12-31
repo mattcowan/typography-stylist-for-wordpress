@@ -1,0 +1,27 @@
+{
+	"_comment": "Every reference a paragraph style answers to, and the style that a reference names (#203). Read by paragraph-styles/__tests__/style-refs.test.js, which runs assets/js/style-refs.js, ps-utils.js and assets/js/editor-font-kits.js on it, and by tests/Unit/ParagraphStylesReplaceTest.php for style_refs_of() and styles_for_refs(). In \"lookups\", id is the style each function must find, and null is none.",
+	"refs": [
+		{ "label": "an id", "style": { "id": 7 }, "refs": ["7"] },
+		{ "label": "an id and a legacy id", "style": { "id": 7, "legacyId": "ps_1709312345_123" }, "refs": ["7", "ps_1709312345_123"] },
+		{ "label": "an id and the deleted styles it replaces", "style": { "id": 7, "aliases": ["3", "ps_1709000000_9"] }, "refs": ["7", "3", "ps_1709000000_9"] },
+		{ "label": "all three, in that order", "style": { "id": 7, "legacyId": "ps_1709312345_123", "aliases": ["3"] }, "refs": ["7", "ps_1709312345_123", "3"] },
+		{ "label": "an alias that is a number", "style": { "id": 7, "aliases": [3] }, "refs": ["7", "3"] },
+		{ "label": "an empty legacy id and an empty list", "style": { "id": 7, "legacyId": "", "aliases": [] }, "refs": ["7"] },
+		{ "label": "aliases that are not a list", "style": { "id": 7, "aliases": "3" }, "refs": ["7"] }
+	],
+	"styles": [
+		{ "id": 4, "name": "New", "aliases": ["3", "ps_1709000000_9", "9"], "properties": { "fontId": 40 } },
+		{ "id": 9, "name": "Migrated", "legacyId": "ps_1709312345_123", "properties": { "fontId": 90 } },
+		{ "id": 33, "name": "Longer id", "properties": { "fontId": 33 } }
+	],
+	"lookups": [
+		{ "label": "an id", "ref": "4", "id": 4 },
+		{ "label": "a legacy id", "ref": "ps_1709312345_123", "id": 9 },
+		{ "label": "the id of a deleted style", "ref": "3", "id": 4 },
+		{ "label": "the legacy id of a deleted style", "ref": "ps_1709000000_9", "id": 4 },
+		{ "label": "an id that starts with the id of a deleted style", "ref": "33", "id": 33 },
+		{ "label": "an id that no style has", "ref": "5", "id": null },
+		{ "label": "no reference", "ref": "", "id": null }
+	],
+	"ownIdWins": { "label": "an old list can hold a style and its alias: the style's own id wins", "ref": "9", "id": 9 }
+}

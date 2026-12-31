@@ -16,6 +16,20 @@ const { normalizeTextCase } = require('../text-case.js');
 const { resolveApplyWeightChoice } = require('../inline-apply-rules.js');
 const { sanitizeFontVariationSettings } = require('../font-variation-settings.js');
 const { keepValidFontWeight } = require('../font-weights.js');
+const { resolveStyleId } = require('../style-refs.js');
+
+/**
+ * The id of the style that renders the selected text. A span of a deleted
+ * style keeps its data-style-id, and the component state keeps that number,
+ * so an apply does not rewrite it. Extensions read the style that replaces
+ * it (#203), as in the block's state (buildQftEditorState()).
+ *
+ * @param {Object} self The TypographyFeaturesControl instance
+ * @return {number|string} Style id, 0 for none
+ */
+function getReportedStyleId(self) {
+    return resolveStyleId(window.typostData && window.typostData.paragraphStyles, self.state.paragraphStyleId);
+}
 
 /**
  * Build the typost_current_editor_state filter of one inline editor
@@ -72,10 +86,10 @@ function createStateProviderFilter(self) {
                 letterSpacing: self.state.letterSpacing,
                 lineHeight: self.state.lineHeight,
                 features: self.state.selectedFeatures,
-                paragraphStyleId: self.state.paragraphStyleId,
+                paragraphStyleId: getReportedStyleId(self),
                 // The inline editor's style is always the selection's
                 // (see HOOKS.md, Block Toolbar Buttons)
-                selectionParagraphStyleId: self.state.paragraphStyleId,
+                selectionParagraphStyleId: getReportedStyleId(self),
                 animationId: self.state.animationId,
                 fontVariationSettings: self.state.fontVariationSettings
             };

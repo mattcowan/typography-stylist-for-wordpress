@@ -60,6 +60,7 @@ class Typost_Export {
         'typost_adopted_wp_fonts'                 => 'Described in the font map by Library slug; import adopts the family again.',
         'typost_font_replacements'                => 'Site-local font IDs; export follows it to name the replacement font.',
         'typost_paragraph_styles_next_id'         => 'ID counter; import moves it past the IDs it gives out.',
+        'typost_paragraph_styles_aliases'         => 'Site-local style IDs: the deleted styles of this site and the styles that replace them. An imported style gets a new ID, so no entry fits on another site.',
         'typost_font_order'                       => 'Orders the whole font list of one site, so an order from another site has nothing to merge into.',
         // State about this site or this server, not settings.
         'typost_htaccess_verified'                => 'One-time check of this server.',

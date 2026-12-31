@@ -81,6 +81,13 @@ final class Typost_Paragraph_Styles {
 	/** @var string Option key for the next sequential ID counter */
 	const COUNTER_KEY = 'typost_paragraph_styles_next_id';
 
+	/**
+	 * @var string Option key for the styles that were deleted with a
+	 * replacement (#203): deleted reference (an id or a legacy id) => id of
+	 * the style that replaces it. Read through read_aliases().
+	 */
+	const ALIASES_KEY = 'typost_paragraph_styles_aliases';
+
 	/** @var string Transient key for caching styles data */
 	const CACHE_KEY = 'typost_paragraph_styles_cache';
 
@@ -398,8 +405,9 @@ final class Typost_Paragraph_Styles {
 			return;
 		}
 
-		// Assign new sequential IDs, preserving old ID for backward-compatible CSS selectors
-		$next_id = 1;
+		// Assign new sequential IDs, preserving old ID for backward-compatible CSS selectors.
+		// From 1, or past the IDs of deleted styles that a style replaces (#203)
+		$next_id = self::highest_used_id( array() ) + 1;
 		foreach ( $styles as &$style ) {
 			if ( isset( $style['id'] ) ) {
 				$style['legacyId'] = $style['id'];
@@ -422,20 +430,163 @@ final class Typost_Paragraph_Styles {
 	private function get_next_id() {
 		$next_id = get_option( self::COUNTER_KEY, 1 );
 
-		// Ensure we don't collide with existing IDs
-		$styles = $this->get_styles();
-		$max_id = 0;
-		foreach ( $styles as $style ) {
-			if ( isset( $style['id'] ) && is_numeric( $style['id'] ) ) {
-				$max_id = max( $max_id, intval( $style['id'] ) );
-			}
-		}
+		// Ensure we don't collide with existing IDs, nor with the ID of a
+		// deleted style that a style replaces (#203), also when the counter
+		// is missing or too low
+		$max_id = self::highest_used_id( $this->get_styles() );
 		if ( $next_id <= $max_id ) {
 			$next_id = $max_id + 1;
 		}
 
 		update_option( self::COUNTER_KEY, $next_id + 1 );
 		return $next_id;
+	}
+
+	/**
+	 * The highest style ID in use: by a style, or in the alias option by a
+	 * deleted style or the style that replaces it (#203).
+	 *
+	 * Text can still carry the ID of a deleted style and renders in its
+	 * replacement, so a new style with that ID would restyle the text. Every
+	 * path that gives out IDs starts after this number: get_next_id(), the
+	 * ID migration, and the import plan (Typost_PS_Transfer::plan()).
+	 *
+	 * @since 2.5.0
+	 *
+	 * @param array $styles Styles to look at.
+	 * @return int 0 when no ID is in use.
+	 */
+	public static function highest_used_id( $styles ) {
+		$highest = 0;
+		foreach ( $styles as $style ) {
+			if ( isset( $style['id'] ) && is_numeric( $style['id'] ) ) {
+				$highest = max( $highest, intval( $style['id'] ) );
+			}
+		}
+		foreach ( self::read_aliases() as $ref => $target ) {
+			$highest = max( $highest, $target, ctype_digit( (string) $ref ) ? intval( $ref ) : 0 );
+		}
+		return $highest;
+	}
+
+	/**
+	 * The references of deleted styles and the styles that replace them
+	 * (#203), as stored. An entry that is not a reference and an ID is left
+	 * out.
+	 *
+	 * The map is flat: the target is always the style that renders the
+	 * text, never a deleted style (aliases_after_delete()).
+	 *
+	 * @since 2.5.0
+	 *
+	 * @return int[] Deleted reference => style ID. PHP turns the key of a
+	 *               numeric reference into an int.
+	 */
+	private static function read_aliases() {
+		$stored  = get_option( self::ALIASES_KEY, array() );
+		$aliases = array();
+		foreach ( is_array( $stored ) ? $stored : array() as $ref => $target ) {
+			if ( self::is_style_ref( $ref ) && is_numeric( $target ) && intval( $target ) > 0 ) {
+				$aliases[ $ref ] = intval( $target );
+			}
+		}
+		return $aliases;
+	}
+
+	/**
+	 * Whether a value can be a style reference in content: an ID, or a
+	 * legacy ID (`ps_1709…`). The token of style_refs_from_content().
+	 *
+	 * @param mixed $ref Value.
+	 * @return bool
+	 */
+	private static function is_style_ref( $ref ) {
+		return ( is_int( $ref ) || is_string( $ref ) ) && 1 === preg_match( '/^[A-Za-z0-9_-]+$/D', (string) $ref );
+	}
+
+	/**
+	 * Every style with an `aliases` list: the references of the deleted
+	 * styles it replaces (#203).
+	 *
+	 * Derived, never stored: get_styles() adds it and save_styles() removes
+	 * it. So every reader of a style record, in PHP and in the editors
+	 * (the records are what the page load and the REST routes send), has
+	 * the same alias data. style_refs_of() is the one place that reads it
+	 * here; styleRefs() in ps-utils.js and in assets/js/style-refs.js there.
+	 *
+	 * A reference that a stored style has as its own ID or legacy ID stays
+	 * with that style: an alias never takes text from a style that exists
+	 * (for example, after the styles option is restored from a backup). An
+	 * alias whose target does not exist is left out.
+	 *
+	 * @since 2.5.0
+	 *
+	 * @param array $styles  Style records.
+	 * @param array $aliases read_aliases(), or an empty array to remove the lists.
+	 * @return array
+	 */
+	private static function with_aliases( $styles, $aliases ) {
+		$own = array();
+		foreach ( $styles as $i => $style ) {
+			if ( ! is_array( $style ) ) {
+				continue;
+			}
+			unset( $styles[ $i ]['aliases'] );
+			foreach ( array( 'id', 'legacyId' ) as $key ) {
+				if ( isset( $style[ $key ] ) ) {
+					$own[ (string) $style[ $key ] ] = true;
+				}
+			}
+		}
+		$by_target = array();
+		foreach ( $aliases as $ref => $target ) {
+			if ( ! isset( $own[ $ref ] ) ) {
+				$by_target[ $target ][] = (string) $ref;
+			}
+		}
+		foreach ( $by_target ? $styles : array() as $i => $style ) {
+			$id = isset( $style['id'] ) ? intval( $style['id'] ) : 0;
+			if ( isset( $by_target[ $id ] ) ) {
+				$styles[ $i ]['aliases'] = $by_target[ $id ];
+			}
+		}
+		return $styles;
+	}
+
+	/**
+	 * The alias map after a style is deleted (#203).
+	 *
+	 * With a replacement, the style's ID and legacy ID point to it, and so
+	 * does every reference that pointed to the deleted style (A was
+	 * replaced by B, and B is now replaced by C: A and B both render in C).
+	 *
+	 * With none, the references that pointed to the deleted style go too.
+	 * That text rendered in the deleted style, so it now does what the
+	 * deleted style's own text does: it takes the theme's look.
+	 *
+	 * @since 2.5.0
+	 *
+	 * @param array $aliases        read_aliases().
+	 * @param array $style          The style that is deleted.
+	 * @param int   $replacement_id The style that replaces it, 0 for none.
+	 * @return array
+	 */
+	private static function aliases_after_delete( $aliases, $style, $replacement_id ) {
+		$id   = intval( $style['id'] );
+		$refs = array_keys( $aliases, $id, true );
+		// Its own references: an old entry for one of them must not start
+		// to work when the style that had the reference is gone
+		$refs[] = $id;
+		if ( ! empty( $style['legacyId'] ) && self::is_style_ref( $style['legacyId'] ) ) {
+			$refs[] = $style['legacyId'];
+		}
+		foreach ( $refs as $ref ) {
+			unset( $aliases[ $ref ] );
+			if ( $replacement_id > 0 ) {
+				$aliases[ $ref ] = $replacement_id;
+			}
+		}
+		return $aliases;
 	}
 
 	// -------------------------------------------------------------------------
@@ -485,17 +636,15 @@ final class Typost_Paragraph_Styles {
 
 		// Indents and paragraph spacing (#199): rules of their own, never on
 		// the inline-span selector (see paragraph_layout_css())
-		$layout_ids = array( (string) $id );
-		if ( ! empty( $style['legacyId'] ) ) {
-			$layout_ids[] = esc_attr( $style['legacyId'] );
-		}
-		$layout_css = self::paragraph_layout_css( $props, $hang, $layout_ids );
+		$refs       = self::style_refs_of( $style );
+		$layout_css = self::paragraph_layout_css( $props, $hang, $refs );
 
 		if ( empty( $css_rules ) && empty( $align_rules ) && '' === $layout_css ) {
 			return '';
 		}
 
-		// Three selectors per style:
+		// Three selectors for each reference of the style (its id, its legacy
+		// id, and the deleted styles it replaces, #203):
 		//  - `.typost-ps-N` (0,1,0): previews such as the style browser rows.
 		//  - block-level and inline-span forms boosted to (0,6,0) by repeating
 		//    the class / attribute. Theme heading rules are routinely more
@@ -507,31 +656,10 @@ final class Typost_Paragraph_Styles {
 		//    the frontend, where save.js emits no inline styles under a
 		//    styleClass. Inline `style=""` attributes still win, by design.
 		// buildStyleCssBlock() in ps-utils.js must emit the same text.
-		$selector = sprintf(
-			".typost-ps-%d,\n.typost-styled.typost-ps-%d.typost-ps-%d.typost-ps-%d.typost-ps-%d.typost-ps-%d,\n.typost-styled[data-style-id=\"%d\"][data-style-id][data-style-id][data-style-id][data-style-id]",
-			$id,
-			$id,
-			$id,
-			$id,
-			$id,
-			$id,
-			$id
-		);
-
-		// Backward-compatible selectors for migrated legacy IDs
-		if ( ! empty( $style['legacyId'] ) ) {
-			$legacy    = esc_attr( $style['legacyId'] );
-			$selector .= sprintf(
-				",\n.typost-ps-%s,\n.typost-styled.typost-ps-%s.typost-ps-%s.typost-ps-%s.typost-ps-%s.typost-ps-%s,\n.typost-styled[data-style-id=\"%s\"][data-style-id][data-style-id][data-style-id][data-style-id]",
-				$legacy,
-				$legacy,
-				$legacy,
-				$legacy,
-				$legacy,
-				$legacy,
-				$legacy
-			);
-		}
+		$selector = implode( ",\n", array_map( function ( $ref ) {
+			$cls = '.typost-ps-' . $ref;
+			return $cls . ",\n.typost-styled" . str_repeat( $cls, 5 ) . ",\n" . self::span_selector( $ref );
+		}, $refs ) );
 
 		$css = '';
 		if ( ! empty( $css_rules ) ) {
@@ -565,10 +693,9 @@ final class Typost_Paragraph_Styles {
 		// own color is an inline style or a preset class with !important on
 		// the element itself.
 		if ( '' !== $text_color ) {
-			$block_selectors = array( self::block_color_selector( $id ) );
-			if ( ! empty( $style['legacyId'] ) ) {
-				$block_selectors[] = self::block_color_selector( esc_attr( $style['legacyId'] ) );
-			}
+			$block_selectors = array_map( function ( $ref ) {
+				return self::block_color_selector( $ref );
+			}, $refs );
 			$css .= "\n\n" . implode( ",\n", $block_selectors ) . " {\n    color: inherit;\n}";
 			// Outline-only text in forced colors. Firefox keeps a transparent
 			// fill there and the stroke follows it, so the text would vanish;
@@ -580,14 +707,17 @@ final class Typost_Paragraph_Styles {
 
 		if ( $hang > 0 ) {
 			$css .= self::core_block_hang_css( $id );
+			// The IDs of deleted styles too (#203). Legacy IDs are older than
+			// styles on core blocks (#219), so no core block carries one.
+			foreach ( self::alias_refs_of( $style ) as $ref ) {
+				if ( ctype_digit( $ref ) ) {
+					$css .= self::core_block_hang_css( $ref );
+				}
+			}
 		}
 
 		// Bold and emphasis on styled text (#450)
-		$emphasis_refs = array( (string) $id );
-		if ( ! empty( $style['legacyId'] ) ) {
-			$emphasis_refs[] = esc_attr( $style['legacyId'] );
-		}
-		$emphasis_css = self::emphasis_css( $props, $emphasis_refs );
+		$emphasis_css = self::emphasis_css( $props, $refs );
 		if ( '' !== $emphasis_css ) {
 			$css .= "\n\n" . $emphasis_css;
 		}
@@ -655,7 +785,7 @@ final class Typost_Paragraph_Styles {
 	 * buildStyleCssBlock() in ps-utils.js emits the same text.
 	 *
 	 * @param array    $props Resolved properties.
-	 * @param string[] $refs  The style's id, then its legacy id when it has one.
+	 * @param string[] $refs  The style's references (style_refs_of()).
 	 * @return string CSS, '' for none.
 	 */
 	private static function emphasis_css( $props, $refs ) {
@@ -1439,7 +1569,7 @@ final class Typost_Paragraph_Styles {
 	 *
 	 * @param array    $props Resolved properties.
 	 * @param float    $hang  The style's normalized hang.
-	 * @param string[] $ids   The style's id, then its legacy id if any.
+	 * @param string[] $ids   The style's references (style_refs_of()).
 	 * @return string CSS rule blocks separated by a blank line, or ''.
 	 */
 	private static function paragraph_layout_css( $props, $hang, $ids ) {
@@ -1976,11 +2106,7 @@ final class Typost_Paragraph_Styles {
 				if ( empty( $style['nestedRules'] ) || ! is_array( $style['nestedRules'] ) ) {
 					continue;
 				}
-				$refs = array( (string) $style['id'] );
-				if ( ! empty( $style['legacyId'] ) ) {
-					$refs[] = (string) $style['legacyId'];
-				}
-				foreach ( $refs as $ref ) {
+				foreach ( self::style_refs_of( $style ) as $ref ) {
 					$all[ $ref ] = $style['nestedRules'];
 					if ( Typost_PS_Nested::has_text_rules( $style['nestedRules'] ) ) {
 						$rules[ $ref ] = $style['nestedRules'];
@@ -2013,9 +2139,8 @@ final class Typost_Paragraph_Styles {
 				if ( empty( $style['grepRules'] ) || ! is_array( $style['grepRules'] ) ) {
 					continue;
 				}
-				$rules[ (string) $style['id'] ] = $style['grepRules'];
-				if ( ! empty( $style['legacyId'] ) ) {
-					$rules[ (string) $style['legacyId'] ] = $style['grepRules'];
+				foreach ( self::style_refs_of( $style ) as $ref ) {
+					$rules[ $ref ] = $style['grepRules'];
 				}
 			}
 			$this->grep_style_map = array(
@@ -2134,17 +2259,39 @@ final class Typost_Paragraph_Styles {
 	}
 
 	/**
-	 * The class references of a style: its id and its legacy id.
+	 * Every reference a style answers to, in a class (`typost-ps-{ref}`) or
+	 * in `data-style-id`: its id, its legacy id, and the references of the
+	 * deleted styles it replaces (#203, with_aliases()).
 	 *
-	 * @param array $style Style record.
+	 * All code that matches a reference in content to a style, or writes a
+	 * selector for a style, takes the references from here. styleRefs() in
+	 * ps-utils.js and in assets/js/style-refs.js return the same list, but a
+	 * legacy id with a character that no reference in content can have
+	 * (anything but letters, digits, `_` and `-`) is escaped here and left
+	 * out of the CSS there (docs/twins.md row 19).
+	 *
+	 * @param array $style Style record from get_styles().
 	 * @return string[]
 	 */
 	private static function style_refs_of( $style ) {
 		$refs = array( (string) intval( $style['id'] ) );
 		if ( ! empty( $style['legacyId'] ) ) {
-			$refs[] = esc_attr( $style['legacyId'] );
+			$refs[] = self::is_style_ref( $style['legacyId'] ) ? (string) $style['legacyId'] : esc_attr( $style['legacyId'] );
 		}
-		return $refs;
+		return array_merge( $refs, self::alias_refs_of( $style ) );
+	}
+
+	/**
+	 * The references of the deleted styles that a style replaces (#203).
+	 *
+	 * @since 2.5.0
+	 *
+	 * @param array $style Style record from get_styles().
+	 * @return string[]
+	 */
+	private static function alias_refs_of( $style ) {
+		$aliases = isset( $style['aliases'] ) && is_array( $style['aliases'] ) ? $style['aliases'] : array();
+		return array_map( 'strval', array_values( array_filter( $aliases, array( __CLASS__, 'is_style_ref' ) ) ) );
 	}
 
 	/**
@@ -2668,8 +2815,9 @@ final class Typost_Paragraph_Styles {
 	/**
 	 * The stored styles that references point to, in stored order.
 	 *
-	 * A reference matches a style's `id` or its `legacyId` (old content
-	 * still carries `ps_1709…` ids). Unknown references match nothing.
+	 * A reference matches a style's `id`, its `legacyId` (old content still
+	 * carries `ps_1709…` ids), or a deleted style it replaces (#203,
+	 * style_refs_of()). Unknown references match nothing.
 	 *
 	 * @param array $refs Style references.
 	 * @return array Matching style records.
@@ -2682,9 +2830,7 @@ final class Typost_Paragraph_Styles {
 
 		$matched = array();
 		foreach ( $this->get_styles() as $style ) {
-			$style_id  = isset( $style['id'] ) ? (string) $style['id'] : '';
-			$legacy_id = isset( $style['legacyId'] ) ? (string) $style['legacyId'] : '';
-			if ( ( '' !== $style_id && isset( $lookup[ $style_id ] ) ) || ( '' !== $legacy_id && isset( $lookup[ $legacy_id ] ) ) ) {
+			if ( isset( $style['id'] ) && array_intersect_key( $lookup, array_flip( self::style_refs_of( $style ) ) ) ) {
 				$matched[] = $style;
 			}
 		}
@@ -2763,7 +2909,8 @@ final class Typost_Paragraph_Styles {
 	 * fallback face. Hooked to `typost_content_font_ids`.
 	 *
 	 * Legacy timestamp ids (`ps_1709…`) still appear in old content; they are
-	 * matched against each style's `legacyId`. The scan is
+	 * matched against each style's `legacyId`, and the id of a deleted style
+	 * against the style that replaces it (#203). The scan is
 	 * style_refs_from_content(), which also decides the frontend style CSS.
 	 *
 	 * @param int[]  $ids     Font IDs collected so far.
@@ -2801,7 +2948,9 @@ final class Typost_Paragraph_Styles {
 	 * Core finds a hang that a Typography Stylist block writes inline
 	 * (`--typost-hang`), but a core Paragraph or Heading block with a style
 	 * carries only the class. The hang is resolved through the parent chain
-	 * (#200). Both class forms of a style with a legacy id are added.
+	 * (#200). Every class form of a style is added (style_refs_of()): with a
+	 * legacy id, or after the delete of a style it replaces, it has more
+	 * than one.
 	 * Hooked to `typost_measured_layout_classes`.
 	 *
 	 * @param string[] $classes Classes that mark measured text.
@@ -2824,10 +2973,8 @@ final class Typost_Paragraph_Styles {
 			if ( ! isset( $props['initialHang'] ) || self::normalize_hang( $props['initialHang'] ) <= 0 ) {
 				continue;
 			}
-			foreach ( array( 'id', 'legacyId' ) as $key ) {
-				if ( isset( $style[ $key ] ) && '' !== (string) $style[ $key ] ) {
-					$classes[] = 'typost-ps-' . $style[ $key ];
-				}
+			foreach ( self::style_refs_of( $style ) as $ref ) {
+				$classes[] = 'typost-ps-' . $ref;
 			}
 		}
 		return array_values( array_unique( $classes ) );
@@ -3094,7 +3241,7 @@ final class Typost_Paragraph_Styles {
 			array(
 				'methods'             => WP_REST_Server::DELETABLE,
 				'callback'            => array( $this, 'rest_delete_style' ),
-				'permission_callback' => array( $this, 'check_write_permissions' ),
+				'permission_callback' => array( $this, 'check_delete_permissions' ),
 			),
 		) );
 
@@ -3135,7 +3282,8 @@ final class Typost_Paragraph_Styles {
 	 * The read routes keep check_permissions().
 	 *
 	 * All style writes that a user without manage_options can start go
-	 * through these three routes. The other writers of the styles option
+	 * through these three routes (a delete through check_delete_permissions(),
+	 * which starts with this check). The other writers of the styles option
 	 * do not need the lock: import (Typost_PS_Transfer calls
 	 * save_imported_styles() from the core import route) needs
 	 * manage_options, and maybe_migrate_ids() is a one-time ID migration
@@ -3161,6 +3309,31 @@ final class Typost_Paragraph_Styles {
 			);
 		}
 		return true;
+	}
+
+	/**
+	 * Permission check for the delete route: check_write_permissions(), and
+	 * manage_options for a delete with a replacement (#203), which changes
+	 * the look of every post that uses the deleted style.
+	 *
+	 * The parameter alone decides, also with a value that the route then
+	 * refuses.
+	 *
+	 * @since 2.5.0
+	 *
+	 * @param WP_REST_Request $request Request object.
+	 * @return bool|WP_Error
+	 */
+	public function check_delete_permissions( $request ) {
+		$allowed = $this->check_write_permissions();
+		if ( true !== $allowed || ! $request->has_param( 'replacement' ) || current_user_can( 'manage_options' ) ) {
+			return $allowed;
+		}
+		return new WP_Error(
+			'rest_forbidden',
+			__( 'Only administrators can replace a paragraph style with another style.', 'typost-paragraph-styles' ),
+			array( 'status' => rest_authorization_required_code() )
+		);
 	}
 
 	/**
@@ -3425,8 +3598,20 @@ final class Typost_Paragraph_Styles {
 	/**
 	 * DELETE /paragraph-styles/{id}
 	 *
+	 * With `replacement` (a style id, #203), text that uses the deleted
+	 * style renders in that style: the alias option records the reference,
+	 * and no post changes. GREP and nested rules that apply the deleted
+	 * style then apply the replacement. Without `replacement` the text falls
+	 * back to the theme's look, and those rules are removed.
+	 *
+	 * A `replacement` that is not the id of another stored style is a 400
+	 * and changes nothing, '' and null included: a delete cannot be undone,
+	 * so the route does not guess that the client meant no replacement.
+	 *
 	 * @param WP_REST_Request $request Request object.
-	 * @return WP_REST_Response
+	 * @return WP_REST_Response {deleted, replacement (0 for none), detached,
+	 *                          grepChanged, nestedChanged}: the last three
+	 *                          are the ids of the styles that changed.
 	 */
 	public function rest_delete_style( $request ) {
 		$id     = intval( $request['id'] );
@@ -3436,6 +3621,22 @@ final class Typost_Paragraph_Styles {
 		if ( false === $index ) {
 			return new WP_REST_Response( array( 'message' => __( 'Style not found.', 'typost-paragraph-styles' ) ), 404 );
 		}
+
+		$replacement = 0;
+		if ( $request->has_param( 'replacement' ) ) {
+			// null (not an id) becomes 0, which no style has
+			$replacement = intval( self::parse_based_on( $request->get_param( 'replacement' ) ) );
+			$error       = '';
+			if ( $replacement === $id ) {
+				$error = __( 'A style cannot replace itself.', 'typost-paragraph-styles' );
+			} elseif ( $replacement <= 0 || false === $this->find_style_index( $styles, $replacement ) ) {
+				$error = __( 'The replacement style does not exist.', 'typost-paragraph-styles' );
+			}
+			if ( '' !== $error ) {
+				return new WP_REST_Response( array( 'message' => $error, 'field' => 'replacement' ), 400 );
+			}
+		}
+		$deleted = $styles[ $index ];
 
 		// Styles based on this one get its resolved values copied in and lose
 		// the link, so they look the same after the delete (#200). Styles
@@ -3449,50 +3650,78 @@ final class Typost_Paragraph_Styles {
 			}
 		}
 
-		// GREP rules that apply the deleted style go with it (#196)
-		$grep_changed = array();
-		foreach ( $styles as $i => $style ) {
-			if ( empty( $style['grepRules'] ) || ! is_array( $style['grepRules'] ) ) {
-				continue;
-			}
-			$kept = array_values( array_filter( $style['grepRules'], function ( $rule ) use ( $id ) {
-				return ! ( is_array( $rule ) && isset( $rule['styleId'] ) && intval( $rule['styleId'] ) === $id );
-			} ) );
-			if ( count( $kept ) !== count( $style['grepRules'] ) ) {
-				if ( empty( $kept ) ) {
-					unset( $styles[ $i ]['grepRules'] );
-				} else {
-					$styles[ $i ]['grepRules'] = $kept;
-				}
-				$grep_changed[] = intval( $style['id'] );
-			}
-		}
-
-		// Nested rules that apply it too (#195). The rules after a removed
-		// one then start earlier: the Delete confirmation says so first
-		// (nestedRuleUsers() in admin.js).
-		$nested_changed = array();
-		foreach ( $styles as $i => $style ) {
-			if ( empty( $style['nestedRules'] ) || ! is_array( $style['nestedRules'] ) ) {
-				continue;
-			}
-			$kept = array_values( array_filter( $style['nestedRules'], function ( $rule ) use ( $id ) {
-				return ! ( is_array( $rule ) && isset( $rule['styleId'] ) && intval( $rule['styleId'] ) === $id );
-			} ) );
-			if ( count( $kept ) !== count( $style['nestedRules'] ) ) {
-				if ( empty( $kept ) ) {
-					unset( $styles[ $i ]['nestedRules'] );
-				} else {
-					$styles[ $i ]['nestedRules'] = $kept;
-				}
-				$nested_changed[] = intval( $style['id'] );
-			}
-		}
+		// GREP rules (#196) and nested rules (#195) that apply the deleted
+		// style switch to the replacement, or go with the style. The nested
+		// rules after a removed one then start earlier: the Delete dialog
+		// says so first (nestedRuleUsers() in admin.js).
+		$grep_changed   = self::replace_rule_targets( $styles, 'grepRules', $id, $replacement );
+		$nested_changed = self::replace_rule_targets( $styles, 'nestedRules', $id, $replacement );
 
 		array_splice( $styles, $index, 1 );
+		// Before the styles: while the style is still stored, it wins over its
+		// alias, so a request between the two writes still finds the style
+		$aliases     = self::read_aliases();
+		$new_aliases = self::aliases_after_delete( $aliases, $deleted, $replacement );
+		if ( $new_aliases !== $aliases ) {
+			$this->save_aliases( $new_aliases );
+		}
 		$this->save_styles( $styles );
 
-		return new WP_REST_Response( array( 'deleted' => true, 'detached' => $detached, 'grepChanged' => $grep_changed, 'nestedChanged' => $nested_changed ), 200 );
+		return new WP_REST_Response( array(
+			'deleted'       => true,
+			'replacement'   => $replacement,
+			'detached'      => $detached,
+			'grepChanged'   => $grep_changed,
+			'nestedChanged' => $nested_changed,
+		), 200 );
+	}
+
+	/**
+	 * Give the rules that apply a deleted style its replacement, or remove
+	 * them (#203).
+	 *
+	 * A rule of the replacement itself is always removed: a rule cannot
+	 * apply the style it belongs to (the rule sanitizers refuse one), and
+	 * its text is already in that style.
+	 *
+	 * @since 2.5.0
+	 *
+	 * @param array  $styles         Every stored style; changed in place.
+	 * @param string $key            'grepRules' or 'nestedRules'.
+	 * @param int    $id             The deleted style.
+	 * @param int    $replacement_id The style that replaces it, 0 for none.
+	 * @return int[] The ids of the styles whose rules changed.
+	 */
+	private static function replace_rule_targets( &$styles, $key, $id, $replacement_id ) {
+		$changed = array();
+		foreach ( $styles as $i => $style ) {
+			if ( empty( $style[ $key ] ) || ! is_array( $style[ $key ] ) ) {
+				continue;
+			}
+			$target = intval( $style['id'] ) === $replacement_id ? 0 : $replacement_id;
+			$rules  = array();
+			$found  = false;
+			foreach ( $style[ $key ] as $rule ) {
+				if ( is_array( $rule ) && isset( $rule['styleId'] ) && intval( $rule['styleId'] ) === $id ) {
+					$found = true;
+					if ( 0 === $target ) {
+						continue;
+					}
+					$rule['styleId'] = $target;
+				}
+				$rules[] = $rule;
+			}
+			if ( ! $found ) {
+				continue;
+			}
+			if ( empty( $rules ) ) {
+				unset( $styles[ $i ][ $key ] );
+			} else {
+				$styles[ $i ][ $key ] = $rules;
+			}
+			$changed[] = intval( $style['id'] );
+		}
+		return $changed;
 	}
 
 	// -------------------------------------------------------------------------
@@ -4726,21 +4955,44 @@ final class Typost_Paragraph_Styles {
 	/**
 	 * Get all paragraph styles (cached).
 	 *
+	 * A style that replaces a deleted one carries `aliases`, the references
+	 * of the deleted styles (#203, with_aliases()). They are added here and
+	 * not kept in the cache: a version from before #203 (after a rollback)
+	 * writes the same cache. With a list from there and no aliases, the
+	 * editor would take the class of a replaced style for the class of a
+	 * deleted one and clear it from the block.
+	 *
 	 * @return array
 	 */
 	public function get_styles() {
-		$cached = get_transient( self::CACHE_KEY );
-		if ( false !== $cached ) {
-			return $cached;
+		$styles = get_transient( self::CACHE_KEY );
+		if ( false === $styles ) {
+			$styles = get_option( self::OPTION_KEY, array() );
+			if ( ! is_array( $styles ) ) {
+				$styles = array();
+			}
+			set_transient( self::CACHE_KEY, $styles, 12 * HOUR_IN_SECONDS );
 		}
+		return empty( $styles ) ? $styles : self::with_aliases( $styles, self::read_aliases() );
+	}
 
-		$styles = get_option( self::OPTION_KEY, array() );
-		if ( ! is_array( $styles ) ) {
-			$styles = array();
+	/**
+	 * Save the references of deleted styles (#203), and no option when there
+	 * are none.
+	 *
+	 * Autoloaded: get_styles() reads the option on every page view, and the
+	 * list is short.
+	 *
+	 * @since 2.5.0
+	 *
+	 * @param array $aliases Deleted reference => style ID.
+	 */
+	private function save_aliases( $aliases ) {
+		if ( empty( $aliases ) ) {
+			delete_option( self::ALIASES_KEY );
+			return;
 		}
-
-		set_transient( self::CACHE_KEY, $styles, 12 * HOUR_IN_SECONDS );
-		return $styles;
+		update_option( self::ALIASES_KEY, $aliases, true );
 	}
 
 	/**
@@ -4749,8 +5001,9 @@ final class Typost_Paragraph_Styles {
 	 * @param array $styles The styles array to save.
 	 */
 	private function save_styles( $styles ) {
-		// Re-index array to ensure sequential numeric keys
-		$styles = array_values( $styles );
+		// Re-index array to ensure sequential numeric keys, and leave out the
+		// derived `aliases` of get_styles() (#203)
+		$styles = self::with_aliases( array_values( $styles ), array() );
 		$this->grep_style_map   = null;
 		$this->nested_style_map = null;
 		update_option( self::OPTION_KEY, $styles );

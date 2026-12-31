@@ -128,6 +128,39 @@ $render_palette_options = function () use ( $form_palette, $form_palette_groups 
 	</div>
 
 	<?php
+	// The Delete dialog (#203). admin.js (createDeleteDialog()) writes the
+	// title, the replacement choices, and what each choice does. The look is
+	// core's font dialog (typost-modal in assets/css/admin-page.css). The
+	// background, the close button, Cancel and Delete have classes of their
+	// own: admin-page.js binds the font dialog's handlers to every
+	// typost-modal-overlay, -close, -cancel and -confirm-delete.
+	?>
+	<div id="typost-ps-delete-modal" class="typost-modal typost-ps-delete-modal" role="dialog" aria-modal="true" aria-labelledby="typost-ps-delete-title" aria-describedby="typost-ps-delete-intro typost-ps-delete-effect" hidden>
+		<div class="typost-ps-delete-overlay"></div>
+		<div class="typost-modal-content" tabindex="-1">
+			<div class="typost-modal-header">
+				<h2 id="typost-ps-delete-title"></h2>
+				<button type="button" class="typost-ps-delete-close" aria-label="<?php esc_attr_e( 'Close', 'typost-paragraph-styles' ); ?>">&times;</button>
+			</div>
+			<div class="typost-modal-body">
+				<p id="typost-ps-delete-intro"><?php esc_html_e( 'You cannot undo this.', 'typost-paragraph-styles' ); ?></p>
+				<div class="typost-modal-field" data-replacement-field>
+					<label for="typost-ps-replacement"><?php esc_html_e( 'Replace it with', 'typost-paragraph-styles' ); ?></label>
+					<select id="typost-ps-replacement">
+						<option value=""><?php esc_html_e( 'None', 'typost-paragraph-styles' ); ?></option>
+					</select>
+				</div>
+				<div id="typost-ps-delete-effect"></div>
+				<p class="typost-ps-delete-error" role="alert" hidden></p>
+			</div>
+			<div class="typost-modal-footer">
+				<button type="button" class="button typost-ps-delete-cancel"><?php esc_html_e( 'Cancel', 'typost-paragraph-styles' ); ?></button>
+				<button type="button" class="button button-primary typost-ps-delete-confirm"><?php esc_html_e( 'Delete style', 'typost-paragraph-styles' ); ?></button>
+			</div>
+		</div>
+	</div>
+
+	<?php
 	// The edit form (#221), cloned into a card by admin.js when its Edit
 	// button is clicked, so the page carries one copy of the feature list
 	// instead of one per style. IDs get the style ID appended on clone.

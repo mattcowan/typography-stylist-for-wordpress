@@ -32,6 +32,13 @@
  * values change with it. Reset to Base (in the form, shown only while the
  * select names the saved parent) sends empty properties.
  *
+ * Delete (#203): the Delete button opens a dialog (createDeleteDialog(), the
+ * markup is in admin-tab.php) that asks for a style to replace the deleted
+ * one, or None, and says what happens to posts and to the rules that apply
+ * the style (deleteEffects()). It gives no count of posts: nothing scans
+ * them. The replacement goes in the URL of the DELETE request
+ * (replacementParam()).
+ *
  * Focus and announcements (QA finding ADM-2): opening the edit form moves
  * focus to the name field, saving or cancelling returns it to the card's
  * Edit button, deleting moves it to the next card (or the list itself when
@@ -2359,16 +2366,9 @@
 	}
 
 	/**
-	 * The first problem in the nested rules, as a form error, or null.
-	 * The server checks the same.
-	 *
-	 * @param {Array|null} rules readNestedRules()
-	 * @param {Object}     [nested] typostPSAdmin.nested
-	 * @return {{field: string, message: string}|null}
-	 */
-	/**
 	 * The names of the styles with a nested rule that applies a style. The
-	 * server removes those rules when the style is deleted (#195).
+	 * server removes those rules when the style is deleted (#195), or gives
+	 * them the replacement (#203).
 	 *
 	 * @param {Array}         list    Every style.
 	 * @param {number|string} styleId Style id.
@@ -2376,14 +2376,298 @@
 	 */
 	function nestedRuleUsers(list, styleId) {
 		return (Array.isArray(list) ? list : []).filter(function(style) {
-			return style && Array.isArray(style.nestedRules) && style.nestedRules.some(function(rule) {
-				return rule && String(rule.styleId) === String(styleId);
-			});
+			return hasRuleFor(style, 'nestedRules', styleId);
 		}).map(function(style) {
 			return style.name;
 		});
 	}
 
+	/**
+	 * Whether a style has a rule that applies another style.
+	 *
+	 * @param {?Object}       style   Style.
+	 * @param {string}        key     'grepRules' or 'nestedRules'.
+	 * @param {number|string} styleId The other style's id.
+	 * @return {boolean}
+	 */
+	function hasRuleFor(style, key, styleId) {
+		return !!style && Array.isArray(style[key]) && style[key].some(function(rule) {
+			return rule && String(rule.styleId) === String(styleId);
+		});
+	}
+
+	// -------------------------------------------------------------------------
+	// Delete dialog (#203)
+	// -------------------------------------------------------------------------
+
+	/**
+	 * Fill the placeholders of a translated string: %s and %1$s, each value
+	 * at its place in any order (wp.i18n.sprintf is not there under Jest).
+	 *
+	 * @param {string}   text
+	 * @param {string[]} values
+	 * @return {string}
+	 */
+	function fillAll(text, values) {
+		var next = 0;
+		return String(text).replace(/%(?:(\d+)\$)?s/g, function(match, position) {
+			return String(values[position ? position - 1 : next++]);
+		});
+	}
+
+	/**
+	 * What a delete does, one string per paragraph of the Delete dialog.
+	 *
+	 * With a replacement, the server gives it the rules that apply the
+	 * deleted style. Only the replacement's own rules go: a rule cannot
+	 * apply the style it belongs to (rest_delete_style()). A removed nested
+	 * rule moves the rules after it, so the text says so (#195).
+	 *
+	 * @param {Array}         list          Every style.
+	 * @param {number|string} styleId       The style to delete.
+	 * @param {number|string} replacementId The style that replaces it, '' for none.
+	 * @return {string[]}
+	 */
+	function deleteEffects(list, styleId, replacementId) {
+		var all = Array.isArray(list) ? list : [];
+		var replacement = replacementId ? all.filter(function(style) {
+			return style && String(style.id) === String(replacementId);
+		})[0] : null;
+		if (!replacement) {
+			var users = nestedRuleUsers(all, styleId);
+			var deleted = all.filter(function(style) {
+				return style && String(style.id) === String(styleId);
+			})[0];
+			var lost = [__('Text that uses this style will lose the look of the style, on every post.', 'typost-paragraph-styles')];
+			if (deleted && Array.isArray(deleted.aliases) && deleted.aliases.length) {
+				lost.push(__('This style replaces styles that were deleted earlier. Text that used them will lose the look too.', 'typost-paragraph-styles'));
+			}
+			return lost.concat(users.length ? [
+				/* translators: %s: comma-separated list of style names */
+				fillAll(__('Nested rules that apply this style will be removed from: %s. The rules after them will start earlier on every post that uses those styles.', 'typost-paragraph-styles'), [users.join(', ')])
+			] : []);
+		}
+		var effects = [
+			/* translators: %s: name of the style that replaces the deleted one */
+			fillAll(__('Text that uses this style will show in “%s”, on every post. The saved posts do not change.', 'typost-paragraph-styles'), [replacement.name])
+		];
+		var switched = all.filter(function(style) {
+			return style !== replacement && (hasRuleFor(style, 'grepRules', styleId) || hasRuleFor(style, 'nestedRules', styleId));
+		}).map(function(style) {
+			return style.name;
+		});
+		if (switched.length) {
+			/* translators: %1$s: name of the style that replaces the deleted one, %2$s: comma-separated list of style names */
+			effects.push(fillAll(__('GREP rules and nested rules that apply this style will apply “%1$s” instead, in: %2$s.', 'typost-paragraph-styles'), [replacement.name, switched.join(', ')]));
+		}
+		if (hasRuleFor(replacement, 'nestedRules', styleId)) {
+			/* translators: %1$s: name of the style that replaces the deleted one (used two times) */
+			effects.push(fillAll(__('Nested rules of “%1$s” that apply this style will be removed, because a style cannot apply itself. The rules after them will start earlier on every post that uses “%1$s”.', 'typost-paragraph-styles'), [replacement.name]));
+		}
+		return effects;
+	}
+
+	/**
+	 * Note in the page's list that a style replaces a deleted one. The
+	 * server stores every reference (aliases_after_delete()), but a delete
+	 * does not load the list again. The next Delete dialog reads only
+	 * whether a style replaces others, so the IDs are enough here.
+	 *
+	 * @param {Array}         list          Every style, the deleted one too.
+	 * @param {number|string} deletedId     The deleted style.
+	 * @param {number|string} replacementId The style that replaces it, '' for none.
+	 */
+	function recordReplacement(list, deletedId, replacementId) {
+		var byId = function(id) {
+			return (Array.isArray(list) ? list : []).filter(function(style) {
+				return style && String(style.id) === String(id);
+			})[0];
+		};
+		var deleted     = byId(deletedId);
+		var replacement = byId(replacementId);
+		if (!deleted || !replacement) {
+			return;
+		}
+		replacement.aliases = (replacement.aliases || []).concat(String(deleted.id), deleted.aliases || []);
+	}
+
+	/**
+	 * The query parameter of a DELETE request that names the replacement.
+	 * It follows withUserLocale(), whose URL always has a query. It is in
+	 * the URL, not in a body: some servers drop the body of a DELETE
+	 * request, and the style would go without its replacement.
+	 *
+	 * @param {?Object} replacement The style that replaces the deleted one.
+	 * @return {string} '' for none.
+	 */
+	function replacementParam(replacement) {
+		return replacement ? '&replacement=' + encodeURIComponent(replacement.id) : '';
+	}
+
+	/**
+	 * The Delete dialog of the tab (#203, markup in admin-tab.php).
+	 *
+	 * Focus goes in to the replacement select, or to Cancel when there is no
+	 * other style; Tab and Shift+Tab stay in the dialog; Escape, Cancel, the
+	 * close button and a click on the background close it and give focus
+	 * back to the Delete button. While the request runs the dialog stays and
+	 * the Delete button keeps focus (aria-disabled, never disabled, which
+	 * would drop focus to the page). An error shows in the dialog, with
+	 * focus still on the button.
+	 *
+	 * The dialog's description is the effect of the choice, so a screen
+	 * reader reads it on open; a new choice speaks its effect.
+	 *
+	 * @param {Element}  modal     #typost-ps-delete-modal
+	 * @param {Function} onConfirm Called with (style, replacement): the style
+	 *                             to delete, and the chosen style or null.
+	 * @return {{open: Function, close: Function, fail: Function}}
+	 */
+	function createDeleteDialog(modal, onConfirm) {
+		var find = function(selector) { return modal.querySelector(selector); };
+		var title     = find('#typost-ps-delete-title');
+		var field     = find('[data-replacement-field]');
+		var select    = find('#typost-ps-replacement');
+		var effect    = find('#typost-ps-delete-effect');
+		var error     = find('.typost-ps-delete-error');
+		var cancel    = find('.typost-ps-delete-cancel');
+		var submit    = find('.typost-ps-delete-confirm');
+		var label     = submit.textContent;
+		var current   = null;
+
+		function showEffects() {
+			var effects = deleteEffects(current.list, current.style.id, select.value);
+			effect.textContent = '';
+			effects.forEach(function(text) {
+				var paragraph = modal.ownerDocument.createElement('p');
+				paragraph.textContent = text;
+				effect.appendChild(paragraph);
+			});
+			return effects.join(' ');
+		}
+
+		function setBusy(busy) {
+			current.busy = busy;
+			select.disabled = busy;
+			if (busy) {
+				submit.setAttribute('aria-disabled', 'true');
+				submit.textContent = __('Deleting…', 'typost-paragraph-styles');
+			} else {
+				submit.removeAttribute('aria-disabled');
+				submit.textContent = label;
+			}
+		}
+
+		function showError(message) {
+			error.textContent = message;
+			error.hidden = !message;
+		}
+
+		/**
+		 * @param {Object}  style  The style to delete.
+		 * @param {Array}   list   Every style.
+		 * @param {Element} opener The Delete button, which gets focus back.
+		 */
+		function open(style, list, opener) {
+			current = { style: style, list: list, opener: opener, busy: false };
+			while (select.options.length > 1) {
+				select.remove(1);
+			}
+			list.forEach(function(other) {
+				if (!other || !other.name || String(other.id) === String(style.id)) {
+					return;
+				}
+				var option = modal.ownerDocument.createElement('option');
+				option.value = String(other.id);
+				option.textContent = other.name;
+				select.appendChild(option);
+			});
+			select.value = '';
+			field.hidden = select.options.length < 2;
+			/* translators: %s: style name */
+			title.textContent = fillAll(__('Delete “%s”', 'typost-paragraph-styles'), [style.name]);
+			setBusy(false);
+			showError('');
+			showEffects();
+			modal.hidden = false;
+			(field.hidden ? cancel : select).focus();
+		}
+
+		/**
+		 * @param {boolean} [keepFocus] Leave focus to the caller.
+		 */
+		function close(keepFocus) {
+			var opener = current && current.opener;
+			current = null;
+			modal.hidden = true;
+			if (!keepFocus && opener) {
+				opener.focus();
+			}
+		}
+
+		function closeUnlessBusy() {
+			if (current && !current.busy) {
+				close();
+			}
+		}
+
+		select.addEventListener('change', function() {
+			announce(showEffects());
+		});
+		cancel.addEventListener('click', closeUnlessBusy);
+		find('.typost-ps-delete-close').addEventListener('click', closeUnlessBusy);
+		find('.typost-ps-delete-overlay').addEventListener('click', closeUnlessBusy);
+		submit.addEventListener('click', function() {
+			if (!current || current.busy) {
+				return;
+			}
+			showError('');
+			// Safari does not focus a button that is clicked, and the select
+			// loses focus when it is disabled: Escape and Tab must keep working
+			submit.focus();
+			setBusy(true);
+			onConfirm(current.style, current.list.filter(function(other) {
+				return other && select.value && String(other.id) === select.value;
+			})[0] || null);
+		});
+		modal.addEventListener('keydown', function(event) {
+			if (event.key === 'Escape') {
+				event.preventDefault();
+				closeUnlessBusy();
+				return;
+			}
+			if (event.key !== 'Tab') {
+				return;
+			}
+			var stops = Array.prototype.slice.call(modal.querySelectorAll('button, select')).filter(function(element) {
+				return !element.disabled && !(field.hidden && field.contains(element));
+			});
+			var index = stops.indexOf(modal.ownerDocument.activeElement);
+			// -1: a click on the text put focus on the dialog's frame
+			if (event.shiftKey ? index <= 0 : index === stops.length - 1) {
+				event.preventDefault();
+				stops[event.shiftKey ? stops.length - 1 : 0].focus();
+			}
+		});
+
+		return {
+			open: open,
+			close: close,
+			fail: function(message) {
+				setBusy(false);
+				showError(message);
+			}
+		};
+	}
+
+	/**
+	 * The first problem in the nested rules, as a form error, or null.
+	 * The server checks the same.
+	 *
+	 * @param {Array|null} rules readNestedRules()
+	 * @param {Object}     [nested] typostPSAdmin.nested
+	 * @return {{field: string, message: string}|null}
+	 */
 	function validateNestedRules(rules, nested) {
 		var settings = nestedSettings(nested);
 		if (!Array.isArray(rules)) {
@@ -2484,7 +2768,11 @@
 		validateNestedRules: validateNestedRules,
 		nestedErrorField: nestedErrorField,
 		updateNestedRow: updateNestedRow,
-		nestedRuleUsers: nestedRuleUsers
+		nestedRuleUsers: nestedRuleUsers,
+		deleteEffects: deleteEffects,
+		recordReplacement: recordReplacement,
+		replacementParam: replacementParam,
+		createDeleteDialog: createDeleteDialog
 	};
 
 	if (typeof module !== 'undefined' && module.exports) {
@@ -2987,29 +3275,29 @@
 		var styleId = $card.data('style-id');
 		var name    = $card.find('.typost-ps-style-name').text();
 
-		var question = wp.i18n.sprintf(
-			/* translators: %s: style name */
-			wp.i18n.__('Are you sure you want to delete “%s”? This cannot be undone.', 'typost-paragraph-styles'),
-			name
-		);
-		// A nested rule that goes with the style moves the rules after it, on
-		// every post that uses those styles (#195)
-		var nestedUsers = nestedRuleUsers(styles, styleId);
-		if (nestedUsers.length) {
-			question += '\n\n' + wp.i18n.sprintf(
-				/* translators: %s: comma-separated list of style names */
-				wp.i18n.__('Nested rules that apply this style will be removed from: %s. The rules after them will start earlier on every post that uses those styles.', 'typost-paragraph-styles'),
-				nestedUsers.join(', ')
-			);
+		if (deleteDialog) {
+			deleteDialog.open({ id: styleId, name: name }, styles, this);
 		}
-		if (!confirm(question)) {
-			return;
-		}
+	});
 
-		$card.addClass('typost-ps-deleting');
+	var deleteModal  = document.getElementById('typost-ps-delete-modal');
+	var deleteDialog = deleteModal ? createDeleteDialog(deleteModal, deleteStyle) : null;
+
+	/**
+	 * Delete a style after the dialog, and replace it with another (#203).
+	 *
+	 * @param {Object}  style       {id, name}
+	 * @param {?Object} replacement The style that replaces it, or null.
+	 */
+	function deleteStyle(style, replacement) {
+		var styleId = style.id;
+		var name    = style.name;
+		var $card   = $('#typost-ps-styles-list .typost-ps-style-card').filter(function() {
+			return String($(this).data('style-id')) === String(styleId);
+		});
 
 		$.ajax({
-			url: withUserLocale(restUrl + '/' + encodeURIComponent(styleId)),
+			url: withUserLocale(restUrl + '/' + encodeURIComponent(styleId)) + replacementParam(replacement),
 			dataType: 'json',
 			method: 'DELETE',
 			beforeSend: function(xhr) {
@@ -3018,6 +3306,15 @@
 			success: function(response) {
 				var list   = document.getElementById('typost-ps-styles-list');
 				var target = focusTargetAfterDelete($card[0], list);
+				$card.addClass('typost-ps-deleting');
+				deleteDialog.close(true);
+				// The dialog is gone, so the next card takes focus now. With no
+				// card left, the list takes it below, when it has its empty
+				// state to read.
+				if (target && target !== list) {
+					target.focus();
+				}
+				recordReplacement(styles, styleId, replacement ? replacement.id : '');
 				removeStyle(styleId);
 				// The styles based on the deleted one took its values and lost
 				// the link (#200): their cards drop "Based on" and the labels
@@ -3026,7 +3323,7 @@
 					refreshCards(childId, function() {});
 				});
 				// Styles whose GREP rules applied the deleted one lost those
-				// rules (#196)
+				// rules (#196), or apply the replacement (#203)
 				var grepChanged = response && Array.isArray(response.grepChanged) ? response.grepChanged : [];
 				// and their nested rules (#195)
 				if (response && Array.isArray(response.nestedChanged)) {
@@ -3041,7 +3338,7 @@
 						refreshCards(changedId, function() {});
 					}
 				});
-				$card.slideUp(300, function() {
+				$card.slideUp(target === list ? 0 : 300, function() {
 					$card.remove();
 					// Show empty state if no cards remain
 					if ($('#typost-ps-styles-list .typost-ps-style-card').length === 0) {
@@ -3051,19 +3348,25 @@
 							'</p></div>'
 						);
 					}
-					if (target && typeof target.focus === 'function') {
+					if (target && target === list) {
 						target.focus();
+					}
+					if (replacement) {
+						/* translators: %1$s: name of the deleted style, %2$s: name of the style that replaces it */
+						announce(wp.i18n.sprintf(wp.i18n.__('Style “%1$s” deleted. “%2$s” replaces it.', 'typost-paragraph-styles'), name, replacement.name));
+						return;
 					}
 					/* translators: %s: style name */
 					announce(wp.i18n.sprintf(wp.i18n.__('Style “%s” deleted.', 'typost-paragraph-styles'), name));
 				});
 			},
-			error: function() {
-				$card.removeClass('typost-ps-deleting');
-				alert(wp.i18n.__('Failed to delete style. Please try again.', 'typost-paragraph-styles'));
-				$card.find('.typost-ps-delete-btn').trigger('focus');
+			error: function(xhr) {
+				// The server says why it refused, for example a replacement
+				// that was deleted in another window
+				var serverMessage = xhr && xhr.responseJSON && xhr.responseJSON.message;
+				deleteDialog.fail(serverMessage || wp.i18n.__('Failed to delete style. Please try again.', 'typost-paragraph-styles'));
 			}
 		});
-	});
+	}
 
 })(typeof jQuery !== 'undefined' ? jQuery : null);

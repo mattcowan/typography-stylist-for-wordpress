@@ -161,7 +161,8 @@ class ParagraphStylesLockTest extends TestCase {
         };
         $this->assertSame('check_write_permissions', $name($callbacks['POST /paragraph-styles']));
         $this->assertSame('check_write_permissions', $name($callbacks['PATCH /paragraph-styles/(?P<id>[\d]+)']));
-        $this->assertSame('check_write_permissions', $name($callbacks['DELETE /paragraph-styles/(?P<id>[\d]+)']));
+        // Starts with check_write_permissions(), then asks for more with a replacement (#203)
+        $this->assertSame('check_delete_permissions', $name($callbacks['DELETE /paragraph-styles/(?P<id>[\d]+)']));
         $this->assertSame('check_permissions', $name($callbacks['GET /paragraph-styles']));
         $this->assertSame('check_permissions', $name($callbacks['GET /paragraph-styles/(?P<id>[\d]+)/admin-card']));
         $this->assertSame('check_permissions', $name($callbacks['GET /paragraph-styles/editor-css']));
@@ -171,19 +172,24 @@ class ParagraphStylesLockTest extends TestCase {
 
     public function test_each_write_route_refuses_a_locked_author_and_allows_an_administrator() {
         $callbacks = $this->callbacks();
+        // WordPress calls each callback with the request; this one has no
+        // parameters, so the delete is one without a replacement (#203)
+        $request = new class {
+            public function has_param($key) { return false; }
+        };
         foreach (array('POST /paragraph-styles', 'PATCH /paragraph-styles/(?P<id>[\d]+)', 'DELETE /paragraph-styles/(?P<id>[\d]+)') as $key) {
             $this->lock('1');
             $this->author();
-            $result = call_user_func($callbacks[$key]);
+            $result = call_user_func($callbacks[$key], $request);
             $this->assertInstanceOf(\WP_Error::class, $result, $key . ' with the lock on, as an author');
             $this->assertSame(array('status' => 403), $result->get_error_data(), $key);
 
             $this->administrator();
-            $this->assertTrue(call_user_func($callbacks[$key]), $key . ' with the lock on, as an administrator');
+            $this->assertTrue(call_user_func($callbacks[$key], $request), $key . ' with the lock on, as an administrator');
 
             $this->lock('0');
             $this->author();
-            $this->assertTrue(call_user_func($callbacks[$key]), $key . ' with the lock off, as an author');
+            $this->assertTrue(call_user_func($callbacks[$key], $request), $key . ' with the lock off, as an author');
         }
     }
 

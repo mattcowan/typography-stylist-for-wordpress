@@ -6,9 +6,10 @@
  *    for the saved parent), then activate Reset to Base and accept its
  *    confirm. The deliverable is what NVDA says for the select (label,
  *    value, help text), for the Reset button, and after the reset.
- * 2. Delete a parent style from its card. Its child must keep its look and
- *    lose the link; the deliverable is the delete announcement and where
- *    focus lands.
+ * 2. Delete a parent style from its card, through the Delete dialog (#203)
+ *    with "None". Its child must keep its look and lose the link; the
+ *    deliverables are what NVDA says when the dialog opens, the delete
+ *    announcement and where focus lands.
  *
  * Capture note: as in paragraph-styles-admin-edit.sr.spec.js, the saves
  * make REST round trips, so the spec waits for the DOM and then reads the
@@ -167,7 +168,13 @@ test.describe('Paragraph Styles Based On with NVDA', () => {
       await nvda.perform(nvda.keyboardCommands.reportCurrentFocus);
       const deletePhrase = await nvda.lastSpokenPhrase();
 
-      page.once('dialog', (dialog) => dialog.accept());
+      await nvda.press('Enter');
+      const dialog = page.locator('#typost-ps-delete-modal');
+      await dialog.waitFor({ state: 'visible', timeout: 10000 });
+      await h.delay(1500);
+      const dialogPhrase = await nvda.lastSpokenPhrase();
+      await dialog.locator('.typost-ps-delete-confirm').focus();
+      await h.delay(300);
       await nvda.press('Enter');
       await parentCard.waitFor({ state: 'detached', timeout: 60000 });
       await h.delay(2500);
@@ -186,7 +193,7 @@ test.describe('Paragraph Styles Based On with NVDA', () => {
       const child = await readStyle(page, childId);
 
       const log = await h.saveSpeechLog(nvda, 'paragraph-styles-based-on-delete', {
-        focusTitles, deletePhrase, deletedPhrase, afterDeletePhrase, afterDelete, child, resolvedBefore,
+        focusTitles, deletePhrase, dialogPhrase, deletedPhrase, afterDeletePhrase, afterDelete, child, resolvedBefore,
       });
 
       // Product assertions

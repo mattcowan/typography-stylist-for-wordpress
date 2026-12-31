@@ -1267,10 +1267,10 @@
 	 * - any other block whose className carries typost-styled and the style
 	 *   (core Paragraph and Heading, #219).
 	 *
-	 * The numeric id and the legacy id both count, as in the CSS.
+	 * Every reference of the style counts, as in the CSS (styleRefs()).
 	 *
 	 * @param {?{name: string, attributes: Object}} block The block before.
-	 * @param {?Object} style The style ({id, legacyId}).
+	 * @param {?Object} style The style ({id, legacyId?, aliases?}).
 	 * @return {boolean}
 	 */
 	function blockCarriesStyle(block, style) {
@@ -1283,9 +1283,7 @@
 			tokens = classTokens(attrs.className);
 			if (tokens.indexOf('typost-styled') === -1) return false;
 		}
-		var refs = [String(style.id)];
-		if (style.legacyId) refs.push(String(style.legacyId));
-		return refs.some(function (ref) {
+		return styleRefs(style).some(function (ref) {
 			return tokens.indexOf('typost-ps-' + ref) !== -1;
 		});
 	}
@@ -1404,7 +1402,7 @@
 	 *
 	 * @param {Object}   props Resolved properties.
 	 * @param {number}   hang  The style's normalized hang.
-	 * @param {string[]} ids   The style's id, then its legacy id if any.
+	 * @param {string[]} ids   The style's references (styleRefs()).
 	 * @return {string} CSS rule blocks separated by a blank line, or ''.
 	 */
 	function paragraphLayoutCss(props, hang, ids) {
@@ -2446,7 +2444,9 @@
 		if (mode.blockScope) {
 			var styleClass = typeof s.attributes.styleClass === 'string' ? s.attributes.styleClass : '';
 			var match = styleClass.match(/(?:^|\s)typost-ps-([A-Za-z0-9_-]+)(?:\s|$)/);
-			if (!match || String(match[1]) !== String(mode.styleId)) return 'style-changed';
+			// styleRefs: a block can carry the class of a deleted style that
+			// the mode's style replaces (#203)
+			if (!match || (mode.styleRefs || [String(mode.styleId)]).indexOf(match[1]) === -1) return 'style-changed';
 		}
 		return '';
 	}
@@ -2454,12 +2454,13 @@
 	/**
 	 * The one edit mode of the editor (#467) and the panels that show it.
 	 *
-	 * A mode is {clientId, styleId, styleName, source, applyTo, blockScope,
-	 * snapshot}. Only one exists at a time: selecting another block ends it,
-	 * so the block sidebar and the Quick Feature Toggles of one block always
-	 * show the same mode. start() refuses a second mode; end() is safe to
-	 * call when no mode is on, so a listener that fires twice ends it once.
-	 * Listeners hear every start and end, with the reason of the end.
+	 * A mode is {clientId, styleId, styleRefs, styleName, source, applyTo,
+	 * blockScope, snapshot}. styleRefs is styleRefs(style). Only one exists
+	 * at a time: selecting another block ends it, so the block sidebar and
+	 * the Quick Feature Toggles of one block always show the same mode.
+	 * start() refuses a second mode; end() is safe to call when no mode is
+	 * on, so a listener that fires twice ends it once. Listeners hear every
+	 * start and end, with the reason of the end.
 	 *
 	 * The panels register while they are mounted, so a mode whose panel has
 	 * gone (its dialog closed) can be found: hasSourcePanel().
@@ -2909,12 +2910,12 @@
 	 * With `savedStyle`, nothing goes from a block that no longer uses that
 	 * style (#629): the author detached it or picked another style while the
 	 * request ran, so the block's own settings are what the text shows. The
-	 * block's class can name the style by its id or its legacy id.
+	 * block's class can name the style by any of its references (styleRefs()).
 	 *
 	 * @param {Object}   attributes   The block's attributes now.
 	 * @param {string[]} keys         readCoreBlockTypography().keys.
 	 * @param {Object}   [sent]       style.typography as it was read for the request.
-	 * @param {Object}   [savedStyle] The style that was saved ({id, legacyId}).
+	 * @param {Object}   [savedStyle] The style that was saved ({id, legacyId?, aliases?}).
 	 * @return {?Object} { style } for updateBlockAttributes().
 	 */
 	function buildCoreBlockClearUpdate(attributes, keys, sent, savedStyle) {
@@ -3302,7 +3303,7 @@
 	 * With Boldguard on (#466), a main rule ends with font-synthesis-weight
 	 * and font-synthesis-style set to none, as in PHP.
 	 *
-	 * @param {Object}   style     Stored style ({id, legacyId?, properties}).
+	 * @param {Object}   style     Stored style ({id, legacyId?, aliases?, properties}).
 	 * @param {boolean=} boldguard Whether Boldguard is on; when omitted, read
 	 *                             from typostData (boldguardFlag()).
 	 * @return {string} CSS rule block, or '' when nothing to emit.
@@ -3432,8 +3433,11 @@
 		// Indents and paragraph spacing (#199): rules of their own, never on
 		// the inline-span selector (see the PHP twin)
 		var id = parseInt(style.id, 10);
-		var hasLegacy = style.legacyId && /^[A-Za-z0-9_-]+$/.test(String(style.legacyId));
-		var layoutCss = paragraphLayoutCss(props, hang, hasLegacy ? [String(id), String(style.legacyId)] : [String(id)]);
+		// The id, the legacy id, and the deleted styles it replaces (#203);
+		// not a legacy id that no class can hold (docs/twins.md row 19)
+		var aliasRefs = styleRefs({ id: id, aliases: style.aliases }).slice(1).filter(isStyleRef);
+		var refs = styleRefs({ id: id, legacyId: style.legacyId }).filter(isStyleRef).concat(aliasRefs);
+		var layoutCss = paragraphLayoutCss(props, hang, refs);
 
 		if (!rules.length && !alignRules.length && !layoutCss) return '';
 
@@ -3443,10 +3447,7 @@
 		// (0,1,1), up to (0,3,4) on the frontend and (0,5,2) in the editor where
 		// WordPress prefixes them with .editor-styles-wrapper) cannot override
 		// the style.
-		var selector = selectorSet(id);
-		if (hasLegacy) {
-			selector += ',\n' + selectorSet(String(style.legacyId));
-		}
+		var selector = refs.map(selectorSet).join(',\n');
 
 		var css = rules.length ? selector + ' {\n    ' + rules.join(';\n    ') + ';\n}' : '';
 		// Guarded so a block with its own alignment keeps it (PHP twin)
@@ -3461,11 +3462,7 @@
 		}
 		// A Typography Stylist block's own text color wins (PHP twin)
 		if (textColor) {
-			var blockSelectors = [blockColorSelector(id)];
-			if (style.legacyId && /^[A-Za-z0-9_-]+$/.test(String(style.legacyId))) {
-				blockSelectors.push(blockColorSelector(String(style.legacyId)));
-			}
-			css += '\n\n' + blockSelectors.join(',\n') + ' {\n    color: inherit;\n}';
+			css += '\n\n' + refs.map(blockColorSelector).join(',\n') + ' {\n    color: inherit;\n}';
 			// Outline-only text in forced colors: Firefox would paint nothing (PHP twin)
 			if (textColor.indexOf('transparent') !== -1) {
 				css += '\n\n@media (forced-colors: active) {\n' + selector + ' {\n    color: CanvasText;\n    -webkit-text-stroke-color: CanvasText;\n}\n}';
@@ -3473,9 +3470,11 @@
 		}
 		if (hang > 0) {
 			css += coreBlockHangCss(id);
+			// The ids of deleted styles too, never a legacy id (PHP twin)
+			css += aliasRefs.filter(function (ref) { return /^\d+$/.test(ref); }).map(coreBlockHangCss).join('');
 		}
 		// Bold and emphasis on styled text (#450, PHP twin)
-		var emphasis = emphasisCss(props, hasLegacy ? [String(id), String(style.legacyId)] : [String(id)]);
+		var emphasis = emphasisCss(props, refs);
 		if (emphasis) {
 			css += '\n\n' + emphasis;
 		}
@@ -3532,7 +3531,7 @@
 	 * an exact property match (see the PHP docblock).
 	 *
 	 * @param {Object}   props Resolved properties.
-	 * @param {string[]} refs  The style's id, then its legacy id.
+	 * @param {string[]} refs  The style's references (styleRefs()).
 	 * @return {string} CSS, '' for none.
 	 */
 	function emphasisCss(props, refs) {
@@ -3566,7 +3565,8 @@
 	 * JS twin of PHP core_block_hang_css(); see there for each rule's reason.
 	 * Emitted only for a style with a hang.
 	 *
-	 * @param {number} id Style id.
+	 * @param {number|string} id Style id, or the id of a deleted style that
+	 *                           the style replaces (#203).
 	 * @return {string} CSS, starting with a blank line.
 	 */
 	function coreBlockHangCss(id) {
@@ -3736,8 +3736,33 @@
 	}
 
 	/**
-	 * The stored style a reference names: by id, or by the legacy
-	 * `ps_…` id that migrated content can still carry.
+	 * Every reference a style answers to, in a class (`typost-ps-{ref}`) or
+	 * in `data-style-id`: its id, the legacy `ps_…` id that migrated content
+	 * can still carry, and the references of the deleted styles it replaces
+	 * (#203). The server sends those as `aliases`.
+	 *
+	 * All code here that matches a reference in content to a style takes the
+	 * references from this function. Twin of PHP style_refs_of() and of
+	 * assets/js/style-refs.js (docs/twins.md row 66).
+	 *
+	 * @param {?Object} style Stored style ({id, legacyId?, aliases?})
+	 * @return {string[]} References, empty for no style
+	 */
+	function styleRefs(style) {
+		if (!style || style.id === undefined || style.id === null) return [];
+		var refs = [String(style.id)];
+		if (style.legacyId) refs.push(String(style.legacyId));
+		return refs.concat((Array.isArray(style.aliases) ? style.aliases : []).map(String));
+	}
+
+	/** Whether a value can stand after `typost-ps-` in a class. */
+	function isStyleRef(ref) {
+		return /^[A-Za-z0-9_-]+$/.test(String(ref));
+	}
+
+	/**
+	 * The stored style a reference names (styleRefs()). A style's own id or
+	 * legacy id wins over another style's alias, as in style-refs.js.
 	 *
 	 * @param {Array}         styles Stored styles
 	 * @param {string|number} ref    Style reference
@@ -3747,13 +3772,14 @@
 		var key = String(ref === undefined || ref === null ? '' : ref);
 		if (!key) return null;
 		var list = styles || [];
+		var byAlias = null;
 		for (var i = 0; i < list.length; i++) {
-			var style = list[i];
-			if (style && (String(style.id) === key || (style.legacyId && String(style.legacyId) === key))) {
-				return style;
-			}
+			var index = styleRefs(list[i]).indexOf(key);
+			if (index === -1) continue;
+			if (index === 0 || String(list[i].legacyId) === key) return list[i];
+			byAlias = byAlias || list[i];
 		}
-		return null;
+		return byAlias;
 	}
 
 	/**
@@ -4253,7 +4279,8 @@
 	 *   in that fixed order, only when non-empty.
 	 * - 'recent': the styles in recentIds (most recent first) under "Recently
 	 *   used", the rest under "Other styles"; with nothing remembered among
-	 *   the list the flat list is returned.
+	 *   the list the flat list is returned. The id of a deleted style counts
+	 *   as the style that replaces it (#203).
 	 * - anything else: a single group with key 'all' and no label, which the
 	 *   browser renders as the flat list.
 	 *
@@ -4267,10 +4294,11 @@
 		var list = (styles || []).filter(function (style) { return !!style; });
 
 		if (mode === 'recent') {
-			var ids = (recentIds || []).map(function (id) { return String(id); });
-			var byId = {};
-			list.forEach(function (style) { byId[String(style.id)] = style; });
-			var recent = ids.map(function (id) { return byId[id]; }).filter(function (style) { return !!style; });
+			var recent = (recentIds || []).map(function (id) {
+				return findStyleByRef(list, id);
+			}).filter(function (style, index, all) {
+				return !!style && all.indexOf(style) === index;
+			});
 			if (!recent.length) {
 				return [{ key: 'all', label: '', styles: list }];
 			}
@@ -5009,8 +5037,8 @@
 	}
 
 	/**
-	 * The nested rules by style reference (id and legacy id) for the styles
-	 * with a rule that wraps text, and the ids of every style.
+	 * The nested rules by style reference (styleRefs()) for the styles with
+	 * a rule that wraps text, and the ids of every style.
 	 *
 	 * @param {Array} styles
 	 * @return {{rules: Object, ids: Object}}
@@ -5024,10 +5052,9 @@
 			}
 			ids[parseInt(style.id, 10)] = true;
 			if (hasNestedTextRules(style.nestedRules)) {
-				rules[String(style.id)] = style.nestedRules;
-				if (style.legacyId) {
-					rules[String(style.legacyId)] = style.nestedRules;
-				}
+				styleRefs(style).forEach(function(ref) {
+					rules[ref] = style.nestedRules;
+				});
 			}
 		});
 		return { rules: rules, ids: ids };
@@ -5119,6 +5146,7 @@
 		getCoreBlockStyleRef: getCoreBlockStyleRef,
 		applyStyleToClassName: applyStyleToClassName,
 		removeStyleFromClassName: removeStyleFromClassName,
+		styleRefs: styleRefs,
 		findStyleByRef: findStyleByRef,
 		resolveBrowserLaunch: resolveBrowserLaunch,
 		BROWSER_PAGE_SIZE: BROWSER_PAGE_SIZE,

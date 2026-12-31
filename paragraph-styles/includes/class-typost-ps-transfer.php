@@ -957,12 +957,9 @@ final class Typost_PS_Transfer {
 			$by_key[ $item['key'] ] = $item;
 		}
 
-		$next = intval( get_option( Typost_Paragraph_Styles::COUNTER_KEY, 1 ) );
-		foreach ( $working as $style ) {
-			if ( isset( $style['id'] ) && is_numeric( $style['id'] ) ) {
-				$next = max( $next, intval( $style['id'] ) + 1 );
-			}
-		}
+		// Past every ID in use, a deleted style's that a style replaces
+		// included (#203): text can still carry it
+		$next = max( intval( get_option( Typost_Paragraph_Styles::COUNTER_KEY, 1 ) ), Typost_Paragraph_Styles::highest_used_id( $working ) + 1 );
 
 		// What each style looks like in the file, for children whose parent
 		// is not imported and for the "looks different" warning.

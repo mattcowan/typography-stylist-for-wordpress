@@ -421,7 +421,7 @@ A style can be based on another style. For example, “Body” sets the font, si
 - Each card says which values are inherited and which the style sets itself (“Override”).
 - “Reset to Base” (in the Edit form) removes every setting the style sets itself, so it uses all values of the style it is based on. The button shows only while “Based on” names the saved style.
 - Choose “None” in “Based on” to end the link. The style keeps its look: the values it inherited become its own.
-- When you delete a style, the styles based on it keep their look and are no longer based on it.
+- When you delete a style, the styles based on it keep their look and are no longer based on it. This is the same when you replace the deleted style with another style.
 - A chain can have up to 10 styles.
 
 #### Whole Paragraph and Heading Blocks
@@ -436,7 +436,7 @@ You can also use the Paragraph Styles toolbar button (on by default; the “Para
 
 The style goes into the block’s “Additional CSS class(es)” field as `typost-styled typost-ps-N`. Do not remove these classes by hand. To remove the style, click “Detach Style” in the “Paragraph Style” panel. The block keeps its own settings and its other classes. A notice names the settings that the text loses. It does not name a setting that the block has of its own.
 
-The block’s own sidebar settings, for example font size, letter spacing, and line height, override the style. The theme’s block styles, for example “Outline”, keep working. “Update Style…” on text elsewhere also changes these blocks. If the block has its own font weight, italic, line height, letter spacing, case or fixed font size, “Update Style…” in this panel copies them into the style. If the style was deleted, the panel shows “Missing style”. Click “Detach Style” to remove the class.
+The block’s own sidebar settings, for example font size, letter spacing, and line height, override the style. The theme’s block styles, for example “Outline”, keep working. “Update Style…” on text elsewhere also changes these blocks. If the block has its own font weight, italic, line height, letter spacing, case or fixed font size, “Update Style…” in this panel copies them into the style. If the style was deleted and not replaced, the panel shows “Missing style”. Click “Detach Style” to remove the class. If the style was deleted and replaced, the panel shows the replacement.
 
 A First Letter Hang in the style also applies to these blocks. It has no effect when the block is centered, aligned to the end, has a drop cap, or has a text indent.
 
@@ -469,7 +469,7 @@ Built-in patterns:
 - **Shortcodes:** the rules do not run on a block that contains a registered shortcode. This includes a shortcode that is written as text with entities, for example `&#91;gallery&#93;`. The block shows without the rules, and the shortcode works as usual. Text that a shortcode writes is never matched.
 - **Screen readers and part of a word:** Ordinals and Acronyms can put part of a word in a span, for example the "st" in "1st", or "PDF" in "PDFs". A core Paragraph or Heading block has no separate screen reader copy, and some screen readers, for example NVDA, can read such a word in two parts. If this is a problem for your readers, do not use a rule that matches part of a word on that text. The screen reader copy of a Typography Stylist block does not have this problem.
 - **Custom patterns (administrators only):** choose "Custom pattern" and type a regular expression, without slashes or flags. Matching is case-sensitive. A pattern must be valid in PHP and in the browser, so some PHP-only syntax is refused (for example `(?>…)`, `a++`, `(?i)`, `\x{41}`), and so is a pattern that is too slow on some text. The form says why. PHP runs the pattern on the page. PHP reads `\d`, `\w` and `\b` with Unicode, so `\d` also matches "٣" and `\w` also matches "é". A browser reads these three as ASCII only, and `\s` also differs on a few characters. This has an effect only when a future editor preview runs a pattern in the browser. To get the same result in both, use `\p{L}`, `\p{Lu}` and `\p{Nd}`. Authors who are not administrators can use the built-in patterns and keep a custom pattern that an administrator added. A custom pattern runs on every page render of every post that uses the style, so keep it simple.
-- **If something fails:** a rule whose pattern fails on a page (for example on very long text) is skipped there, and the text shows without it. A block with HTML that is not complete is also left as it is. A rule whose style was deleted is removed with the style.
+- **If something fails:** a rule whose pattern fails on a page (for example on very long text) is skipped there, and the text shows without it. A block with HTML that is not complete is also left as it is. When you delete a style that a rule applies, the rule applies the replacement. If you choose no replacement, the rule is removed.
 - **Preview:** the style card on the Paragraph Styles tab shows the rules on its sample text. The block editor does not show them yet: check the result on the page.
 - **WordPress before 6.9:** the rules need the HTML API of WordPress 6.9. On an older version, the Edit form does not show them and they have no effect.
 - **Export and import** keep the rules, their order, and the styles they apply (those styles are added to the export). The import preview lists each custom pattern, and refuses a file with a pattern that fails. If you overwrite a style with a style that has no rules, the rules are removed. If the file was made before GREP styles existed, the rules stay.
@@ -495,7 +495,7 @@ For the example above: rule 1 is Bold, Through, 1, A character you type, `:`; ru
 - **What is styled:** blocks that use the style as a whole (core Paragraph and Heading blocks, and Typography Stylist blocks). Text that has the style only on a selection, and fit to width blocks, are left as they are.
 - **Your posts do not change:** the plugin applies the rules when the page is shown, and the page loads no script. The screen reader copy of a Typography Stylist block does not change. On a core block, a rule that ends inside a word (a number of characters, or a character inside a word) can make some screen readers read that word in two parts.
 - **In the editor:** a block shows its nested styles while you are not editing it. When you click into the block or select it, the nested styles go away until you leave it, so they never go into your content. First line shows all the time.
-- **If you delete a style** that a rule applies, the rule is removed, and the rules after it start earlier.
+- **If you delete a style** that a rule applies, the rule applies the replacement. If you choose no replacement, the rule is removed, and the rules after it start earlier.
 - **WordPress before 6.9:** the rules need the HTML API of WordPress 6.9. On an older version, the Edit form does not show them and they have no effect, First line included.
 - **Export and import** keep the rules, their order, and the styles they apply (those styles are added to the export). A rule that is not valid makes the import refuse the file. A typed character such as `—` is kept as it is.
 
@@ -547,6 +547,11 @@ When you delete a font, the plugin removes its files from the server. You can ch
 - If the font of a style was deleted, the style shows the replacement font. If there is no replacement, it shows the default font.
 - Your theme loads the fonts of custom font definitions on the site, not on this page. Thus the sample of such a style can show a fallback font.
 - You can edit, rename or delete a style here.
+- **Delete** opens a dialog. You cannot undo a delete. In “Replace it with”, choose what happens to the text that uses the style:
+  - **A style:** the text shows in that style on every post. Your posts are not changed, so an old revision that you restore also shows in that style. GREP rules and nested rules that apply the deleted style then apply the style that you chose. If the style that you chose has a rule that applies the deleted style, that rule is removed, because a style cannot apply itself.
+  - **None:** the text loses the look of the style on every post. GREP rules and nested rules that apply the style are removed.
+- If you later delete the replacement, the dialog asks again. Your new choice is also used for the text of the styles that it replaced.
+- After you replace a style, a Typography Stylist block can still load the font of the deleted style. A fit-to-width block keeps the line sizes that it had with the old font. To correct the two, open the post, change something, and save it.
 - **Edit** opens a form with every setting of the style: name, font, weight, font style, font size (Default, Fixed, Responsive, or Fit to width with its maximum size and fallback sizes), letter spacing, line height, First Letter Hang, case, OpenType features, and variable font axes (for example `"wght" 650, "wdth" 80`). Change one value and click Save (or press Enter). The other values stay as they were.
 - After a save, the card and its sample show the new settings at once. Every post and block that uses the style shows the change on its next load. An editor that is already open shows it after a reload.
 - The form keeps the size unit of a style. A style that has a size keeps its unit (px or rem). A size that you add to a style without one uses the unit of new content (the “Write new font sizes in px” option). A fixed size in px is a whole number: the form removes the decimals, because the page shows px sizes without them.
