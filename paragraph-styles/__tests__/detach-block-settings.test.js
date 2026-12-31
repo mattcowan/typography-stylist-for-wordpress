@@ -289,6 +289,107 @@ describe('buildDetachBlockSettings', () => {
 			]);
 		});
 
+		describe('a core block\'s own settings (#638)', () => {
+			const STYLE = {
+				fontId: 12,
+				fontWeight: '700',
+				fontStyle: 'italic',
+				fontSize: '24',
+				letterSpacing: 10,
+				lineHeight: 1.5,
+				textCase: 'uppercase',
+				alignment: 'justify',
+				alignLast: 'center',
+			};
+			const typography = (values) => ({ style: { typography: values } });
+			const removedFor = (attrs, properties = STYLE) => buildDetachBlockSettings(properties, attrs, { coreBlock: true }).removed;
+
+			it.each([
+				['fontWeight', typography({ fontWeight: '300' })],
+				['fontStyle', typography({ fontStyle: 'normal' })],
+				['fontSize', typography({ fontSize: '18px' })],
+				['fontSize', { fontSize: 'large' }],
+				['letterSpacing', typography({ letterSpacing: '2px' })],
+				// Text '0' is a value that core writes
+				['letterSpacing', typography({ letterSpacing: '0' })],
+				['lineHeight', typography({ lineHeight: '1.2' })],
+				['textCase', typography({ textTransform: 'none' })],
+				['fontId', { fontFamily: 'system' }],
+				['fontId', typography({ fontFamily: 'Georgia, serif' })],
+			])('does not name %s when the block sets it: %j', (key, attrs) => {
+				// The control: only the style sets it, and the other settings are still named
+				expect(removedFor({})).toContain(key);
+				expect(removedFor(attrs)).toEqual(removedFor({}).filter((name) => name !== key));
+			});
+
+			it.each([
+				['a typography support', typography({ textAlign: 'center' })],
+				['a textAlign attribute', { textAlign: 'right' }],
+				['an align attribute', { align: 'left' }],
+			])('does not name the style\'s alignment when the block has its own in %s', (label, attrs) => {
+				expect(removedFor({})).toEqual(expect.arrayContaining(['alignment', 'alignLast']));
+				expect(removedFor(attrs)).toEqual(removedFor({}).filter((name) => name !== 'alignment' && name !== 'alignLast'));
+			});
+
+			it('still names the alignment on a wide block: that is not a text alignment', () => {
+				expect(removedFor({ align: 'wide' })).toEqual(removedFor({}));
+			});
+
+			// Before 2.4.0 (#423) a Typography Stylist block that became a core
+			// block left its own size there. It gives a class with no CSS
+			describe('a size left by a Typography Stylist block is no size of the block', () => {
+				const LEFT = ['inherit', 'responsive', 'fit', '48', '22.5'];
+				const withSizes = (features, settings = {}) => {
+					window.wp = { data: { select: () => ({ getSettings: () => Object.assign({ __experimentalFeatures: features }, settings) }) } };
+				};
+
+				afterEach(() => {
+					delete window.wp;
+				});
+
+				it.each(LEFT)('%s: the notice names the size, and em values follow the style\'s size', (fontSize) => {
+					withSizes({ typography: { fontSizes: { theme: [{ slug: 'large', size: '40px' }] } } });
+					expect(removedFor({ fontSize })).toEqual(removedFor({}));
+					expect(coreDetachEmBasis(STYLE, { fontSize })).toBe('24px');
+				});
+
+				it('an own size beside it still counts', () => {
+					const attrs = Object.assign({ fontSize: 'inherit' }, typography({ fontSize: '18px' }));
+					expect(removedFor(attrs)).not.toContain('fontSize');
+					expect(coreDetachEmBasis(STYLE, attrs)).toBe('keep');
+				});
+
+				it.each([
+					['the theme', { typography: { fontSizes: { theme: [{ slug: '48', size: '48px' }] } } }, {}],
+					['the site', { typography: { fontSizes: { custom: [{ slug: 'fit', size: '1rem' }], theme: [{ slug: '48', size: '48px' }] } } }, {}],
+					['settings.fontSizes, with no features', undefined, { fontSizes: [{ slug: '48', size: 48 }] }],
+				])('a size with that name in %s is a size of the block', (label, features, settings) => {
+					withSizes(features, settings);
+					expect(removedFor({ fontSize: '48' })).not.toContain('fontSize');
+					expect(coreDetachEmBasis(STYLE, { fontSize: '48' })).toBe('keep');
+				});
+			});
+
+			it('still names small caps: the block\'s own case does not replace them', () => {
+				expect(removedFor(typography({ textTransform: 'uppercase' }), { textCase: 'small-caps' })).toEqual(['textCase']);
+				expect(removedFor(typography({ textTransform: 'uppercase' }), { textCase: 'lowercase' })).toEqual([]);
+			});
+
+			it('names nothing when the block sets everything the style sets', () => {
+				const own = typography({ fontWeight: '300', letterSpacing: '1px' });
+				expect(removedFor(own, { fontWeight: '700', letterSpacing: 10 })).toEqual([]);
+			});
+
+			it.each([
+				['empty values', typography({ fontWeight: '', letterSpacing: null, lineHeight: undefined })],
+				// Core writes nothing for a number 0, so the style's value showed
+				['a number 0', typography({ letterSpacing: 0, lineHeight: 0 })],
+				['no typography', { style: { typography: null } }],
+			])('names every setting of the style for %s', (label, attrs) => {
+				expect(removedFor(attrs)).toEqual(removedFor({}));
+			});
+		});
+
 		it('does not report defaults on a core block', () => {
 			const { removed } = buildDetachBlockSettings({ fontId: 0, fontWeight: '', fontStyle: '', fontSize: 'inherit', features: [], letterSpacing: 0 }, {}, { coreBlock: true });
 			expect(removed).toEqual([]);
