@@ -13,9 +13,11 @@
  *   follows. With "None" that text loses the look.
  *
  * Each test makes its own styles (named "ZZ #203 …") and draft post through
- * REST and deletes them. One of them is never deleted by the test: with no
- * other style on the site, the dialog has no "Replace it with" list. The looks are compared by letter spacing, which a
- * theme does not set on these elements.
+ * REST and deletes them. One of the styles is never deleted in the dialog:
+ * with no other style on the site, the dialog has no "Replace it with" list.
+ *
+ * The looks are compared by letter spacing, which a theme does not set on
+ * these elements.
  */
 const { test, expect: baseExpect } = require('@playwright/test');
 const { BASE, addAuthCookies, openPost, rest, deleteWithoutPage, canvas } = require('./helpers');
