@@ -434,7 +434,7 @@ In a core Paragraph or Heading block, a style can apply to the whole block:
 
 You can also use the Paragraph Styles toolbar button (on by default; the “Paragraph Styles Toolbar Button” setting on the Options tab removes it). Put the caret in the block, do not select text, click the button, and pick the style. With text selected, the button styles only the selected text. In other blocks, for example a List item, select the text first.
 
-The style goes into the block’s “Additional CSS class(es)” field as `typost-styled typost-ps-N`. Do not remove these classes by hand. To remove the style, click “Detach Style” in the “Paragraph Style” panel. The block keeps its own settings and its other classes.
+The style goes into the block’s “Additional CSS class(es)” field as `typost-styled typost-ps-N`. Do not remove these classes by hand. To remove the style, click “Detach Style” in the “Paragraph Style” panel. The block keeps its own settings and its other classes. A notice names the settings that the text loses. It does not name a setting that the block has of its own.
 
 The block’s own sidebar settings, for example font size, letter spacing, and line height, override the style. The theme’s block styles, for example “Outline”, keep working. “Update Style…” on text elsewhere also changes these blocks. If the block has its own font weight, italic, line height, letter spacing, case or fixed font size, “Update Style…” in this panel copies them into the style. If the style was deleted, the panel shows “Missing style”. Click “Detach Style” to remove the class.
 
