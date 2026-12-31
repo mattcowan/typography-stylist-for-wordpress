@@ -4812,6 +4812,21 @@ export function isOrphanStyleClass(styleClass, styles) {
 }
 
 /**
+ * Letter spacing as a paragraph style stores it: a whole number of
+ * thousandths of an em, 0 for none (#398). '40' and 40 are the same value,
+ * and a part of a unit is cut off, as PHP intval() does. The "(modified)"
+ * badge and Based On compare with the same rule: phpInt() in ps-utils.js and
+ * property_values_equal() in PHP.
+ *
+ * @param {*} value Letter spacing from an attribute or a style.
+ * @return {number}
+ */
+function storedLetterSpacing(value) {
+	const number = parseFloat(value);
+	return Number.isFinite(number) ? Math.trunc(number) : 0;
+}
+
+/**
  * Which style-owned block attributes differ from the paragraph style they
  * were copied from.
  *
@@ -4862,7 +4877,7 @@ export function stylePropertyOverrides(attrs, styleProps) {
 		}
 	}
 
-	if ((Number(a.letterSpacing) || 0) !== (Number(s.letterSpacing) || 0)) {
+	if (storedLetterSpacing(a.letterSpacing) !== storedLetterSpacing(s.letterSpacing)) {
 		overrides.letterSpacing = true;
 	}
 	// Tolerance absorbs float artifacts in stored values (1.6 vs 1.6000000000000001).
