@@ -395,6 +395,12 @@ class Typost {
         // Keep the plugin's CSS when kses filters a post (#277)
         add_filter('safe_style_css', array($this, 'allow_typography_css_properties'));
 
+        // Give screen readers the links (#613) and the language marks (#612)
+        // of the block, and the keyboard its links. Before the nested and
+        // GREP styles (8 and 9) and before extensions (10), so it reads the
+        // markup as save.js wrote it.
+        add_filter('render_block', array($this, 'mark_up_screen_reader_copy'), 7, 2);
+
         // Let the plain typography switch keep hung fit lines inside the block (#315)
         add_filter('render_block', array($this, 'add_fit_line_plain_properties'), 10, 2);
 
@@ -1135,6 +1141,7 @@ class Typost {
      */
     public function register_block() {
         add_filter('block_type_metadata', array($this, 'filter_block_splitting_support'));
+        add_filter('block_type_metadata', array($this, 'filter_block_version'));
         register_block_type(TYPOST_PLUGIN_DIR . 'blocks/typography-stylist');
 
         // Point the block's editor script at this plugin's languages folder.
@@ -1151,6 +1158,27 @@ class Typost {
             TYPOST_PLUGIN_DIR . 'languages'
         );
         remove_filter('block_type_metadata', array($this, 'filter_block_splitting_support'));
+        remove_filter('block_type_metadata', array($this, 'filter_block_version'));
+    }
+
+    /**
+     * Give the block's stylesheets the version of the plugin (#613).
+     *
+     * With no version in the metadata, core puts the version of WordPress in
+     * the address of style.css, so a browser kept its old copy after an
+     * update of the plugin. The markup of a link needs the new rules: with the
+     * old ones, the focus is on a link that nothing shows. Not in block.json,
+     * where a release would have one more version number to change.
+     *
+     * @since 2.5.0
+     * @param array $metadata Block metadata read from block.json.
+     * @return array Metadata, with the version for this plugin's block.
+     */
+    public function filter_block_version($metadata) {
+        if (isset($metadata['name']) && 'typost/block' === $metadata['name']) {
+            $metadata['version'] = TYPOST_VERSION;
+        }
+        return $metadata;
     }
 
     /**
@@ -1349,6 +1377,376 @@ class Typost {
             return $style;
         }
         return $style . (preg_match('/;\s*$/', $style) ? '' : ';') . '--typost-text-indent:' . $value . ';';
+    }
+
+    /**
+     * How many links of one block style.css can tell apart when it shows the
+     * focus (#613). Link 11 has the number of link 1 again, so a block with
+     * more links shows the focus on two links, never on none.
+     *
+     * style.css has one selector for each number; css-js-mirrors.test.js
+     * compares the two.
+     */
+    const LINK_FOCUS_NUMBERS = 10;
+
+    /**
+     * The characters that the place of a link expects in a row of text, at
+     * least (#613). A line that has fewer still is one row high.
+     */
+    const LINK_PLACE_ROW = 20;
+
+    /**
+     * Give the screen reader copy of a rendered Typography Stylist block the
+     * links (#613) and the language marks (#612) of its text.
+     *
+     * save.js writes two copies of the text, and removes every tag from the
+     * screen reader copy.
+     *
+     * Links: a link was plain text there, and the link in the styled copy was
+     * a Tab stop inside aria-hidden="true": keyboard focus went to an element
+     * that is not in the accessibility tree. This filter writes each link
+     * into the screen reader copy, and takes the links of the styled copy out
+     * of the Tab order (tabindex="-1"; a click still follows them). Both
+     * copies of a link get the same data-typost-link number, and style.css
+     * shows the focus of the hidden link on the styled one. The hidden link
+     * also gets its place in the block, so the browser scrolls to the styled
+     * one (add_link_places()).
+     *
+     * Language marks: text with core's Language format had its language in
+     * the styled copy only, so screen readers read it in the language of the
+     * page. This filter writes its lang and dir into the screen reader copy.
+     *
+     * At render time, like the block supports: saved markup does not change
+     * (no deprecation), content already saved is covered, and the frontend
+     * loads no script. kses before WordPress 7.1 also removes tabindex from
+     * the content of a user without unfiltered_html.
+     *
+     * A block with no link and no language mark comes back byte for byte, and
+     * so does a block that this filter already changed.
+     *
+     * @since 2.5.0
+     * @param string $block_content The rendered block HTML.
+     * @param array  $block         The parsed block.
+     * @return string The HTML, with the links and the language marks in the
+     *                screen reader copy.
+     */
+    public function mark_up_screen_reader_copy($block_content, $block) {
+        if (!is_string($block_content) || !is_array($block)
+            || !isset($block['blockName']) || 'typost/block' !== $block['blockName']
+            || !preg_match('/<a\s|\slang\s*=/i', $block_content)) {
+            return $block_content;
+        }
+        // The wrapper with the two copies that save.js writes. Any other form
+        // is not this block's markup, so it is left alone.
+        if (!preg_match('~^(\s*<div\b[^>]*>\s*<([a-z][a-z0-9]*)\b[^>]*>)(.*?)(</\2>\s*<\2\b[^>]*\saria-hidden="true"[^>]*>)(.*)(</\2>\s*</div>\s*)$~is', $block_content, $parts)) {
+            return $block_content;
+        }
+        // save.js writes no tag in the screen reader copy, so a link there
+        // comes from this filter
+        if (preg_match('/<a\s/i', $parts[3])) {
+            return $block_content;
+        }
+        $copies = self::build_text_copies($parts[5]);
+        if (null === $copies) {
+            return $block_content;
+        }
+        return $parts[1] . $copies['screen_reader'] . $parts[4] . $copies['styled'] . $parts[6];
+    }
+
+    /**
+     * Elements with no end tag.
+     */
+    const VOID_ELEMENTS = array('area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr');
+
+    /**
+     * Build the content of both copies of a block that has links (#613) or
+     * language marks (#612).
+     *
+     * The screen reader copy is the styled copy with its links, its language
+     * marks and no other tag, and a space for each line break, as save.js
+     * writes it. An image inside a link gives its alternative text, so a link
+     * that holds only an image has a name. A language mark is an element with
+     * a lang: it keeps its lang and dir only, and is a <bdo>, which core's
+     * Language format writes, or a <span> for any other element. A link with a
+     * lang is no mark: it keeps its lang with its other attributes.
+     *
+     * A fit-to-width block has no line breaks: each line is a typost-line
+     * element, and a link or a mark that runs over two lines is in both. The
+     * editor also writes a link or a mark in parts when a style or Bold starts
+     * or ends inside it. The parts are one element in the screen reader copy (a
+     * link is one Tab stop), and the parts of a link have the same number in
+     * the styled copy. So two links to one address become one when nothing, or
+     * only the start of a fit line, is between them: the styled copy is the
+     * same.
+     *
+     * @since 2.5.0
+     * @param string $styled The content of the styled copy.
+     * @return array|null The content of both copies ('screen_reader',
+     *                    'styled'), or null when there is no link and no
+     *                    language mark.
+     */
+    private static function build_text_copies($styled) {
+        // Text and tags in turn. A ">" inside a quoted attribute does not end
+        // a tag.
+        $parts = preg_split('~(<(?:[^<>"\']|"[^"]*"|\'[^\']*\')*>)~', $styled, -1, PREG_SPLIT_DELIM_CAPTURE);
+        if (!is_array($parts)) {
+            return null;
+        }
+        $text   = '';      // The screen reader copy
+        $space  = '';      // The space before a new fit line, until $text needs it
+        $lines  = 0;       // Fit lines
+        $links  = 0;       // Links in the screen reader copy
+        $marks  = 0;       // Language marks in the styled copy
+        $number = array(); // The last link's number
+        $open   = array(); // The open elements. 'end' is '' for one that the screen reader copy leaves out.
+        $ended  = array(); // Length of $text where an element ended => its 'start'
+        $lengths = array(0); // Characters in each line, <br> or fit
+        $sizes   = array();  // The size of each fit line, with the key it has in $lengths
+        $places  = array();  // For each link: the end of its start tag in $text, its line, the characters before it
+        foreach ($parts as $i => $part) {
+            // The name of a tag, with the "/" of an end tag. '' for text and
+            // for a comment.
+            $name = $i % 2 && preg_match('~^<(/?[a-z][a-z0-9-]*)~i', $part, $tag) ? strtolower($tag[1]) : '';
+            $add  = $i % 2 ? '' : $part;
+            if (0 === $i % 2) {
+                $lengths[count($lengths) - 1] += mb_strlen(html_entity_decode($part, ENT_QUOTES, 'UTF-8'), 'UTF-8');
+            } elseif ('br' === $name) {
+                $add       = ' ';
+                $lengths[] = 0;
+            } elseif ('img' === $name && in_array('</a>', array_column($open, 'end'), true)) {
+                $add = str_replace(array('<', '>'), array('&lt;', '&gt;'), (string) self::tag_attribute($part, 'alt'));
+            }
+            if ('' !== $add) {
+                $text .= $space . $add;
+                $space = '';
+            }
+            if ('' === $name || in_array($name, self::VOID_ELEMENTS, true)) {
+                continue;
+            }
+
+            if ('/' === $name[0]) {
+                // Ends every element up to the one with this name. With no
+                // such element, the tag has no effect.
+                $name = substr($name, 1);
+                if (!in_array($name, array_column($open, 'name'), true)) {
+                    continue;
+                }
+                do {
+                    $element = array_pop($open);
+                    if ('' !== $element['end']) {
+                        $text .= $space . $element['end'];
+                        $space = '';
+                        $ended[strlen($text)] = $element['start'];
+                    }
+                } while ($name !== $element['name']);
+                continue;
+            }
+
+            $start = '';
+            $end   = '';
+            // (An <a> with no href is an anchor, not a link or a Tab stop)
+            $is_link  = 'a' === $name && null !== self::tag_attribute($part, 'href');
+            $language = $is_link ? '' : self::language_attributes($part);
+            if ($is_link) {
+                $start = $part;
+                $end   = '</a>';
+            } elseif ('' !== $language) {
+                $marks++;
+                $mark  = 'bdo' === $name ? 'bdo' : 'span';
+                $start = '<' . $mark . $language . '>';
+                $end   = '</' . $mark . '>';
+            } elseif (preg_match('~^<span\b.*\sclass="(?:[^"]*\s)?typost-line(?:\s[^"]*)?"~is', $part)) {
+                if (++$lines > 1) {
+                    $space    .= ' ';
+                    $lengths[] = 0;
+                }
+                $sizes[count($lengths) - 1] = self::fit_line_size($part);
+            }
+            $open[] = array('name' => $name, 'start' => $start, 'end' => $end);
+            if ('' === $end) {
+                continue;
+            }
+
+            $length = strlen($text);
+            if (isset($ended[$length]) && $start === $ended[$length]) {
+                // The link or the mark just before, or of the line before, goes on
+                $text = substr($text, 0, -strlen($end));
+                unset($ended[$length]);
+            } else {
+                if ($is_link) {
+                    $number = array('data-typost-link' => (string) ($links % self::LINK_FOCUS_NUMBERS + 1));
+                    $start  = self::set_tag_attributes($part, array('style', 'tabindex'), $number);
+                    $links++;
+                    $places[] = array(strlen($text . $space . $start) - 1, count($lengths) - 1, end($lengths));
+                }
+                $text .= $space . $start;
+                $space = '';
+            }
+            if ($is_link) {
+                // An id can be on one element only, and a jump to it must not
+                // put focus in the hidden copy
+                $parts[$i] = self::set_tag_attributes($part, array('id'), array('tabindex' => '-1') + $number);
+            }
+        }
+        if (0 === $links + $marks) {
+            return null;
+        }
+        return array(
+            'screen_reader' => self::add_link_places($text, $places, $lengths, $sizes) . implode('', array_reverse(array_column($open, 'end'))),
+            'styled'        => implode('', $parts),
+        );
+    }
+
+    /**
+     * Give each link of the screen reader copy its place in the block (#613).
+     *
+     * That copy is one row of text at the top of the block, so a browser that
+     * scrolls to the focused link shows the top of the block. The visible link
+     * can be far below that. style.css moves the hidden link down to its
+     * place, in percent of the height of the block. PHP does not know where
+     * the text wraps, so the place is an estimate, and style.css also scrolls
+     * to the area around it.
+     *
+     * The height of a line is its number of characters, and at least one row.
+     * A link starts anywhere in its row, so half a row is taken off. A
+     * fit-to-width line has its size in its own style. One with no size there
+     * fills the width, so a line with half the characters is two times as
+     * high (2000 / characters: a character is about half as wide as it is
+     * high, and the block is 1000px wide in fit_line_size()).
+     *
+     * @since 2.5.0
+     * @param string $text    The screen reader copy.
+     * @param array  $places  For each link in $text: the offset of the ">" of
+     *                        its start tag, the index of its line, and the
+     *                        characters before it in that line.
+     * @param int[]  $lengths The characters in each line.
+     * @param array  $sizes   The size of each fit-to-width line, or 0. Empty for
+     *                        a block with no such lines.
+     * @return string The copy, with --typost-link-place on each link.
+     */
+    private static function add_link_places($text, $places, $lengths, $sizes) {
+        $heights = array();
+        foreach ($lengths as $line => $length) {
+            if (!$sizes) {
+                $heights[] = max($length, self::LINK_PLACE_ROW);
+            } else {
+                $heights[] = !empty($sizes[$line]) ? $sizes[$line] : 2000 / ($length ? $length : self::LINK_PLACE_ROW);
+            }
+        }
+        // The last one first, so that the other offsets stay correct
+        foreach (array_reverse($places) as $place) {
+            list($offset, $line, $before) = $place;
+            $top  = array_sum(array_slice($heights, 0, $line)) + ($sizes ? 0 : max(0, $before - self::LINK_PLACE_ROW / 2));
+            $text = substr_replace($text, ' style="--typost-link-place:' . (int) round(100 * $top / array_sum($heights)) . '"', $offset, 0);
+        }
+        return $text;
+    }
+
+    /**
+     * The font size of a fit-to-width line in a block that is 1000px wide
+     * (#613).
+     *
+     * buildFitFontSize() in utils.js writes the size: a ratio of the width,
+     * and the "Maximum font size", in px or rem, as the last value of
+     * min(). With that limit, a line of one letter can be as high as a line
+     * of 20. The width of the page is not known here. 1000px is near that of
+     * most content, and the limit has an effect on a wide block only.
+     *
+     * @since 2.5.0
+     * @param string $tag The start tag of the line.
+     * @return float The size in px, or 0 when the tag has no such size.
+     */
+    private static function fit_line_size($tag) {
+        if (!preg_match('~font-size\s*:\s*(?:min\(\s*)?calc\(\s*(\d*\.?\d+)\s*\*[^;"]*~i', $tag, $size)) {
+            return 0.0;
+        }
+        $px = 1000 * (float) $size[1];
+        if (preg_match('~,\s*(\d*\.?\d+)(px|rem)\s*\)~i', $size[0], $limit)) {
+            $px = min($px, (float) $limit[1] * ('rem' === strtolower($limit[2]) ? 16 : 1));
+        }
+        return $px;
+    }
+
+    /**
+     * Matches one attribute of a start tag: its name, and its value with the
+     * quotes. Read from the start of the tag, so text inside a quoted value
+     * is never taken for an attribute.
+     */
+    const TAG_ATTRIBUTE_PATTERN = '~\s+([^\s=>"\'/]+)(?:\s*=\s*("[^"]*"|\'[^\']*\'|[^\s"\'>]+))?~';
+
+    /**
+     * The value of an attribute of a start tag, as it is written there.
+     *
+     * @since 2.5.0
+     * @param string $tag  A start tag.
+     * @param string $name The attribute, in lower case.
+     * @return string|null The raw value (entities not decoded), '' for an
+     *                     attribute with no value, or null when the tag does
+     *                     not have it.
+     */
+    private static function tag_attribute($tag, $name) {
+        preg_match_all(self::TAG_ATTRIBUTE_PATTERN, $tag, $attributes, PREG_SET_ORDER);
+        foreach ($attributes as $attribute) {
+            if (strtolower($attribute[1]) === $name) {
+                $value = isset($attribute[2]) ? $attribute[2] : '';
+                return '' !== $value && false !== strpos('"\'', $value[0]) ? substr($value, 1, -1) : $value;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * The lang and dir of a start tag.
+     *
+     * Always lang first, because build_text_copies() compares the result to
+     * join the parts of one marked word. The editor writes lang first and
+     * kses writes dir first; markup written by hand can have both.
+     *
+     * Each value keeps its own quotes, so a value in single quotes that holds
+     * a double quote stays one value.
+     *
+     * @since 2.5.0
+     * @param string $tag A start tag.
+     * @return string The attributes with a space before each, or '' when the
+     *                tag has no lang.
+     */
+    private static function language_attributes($tag) {
+        preg_match_all(self::TAG_ATTRIBUTE_PATTERN, $tag, $attributes, PREG_SET_ORDER);
+        $kept = array();
+        foreach ($attributes as $attribute) {
+            $name = strtolower($attribute[1]);
+            // The first one counts when a tag has an attribute two times
+            if (!isset($kept[$name])) {
+                $kept[$name] = ' ' . $name . (isset($attribute[2]) ? '=' . $attribute[2] : '');
+            }
+        }
+        if (!isset($kept['lang'])) {
+            return '';
+        }
+        return $kept['lang'] . (isset($kept['dir']) ? $kept['dir'] : '');
+    }
+
+    /**
+     * Remove attributes from a start tag, and add attributes at its end.
+     *
+     * An attribute to add replaces the one the tag has. Every other attribute
+     * stays as it is written.
+     *
+     * @since 2.5.0
+     * @param string   $tag    A start tag.
+     * @param string[] $remove Names to remove, in lower case.
+     * @param string[] $add    Name => value, both safe to write as they are.
+     * @return string The tag.
+     */
+    private static function set_tag_attributes($tag, $remove, $add) {
+        $remove = array_merge($remove, array_keys($add));
+        $tag    = preg_replace_callback(self::TAG_ATTRIBUTE_PATTERN, function ($attribute) use ($remove) {
+            return in_array(strtolower($attribute[1]), $remove, true) ? '' : $attribute[0];
+        }, $tag);
+        foreach ($add as $name => $value) {
+            $tag = preg_replace('~\s*>$~', ' ' . $name . '="' . $value . '">', $tag);
+        }
+        return $tag;
     }
 
     /**
