@@ -129,6 +129,7 @@ Purpose: the inline editor (the "Typography Stylist Features" toolbar button
 Source:  assets/js/block-editor.js
 Source:  assets/js/inline-editor/*.js
 Source:  assets/js/convert-capability.js
+Source:  assets/js/dialog-sticky-top.js
 Source:  assets/js/font-options.js
 Source:  assets/js/font-picker.js
 Source:  assets/js/font-size-units.js
@@ -165,6 +166,7 @@ Source:  blocks/typography-stylist/qft/*.js
 Source:  blocks/typography-stylist/strip-styles/*.js
 Source:  blocks/typography-stylist/transforms/*.js
 Source:  assets/js/inline-editor/sanitize.js
+Source:  assets/js/dialog-sticky-top.js
 Source:  assets/js/font-options.js
 Source:  assets/js/font-picker.js
 Source:  assets/js/font-size-units.js

@@ -2795,7 +2795,10 @@
 			// (z-index 10). Not in the block sidebar: its tab bar is sticky
 			// at the same place, and there the container also holds other
 			// extensions' panels (measured). Without :has() the panel stays
-			// in its place.
+			// in its place. Core reads this rule's effect: it keeps the
+			// focused control clear of a container that sticks, and sets
+			// `position: static` on it in a dialog too small for both
+			// (assets/js/dialog-sticky-top.js, #637).
 			'.typost-ps-edit-banner { font-size: 13px; color: #1e1e1e; margin: 0 0 10px; padding: 8px 12px; background: #f0f6fc; border-left: 4px solid #3858e9; }',
 			'.typost-ps-edit-banner:focus { outline: 2px solid #007cba; outline-offset: 1px; }',
 			'.typost-modal-content .typost-hook-point:has(> .typost-ps-root .typost-ps-panel--editing) { position: sticky; top: 0; z-index: 11; background: #fff; }',

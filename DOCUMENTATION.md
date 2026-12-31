@@ -339,7 +339,7 @@ text color, and outline.
 To change a style on all pages:
 
 1. Select text or a block that uses the style. In the Paragraph Style panel, click “Edit Style”. The panel says “Editing the style “Name”. Changes apply to all pages when you save.”
-2. Change the settings with the editor’s controls. The text shows each change. The panel says “This text is different from the style.” (or “This block is different from the style.”). In the dialogs, the panel stays at the top while you scroll.
+2. Change the settings with the editor’s controls. The text shows each change. The panel says “This text is different from the style.” (or “This block is different from the style.”). In the dialogs, the panel stays at the top while you scroll. If the dialog is too small to show a control below the panel, the panel scrolls with the controls. Make the dialog higher to keep the panel in view.
 3. Click “Save Style…”. The panel asks if you want to update the style, and names it.
 4. Click “Yes, Update Style”. All text and blocks that use the style change, on every page. You cannot undo this. The panel shows the result, and a screen reader announces it.
 
@@ -434,7 +434,7 @@ In a core Paragraph or Heading block, a style can apply to the whole block:
 
 You can also use the Paragraph Styles toolbar button (on by default; the “Paragraph Styles Toolbar Button” setting on the Options tab removes it). Put the caret in the block, do not select text, click the button, and pick the style. With text selected, the button styles only the selected text. In other blocks, for example a List item, select the text first.
 
-The style goes into the block’s “Additional CSS class(es)” field as `typost-styled typost-ps-N`. Do not remove these classes by hand. To remove the style, click “Detach Style” in the “Paragraph Style” panel. The block keeps its own settings and its other classes.
+The style goes into the block’s “Additional CSS class(es)” field as `typost-styled typost-ps-N`. Do not remove these classes by hand. To remove the style, click “Detach Style” in the “Paragraph Style” panel. The block keeps its own settings and its other classes. A notice names the settings that the text loses. It does not name a setting that the block has of its own.
 
 The block’s own sidebar settings, for example font size, letter spacing, and line height, override the style. The theme’s block styles, for example “Outline”, keep working. “Update Style…” on text elsewhere also changes these blocks. If the block has its own font weight, italic, line height, letter spacing, case or fixed font size, “Update Style…” in this panel copies them into the style. If the style was deleted and not replaced, the panel shows “Missing style”. Click “Detach Style” to remove the class. If the style was deleted and replaced, the panel shows the replacement.
 
@@ -715,6 +715,16 @@ The Typography Stylist block writes two copies of your content:
 3. Sighted readers see the styled copy.
 4. `aria-hidden="true"` stops screen readers from reading the styled copy.
 5. The `screen-reader-text` class hides the plain copy from sighted readers. WordPress hides this class too, so the plain copy stays hidden when the plugin is not active.
+
+**Links in the block:**
+
+If the text has a link, the page has the link in both copies. Screen readers announce the link in the plain copy, and Tab stops on it one time. The link in the styled copy shows the focus, and you can click it. The plugin adds this when WordPress shows the page, so the posts that you published before version 2.5.0 get it without a new save.
+
+**Text in another language:**
+
+If a part of the text is in another language, select it and choose Language in the block toolbar (WordPress 6.3 and later). The page has the language in both copies, so a screen reader can read that part with the correct voice. The plugin adds this too when WordPress shows the page, so you do not need to save your posts again.
+
+When the plugin is not active, the links and the languages are only in the styled copy, which screen readers do not read.
 
 ### When You Deactivate the Plugin
 

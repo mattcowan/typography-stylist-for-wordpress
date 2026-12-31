@@ -223,6 +223,26 @@ padding of its own in the editor, and the space above and below it is the
 same as for the core block (within 1px). Works on its own draft. It runs
 in Chromium only.
 
+### `linked-block.spec.js` — #613
+
+The preview of a Typography Stylist block with two links, between core
+Paragraphs with a link: both links are in the heading that screen readers
+read, Tab stops on each link one time and never inside `aria-hidden`, the
+styled copy of the focused link shows an outline, Enter follows the link and
+so does a click on the styled copy. Tab scrolls to the styled link of a block
+that is higher than the screen. A link over two fit to width lines, or one that
+Bold splits, is one Tab stop, and all of it shows the focus. Works on its own
+drafts. The first two tests also run in Firefox.
+
+### `language-mark.spec.js` — #612
+
+A word of a Typography Stylist block gets a language with the block toolbar's
+Language button. In the preview, the heading that screen readers read has the
+word in a `bdo` with the same `lang` and `dir`, and no other tag. A link inside
+a marked text keeps its visible focus, and a mark and a link over two fit to
+width lines are one mark and one Tab stop. Works on its own drafts. It runs in
+Chromium only.
+
 ### `inline-extension-listeners.spec.js` — #386
 
 The inline editor's side of the extension API on a core Paragraph: a style

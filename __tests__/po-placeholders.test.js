@@ -13,19 +13,8 @@
  * --------
  * Every `*.po` file in CATALOG_FOLDERS, so a new locale is read with no
  * change here. The `.pot` templates have no translations and are not read.
- *
- * Parsing (parsePo)
- * -----------------
- * The files have CRLF line ends: `\r` is removed first. A string can
- * continue on `"…"` lines after its keyword. Escapes are decoded as gettext
- * does: one letter (`\"`, `\\`, `\n`, `\t`, `\r`, `\a`, `\b`, `\f`, `\v`),
- * octal (`\045` is `%`) and hexadecimal (`\x25`). `#,` lines give the flags, separated by commas
- * (`#, php-format,js-format`). Every other `#` line is a comment, and that
- * includes obsolete entries (`#~ msgid …`): gettext does not compile them
- * into the `.mo` file and WordPress never loads them, so they are not
- * checked. The header entry (`msgid ""`) is not checked. A line that the
- * parser does not know fails the test, so that a format change cannot
- * make the test skip entries.
+ * scripts/i18n-formats.js reads the files (parsePo()). The header entry
+ * (`msgid ""`) and obsolete entries (`#~ msgid …`) are not checked.
  *
  * Placeholders (readPlaceholders)
  * -------------------------------
@@ -64,8 +53,9 @@
  *   the catalogs has one today.
  * - An empty translation (or an empty plural form) is skipped: WordPress
  *   shows the source string.
- * - A `fuzzy` entry is skipped: msgfmt leaves it out of the .mo file by
- *   default, so it is a draft that WordPress never shows.
+ * - A `fuzzy` entry is checked like any other: `npm run i18n:mo` (WP-CLI)
+ *   puts it in the .mo file, so WordPress shows it. Only msgfmt leaves it
+ *   out.
  *
  * Each failure names the file, the line, the msgid (and msgctxt), the
  * field, and the placeholders that were expected and found.
@@ -73,6 +63,7 @@
 
 const fs = require( 'fs' );
 const path = require( 'path' );
+const { parsePo } = require( '../scripts/i18n-formats' );
 
 const PLUGIN_ROOT = path.resolve( __dirname, '..' );
 
@@ -89,141 +80,6 @@ const FORMAT_FLAGS = [ 'php-format', 'js-format' ];
 // js-format string never uses it). `[^$]` keeps `%'$s`-like text from
 // reading `$` as the padding character of a numbered placeholder.
 const PLACEHOLDER = /%(?:(\d+)\$)?[-+0]*(?:'[^$][-+0]*)?\d*(?:\.\d+)?([bcdeEfFgGosuxX])/y;
-
-const ESCAPES = { n: '\n', t: '\t', r: '\r', a: '\x07', b: '\b', f: '\f', v: '\v', '"': '"', '\\': '\\' };
-
-/**
- * Decode the escapes of a PO string body (the text between the quotes).
- * Like gettext's read-po-lex.c: a one-letter escape, an octal escape of one
- * to three digits (`\045` is `%`), or a hexadecimal escape (`\x25`).
- *
- * @param {string} body Escaped text.
- * @return {string} Decoded text.
- */
-function unescapePo( body ) {
-	return body.replace( /\\(?:([0-7]{1,3})|x([0-9a-fA-F]+)|(.))/g, ( match, octal, hex, char ) => {
-		if ( octal !== undefined ) {
-			return String.fromCharCode( parseInt( octal, 8 ) );
-		}
-		if ( hex !== undefined ) {
-			return String.fromCharCode( parseInt( hex, 16 ) );
-		}
-		return Object.prototype.hasOwnProperty.call( ESCAPES, char ) ? ESCAPES[ char ] : char;
-	} );
-}
-
-/**
- * Parse the text of a .po file into its entries.
- *
- * @param {string} text File content (LF or CRLF).
- * @return {Array<Object>} Entries: { line, flags, msgctxt, msgid,
- *                          msgidPlural, msgstr }, where msgstr is an array
- *                          indexed by plural form (index 0 for a singular
- *                          entry). The header entry is included.
- * @throws {Error} On a line the parser does not know, or a continuation
- *                 line with no keyword before it.
- */
-function parsePo( text ) {
-	const lines = text.replace( /\r/g, '' ).split( '\n' );
-	const entries = [];
-	let entry = null;
-	let field = null;
-
-	const finish = () => {
-		if ( entry && entry.msgid !== null ) {
-			entries.push( entry );
-		}
-		entry = null;
-		field = null;
-	};
-	const start = ( lineNumber ) => {
-		entry = {
-			line: lineNumber,
-			flags: [],
-			msgctxt: null,
-			msgid: null,
-			msgidPlural: null,
-			msgstr: [],
-		};
-	};
-
-	lines.forEach( ( raw, index ) => {
-		const lineNumber = index + 1;
-		const line = raw.trim();
-
-		if ( line === '' ) {
-			finish();
-			return;
-		}
-		if ( line.startsWith( '#' ) ) {
-			// A comment after a string starts the next entry.
-			if ( entry && entry.msgid !== null ) {
-				finish();
-			}
-			if ( ! entry ) {
-				start( lineNumber );
-			}
-			field = null;
-			if ( line.startsWith( '#,' ) ) {
-				line
-					.slice( 2 )
-					.split( ',' )
-					.map( ( flag ) => flag.trim() )
-					.filter( Boolean )
-					.forEach( ( flag ) => entry.flags.push( flag ) );
-			}
-			return;
-		}
-
-		const keyword = line.match( /^(msgctxt|msgid_plural|msgid|msgstr(?:\[(\d+)\])?)\s+"(.*)"$/ );
-		if ( keyword ) {
-			const [ , name, formIndex, body ] = keyword;
-			// msgctxt or msgid after a msgid starts the next entry.
-			if ( ( name === 'msgctxt' || name === 'msgid' ) && entry && entry.msgid !== null ) {
-				finish();
-			}
-			if ( ! entry ) {
-				start( lineNumber );
-			}
-			const value = unescapePo( body );
-			if ( name === 'msgctxt' ) {
-				entry.msgctxt = value;
-				field = { key: 'msgctxt' };
-			} else if ( name === 'msgid' ) {
-				entry.msgid = value;
-				entry.line = lineNumber;
-				field = { key: 'msgid' };
-			} else if ( name === 'msgid_plural' ) {
-				entry.msgidPlural = value;
-				field = { key: 'msgidPlural' };
-			} else {
-				const form = formIndex === undefined ? 0 : Number( formIndex );
-				entry.msgstr[ form ] = value;
-				field = { key: 'msgstr', form };
-			}
-			return;
-		}
-
-		const continuation = line.match( /^"(.*)"$/ );
-		if ( continuation ) {
-			if ( ! entry || ! field ) {
-				throw new Error( `Line ${ lineNumber }: a continuation line with no keyword before it` );
-			}
-			const value = unescapePo( continuation[ 1 ] );
-			if ( field.key === 'msgstr' ) {
-				entry.msgstr[ field.form ] += value;
-			} else {
-				entry[ field.key ] += value;
-			}
-			return;
-		}
-
-		throw new Error( `Line ${ lineNumber }: unknown line: ${ line }` );
-	} );
-	finish();
-
-	return entries;
-}
 
 /**
  * Read the placeholders of a string.
@@ -300,11 +156,6 @@ function checkEntry( entry ) {
 	const problems = [];
 	if ( entry.msgid === '' ) {
 		return problems; // The header entry.
-	}
-	if ( entry.flags.includes( 'fuzzy' ) ) {
-		// A fuzzy translation is a draft: msgfmt leaves it out of the .mo
-		// file by default, so WordPress never shows it.
-		return problems;
 	}
 
 	const name =
@@ -441,6 +292,7 @@ describe( 'parsePo', () => {
 		expect( entries[ 1 ] ).toEqual( {
 			line: 9,
 			flags: [ 'php-format', 'js-format' ],
+			references: [ 'file.php' ],
 			msgctxt: 'button',
 			msgid: 'Remove "%s" now',
 			msgidPlural: null,
@@ -573,10 +425,10 @@ describe( 'checkEntry', () => {
 		).toEqual( [] );
 	} );
 
-	test( 'skips a fuzzy entry, which WordPress never shows', () => {
-		expect( problemsOf( [ '#, fuzzy, php-format', 'msgid "Font %s"', 'msgstr "Police"' ] ) ).toEqual( [] );
-		// Control: the same entry without the fuzzy flag fails.
-		expect( problemsOf( [ '#, php-format', 'msgid "Font %s"', 'msgstr "Police"' ] ) ).toHaveLength( 1 );
+	test( 'checks a fuzzy entry, which WP-CLI puts in the .mo file', () => {
+		expect( problemsOf( [ '#, fuzzy, php-format', 'msgid "Font %s"', 'msgstr "Police"' ] ) ).toHaveLength( 1 );
+		// Control: the same entry with its placeholder passes.
+		expect( problemsOf( [ '#, fuzzy, php-format', 'msgid "Font %s"', 'msgstr "Police %s"' ] ) ).toEqual( [] );
 	} );
 
 	test( 'decodes octal and hexadecimal escapes before it compares', () => {
