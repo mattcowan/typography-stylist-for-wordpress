@@ -917,13 +917,14 @@ describe('keepsSavedLook (#635)', () => {
 		const look = scope({ explicitFontId: 3, letterSpacing: 50, fontSize: '24' });
 		expect(keepsSavedLook(look, scope({}))).toBe(false);
 		expect(keepsSavedLook(look, scope({ textCase: 'uppercase' }))).toBe(false);
-		// Another size: only its unit is the same
-		expect(keepsSavedLook(look, scope({ fontSize: '40' }))).toBe(false);
 	});
 
 	test('is true when the author changed one of the values meanwhile', () => {
 		const look = scope({ explicitFontId: 3, letterSpacing: 50 });
 		expect(keepsSavedLook(look, scope({ explicitFontId: 3, letterSpacing: 80 }))).toBe(true);
+		// Also when it is the only one: a change is no "Clear"
+		expect(keepsSavedLook(scope({ letterSpacing: 50 }), scope({ letterSpacing: 80 }))).toBe(true);
+		expect(keepsSavedLook(scope({ fontSize: '24' }), scope({ fontSize: '40' }))).toBe(true);
 	});
 
 	test('is false when the style that the text had is gone', () => {

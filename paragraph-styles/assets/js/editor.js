@@ -1024,7 +1024,7 @@
 
 		// What the panel checks after a change of the editor's stores. Each
 		// check gets the editor state that the one subscription below read.
-		var storeChecksRef = useRef({ textStyle: null, modified: null });
+		var storeChecksRef = useRef({ textStyle: null, modified: null, savedLook: null });
 
 		// The dialogs' panels stay mounted too while the style of their text
 		// changes without them (#635): "Clear" and an undo of it in the inline
@@ -1086,10 +1086,11 @@
 			function runChecks() {
 				timer = null;
 				var checks = storeChecksRef.current;
-				if (!checks.textStyle && !checks.modified) return;
+				if (!checks.textStyle && !checks.modified && !checks.savedLook) return;
 				var state = getCurrentState();
 				if (checks.textStyle) checks.textStyle(state);
 				if (checks.modified) checks.modified(state);
+				if (checks.savedLook) checks.savedLook(state);
 			}
 			var unsubscribe = wp.data.subscribe(function() {
 				if (timer === null) {
@@ -1334,13 +1335,28 @@
 			dispatchApply(style, editorSource, undefined, resolvePanelScope(editorSource, getCurrentState()).applyTo);
 		}, [currentStyles, editorSource]);
 
+		// Watch the text while a new style is being saved from it: once its
+		// look is gone ("Clear"), it stays lost (#635)
+		function watchSavedLook(scope) {
+			var look = {
+				lost: false,
+				check: function(state) {
+					look.lost = look.lost || !utils.keepsSavedLook(scope, resolvePanelScope(editorSource, state));
+				},
+			};
+			storeChecksRef.current.savedLook = look.check;
+			return look;
+		}
+
 		// Apply a style that was just saved from this text or block. A save
 		// from selected text can come back after "Clear" took the look off
 		// that text: the style is saved, and the text stays clear (#635). The
 		// same rule as Update Style's after "Clear All" (#629).
-		function applySavedStyle(newStyle, scope) {
+		function applySavedStyle(newStyle, scope, look) {
 			var fromSelection = savesFromSelection(editorSource, scope);
-			if (fromSelection && !utils.keepsSavedLook(scope, resolvePanelScope(editorSource, getCurrentState()))) return;
+			storeChecksRef.current.savedLook = null;
+			look.check(getCurrentState());
+			if (fromSelection && look.lost) return;
 			setActiveStyleId(newStyle.id);
 			setSelectedStyleId(String(newStyle.id));
 			dispatchApply(newStyle, editorSource, undefined, scope.applyTo, fromSelection);
@@ -1356,6 +1372,7 @@
 			// built from that text and applied to it only (#303)
 			var scope = resolvePanelScope(editorSource, getCurrentState());
 			var properties = buildPropertiesFromState(scope.state, getNewFontSizeUnit());
+			var look = watchSavedLook(scope);
 
 			wp.apiFetch({
 				path: '/typost/v1/paragraph-styles',
@@ -1375,10 +1392,11 @@
 				setShowSave(false);
 				setIsSaving(false);
 
-				applySavedStyle(newStyle, scope);
+				applySavedStyle(newStyle, scope, look);
 			}).catch(function() {
 				// Nothing changed and focus is still in the form: no refocus
 				// is due later
+				storeChecksRef.current.savedLook = null;
 				refocusRef.current = false;
 				setIsSaving(false);
 			});
@@ -1461,6 +1479,7 @@
 			var scope = resolvePanelScope(editorSource, getCurrentState());
 			// A variant of the active style keeps its block-only properties too
 			var properties = buildPropertiesForStyleSave(scope.state, activeStyle ? activeStyle.properties : null, false, getNewFontSizeUnit());
+			var look = watchSavedLook(scope);
 
 			wp.apiFetch({
 				path: '/typost/v1/paragraph-styles',
@@ -1481,10 +1500,11 @@
 				setIsSaving(false);
 
 				// Switch to the new style
-				applySavedStyle(newStyle, scope);
+				applySavedStyle(newStyle, scope, look);
 			}).catch(function() {
 				// Nothing changed and focus is still in the form: no refocus
 				// is due later
+				storeChecksRef.current.savedLook = null;
 				refocusRef.current = false;
 				setIsSaving(false);
 			});

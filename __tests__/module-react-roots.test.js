@@ -598,6 +598,59 @@ describe.each([ 'React 19', 'React 17' ])('with the wp.element of %s', (shape) =
 		expect(data.subscribers.size).toBe(0);
 	});
 
+	// #635: the POST of a new style takes a moment. "Clear" in that time wins,
+	// also when the author then sets one of the values again; a change does not
+	test.each([
+		[ 'the only value changes', [ { letterSpacing: 80 } ], true ],
+		[ '"Clear"', [ {} ], false ],
+		[ '"Clear", then the same value again', [ {}, { letterSpacing: 50 } ], false ],
+	])('Paragraph Styles: a new style whose text changes while it is saved: %s', async (label, changes, applied) => {
+		const { data } = setUp(shape);
+		window.typostData = { paragraphStyles: [] };
+		window.typostPSUtils = require('../paragraph-styles/assets/js/lib/ps-utils.js');
+		window.wp.components.TextControl = (props) => React.createElement('input', { value: props.value, onChange: (event) => props.onChange(event.target.value) });
+		let state = { letterSpacing: 50 };
+		window.typostHooks.addFilter('typost_current_editor_state', () => Object.assign({ paragraphStyleId: 0 }, state));
+		let answer;
+		window.wp.apiFetch = () => new Promise((resolve) => {
+			answer = resolve;
+		});
+		const applies = [];
+		const onApply = (event) => applies.push(event.detail);
+		document.addEventListener('typost-apply-block-properties', onApply);
+		loadScript(MODULE_SCRIPTS['paragraph-styles']);
+		const container = hookContainer('typost_inline_modal_top');
+		const button = (text) => Array.from(container.querySelectorAll('button')).find((b) => b.textContent.includes(text));
+		await act(async () => {
+			window.typostHooks.doAction('typost_inline_modal_top', container, {});
+		});
+		await act(async () => button('Save Current Settings').click());
+		const input = container.querySelector('.typost-ps-save-form input');
+		await act(async () => {
+			Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, 'Quote');
+			input.dispatchEvent(new Event('input', { bubbles: true }));
+		});
+		await act(async () => container.querySelector('.typost-ps-save-form button').click());
+		expect(typeof answer).toBe('function');
+		for (const next of changes) {
+			state = next;
+			await act(async () => {
+				data.change();
+				await afterMutations();
+			});
+		}
+		await act(async () => {
+			answer({ id: 9, name: 'Quote', properties: { letterSpacing: 50 } });
+			await afterMutations();
+		});
+		document.removeEventListener('typost-apply-block-properties', onApply);
+		expect(applies.map((detail) => detail.paragraphStyleId)).toEqual(applied ? [ 9 ] : []);
+		container.parentNode.remove();
+		await act(async () => {
+			await afterMutations();
+		});
+	});
+
 	test('Variable Fonts: the axes panels show, share one session, and unmount when the sidebar shows another block', async () => {
 		const { roots, lifecycle } = setUp(shape);
 		window.typostData = {

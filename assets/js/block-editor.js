@@ -2635,8 +2635,11 @@ class TypographyFeaturesControl extends Component {
             window.typostFontKits && typeof window.typostFontKits.ensureFontId === 'function') {
             window.typostFontKits.ensureFontId(fontId);
         }
-        // An undo or a redo of "Clear" changes the text under the open dialog
-        if (this.state.isOpen && this._clears && this._clears.length > 0 && this.props.value !== prevProps.value) {
+        // An undo or a redo of "Clear" changes the text under the open dialog.
+        // A new selection gives a new value object with the same styling: it
+        // is no undo, and a change that waits must stay
+        if (this.state.isOpen && this._clears && this._clears.length > 0 && this.props.value !== prevProps.value &&
+            describeStyling(this.props.value, FORMAT_TYPE) !== describeStyling(prevProps.value, FORMAT_TYPE)) {
             this._followClearHistory();
         }
     }

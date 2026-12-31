@@ -457,6 +457,19 @@ describe('an undo of "Clear" while the dialog is open', () => {
 		.reduce((all, key) => Object.assign(all, { [key]: attributes[key] }), {});
 	const styled = () => richValue([ [ START, END, reparsed(EVERYTHING) ] ]);
 
+	// RichText gives a new value object for a new selection too
+	test('a new selection on the same text keeps a change that waits', () => {
+		const attributes = { 'data-letterspacing': '50' };
+		const self = openDialog(richValue([ [ START, END, attributes ] ]));
+		self.clearFeatures();
+		self.setValue(richValue([ [ START, END, attributes ] ]));
+		self.setLetterSpacing(80);
+		jest.advanceTimersByTime(100);
+		self.setValue(richValue([ [ START, END, attributes ] ], START, START));
+		jest.advanceTimersByTime(5000);
+		expect(attributesOn(self.written())['data-letterspacing']).toBe('80');
+	});
+
 	test('loads the controls from the text again, so the next change keeps its styling', () => {
 		const attributes = Object.assign({}, EVERYTHING);
 		delete attributes['data-style-id'];

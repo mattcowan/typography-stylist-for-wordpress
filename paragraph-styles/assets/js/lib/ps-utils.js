@@ -3591,10 +3591,11 @@
 	 * the text meanwhile; the new style is then not applied.
 	 *
 	 * The look is there while the style that the text had is still on it, and
-	 * one of the values that the save took still has the same value. One is
-	 * enough: a value the author changed since the click does not stop the
-	 * style. Text that had no values has nothing to lose, so its look counts
-	 * as there.
+	 * one of the settings that the save took is still set, with any value: a
+	 * change by the author does not stop the style. Text that had no values
+	 * has nothing to lose, so its look counts as there. The panel asks after
+	 * each change while the request runs, so it sees a "Clear" also when the
+	 * author then sets one of the values again.
 	 *
 	 * @param {Object} before resolvePanelScope() result at the save.
 	 * @param {Object} after  resolvePanelScope() result now.
@@ -3610,10 +3611,10 @@
 		if (!keys.length) return true;
 		return keys.some(function (key) {
 			if (BASED_ON_GROUPS[key]) {
-				return groupSignature(key, saved) === groupSignature(key, current);
+				return current[key] !== undefined;
 			}
 			// A group's other keys mean nothing without its first
-			return !isGroupKey(key) && propertyValuesEqual(key, saved, current);
+			return !isGroupKey(key) && current[key] !== undefined;
 		});
 	}
 
