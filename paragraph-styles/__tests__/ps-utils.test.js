@@ -898,6 +898,64 @@ describe('resolvePanelScope (#303)', () => {
 	});
 });
 
+describe('keepsSavedLook (#635)', () => {
+	const { keepsSavedLook, resolvePanelScope } = require('../assets/js/lib/ps-utils.js');
+	// The inline editor's state, as typost_current_editor_state reports it
+	const none = {
+		explicitFontId: 0, explicitFontWeight: '', explicitFontStyle: '', fontStyle: '', fontSize: 'inherit',
+		fontSizeMin: 16, fontSizePreferred: 24, fontSizeMax: 32, letterSpacing: 0, lineHeight: 0,
+		selectedFeatures: [], fontVariationSettings: '', textCase: '', fakeSmallCaps: true, paragraphStyleId: 0,
+	};
+	const scope = (state) => resolvePanelScope('inline', Object.assign({}, none, state));
+
+	test('is true while the text has the look that was saved', () => {
+		const look = scope({ explicitFontId: 3, letterSpacing: 50 });
+		expect(keepsSavedLook(look, scope({ explicitFontId: 3, letterSpacing: 50 }))).toBe(true);
+	});
+
+	test('is false after "Clear", with or without a change after it', () => {
+		const look = scope({ explicitFontId: 3, letterSpacing: 50, fontSize: '24' });
+		expect(keepsSavedLook(look, scope({}))).toBe(false);
+		expect(keepsSavedLook(look, scope({ textCase: 'uppercase' }))).toBe(false);
+	});
+
+	test('is true when the author changed one of the values meanwhile', () => {
+		const look = scope({ explicitFontId: 3, letterSpacing: 50 });
+		expect(keepsSavedLook(look, scope({ explicitFontId: 3, letterSpacing: 80 }))).toBe(true);
+		// Also when it is the only one: a change is no "Clear"
+		expect(keepsSavedLook(scope({ letterSpacing: 50 }), scope({ letterSpacing: 80 }))).toBe(true);
+		expect(keepsSavedLook(scope({ fontSize: '24' }), scope({ fontSize: '40' }))).toBe(true);
+	});
+
+	test('is false when the style that the text had is gone', () => {
+		const look = scope({ paragraphStyleId: 7, letterSpacing: 50 });
+		expect(keepsSavedLook(look, scope({ paragraphStyleId: 7, letterSpacing: 50 }))).toBe(true);
+		expect(keepsSavedLook(look, scope({ letterSpacing: 50 }))).toBe(false);
+		// A style with no value that the editor reports
+		expect(keepsSavedLook(scope({ paragraphStyleId: 7 }), scope({}))).toBe(false);
+	});
+
+	test.each([
+		['a size', { fontSize: '24' }],
+		['a responsive size', { fontSize: 'responsive' }],
+		['a case', { textCase: 'small-caps', fakeSmallCaps: false }],
+		['features', { selectedFeatures: ['dlig', 'ss01'] }],
+		['axes', { fontVariationSettings: '"wdth" 80' }],
+		['italic', { explicitFontStyle: 'italic', fontStyle: 'italic' }],
+		['a weight', { explicitFontWeight: '600' }],
+		['a line height', { lineHeight: 1.4 }],
+	])('sees %s on its own', (label, state) => {
+		expect(keepsSavedLook(scope(state), scope(state))).toBe(true);
+		expect(keepsSavedLook(scope(state), scope({}))).toBe(false);
+	});
+
+	test('text with no values has nothing to lose', () => {
+		expect(keepsSavedLook(scope({}), scope({}))).toBe(true);
+		expect(keepsSavedLook(scope({}), scope({ textCase: 'uppercase' }))).toBe(true);
+		expect(keepsSavedLook(null, null)).toBe(true);
+	});
+});
+
 describe('buildApplyEventDetail: savedFromSelection (#303)', () => {
 	const { buildApplyEventDetail } = require('../assets/js/lib/ps-utils.js');
 	const style = { id: 9, properties: { fontWeight: '700' } };

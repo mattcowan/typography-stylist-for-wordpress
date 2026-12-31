@@ -34,6 +34,7 @@ const {
 const { buildSpanAttributes, INLINE_SPAN_OPTIONS, CONVERT_SPAN_OPTIONS } = require('../span-attributes.js');
 const { buildPatchFromPending } = require('../inline-editor/apply-features.js');
 const { buildApplyEventState } = require('../inline-editor/extension-bridge.js');
+const { noStylingValues } = require('../inline-editor/dialog-values.js');
 
 /**
  * buildInlineFontSizeValue() before #553, unchanged.
@@ -322,11 +323,18 @@ describe('the slider defaults are the defaults of the inline editor\'s controls 
 		while ((match = pattern.exec(source)) !== null) {
 			found[match[1].toLowerCase()].push(Number(match[2]));
 		}
-		// The initial state, the state of a new selection, and the reset
+		// The initial state and the state of a new selection
 		['min', 'preferred', 'max'].forEach((key) => {
-			expect(found[key].length).toBeGreaterThanOrEqual(3);
+			expect(found[key].length).toBeGreaterThanOrEqual(2);
 			found[key].forEach((value) => expect(value).toBe(INLINE_FONT_SIZE_SLIDER_DEFAULTS[key]));
 		});
+		// The reset ("Clear") takes the values for text with no styling (#635)
+		const reset = noStylingValues();
+		expect([reset.fontSizeMin, reset.fontSizePreferred, reset.fontSizeMax]).toEqual([
+			INLINE_FONT_SIZE_SLIDER_DEFAULTS.min,
+			INLINE_FONT_SIZE_SLIDER_DEFAULTS.preferred,
+			INLINE_FONT_SIZE_SLIDER_DEFAULTS.max,
+		]);
 		// The readers of a span with no slider value
 		['Min', 'Preferred', 'Max'].forEach((name) => {
 			const reader = source.match(new RegExp('getActiveFontSize' + name + '\\(\\) \\{[\\s\\S]*?return (\\d+);'));
