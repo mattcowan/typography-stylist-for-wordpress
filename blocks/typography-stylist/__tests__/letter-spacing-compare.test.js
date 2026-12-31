@@ -31,11 +31,16 @@ describe('letter spacing compares the same way in the badge, Based On and the bl
 		}).toEqual({ badge: equal, badgeSwapped: equal, basedOn: equal, preview: equal, previewSwapped: equal });
 	});
 
-	// readCoreBlockTypography() gives the block's side as a whole number, so
-	// each value of a case is the style's side once
+	// The block has the letter spacing that a style's CSS writes for one
+	// value of the case, and the style has the other value. The panel reads
+	// the block with readCoreBlockTypography()
 	test.each(cases)('the panel of a core block: %s', (label, a, b, equal) => {
-		const differences = (block, style) => psUtils.coreBlockStyleDifferences(
-			{ state: { letterSpacing: Math.trunc(parseFloat(block.letterSpacing)) || 0 }, keys: ['letterSpacing'] }, style);
+		const differences = (inBlock, inStyle) => {
+			const written = `${(Math.trunc(parseFloat(inBlock.letterSpacing)) || 0) / 1000}em`;
+			const read = psUtils.readCoreBlockTypography({ style: { typography: { letterSpacing: written } } });
+			expect(read.keys).toEqual(['letterSpacing']);
+			return psUtils.coreBlockStyleDifferences(read, inStyle);
+		};
 		const expected = equal ? [] : ['letterSpacing'];
 		expect([differences(a, b), differences(b, a)]).toEqual([expected, expected]);
 	});
